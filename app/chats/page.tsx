@@ -1,6 +1,7 @@
 "use client";
 
 import { StatusBadge, type BadgeStatus } from "@/components/status-badge";
+import { MatchCelebration, celebratedMatches, isRecentMatch, markMatchCelebrated } from "@/components/match-celebration";
 import Link from "next/link";
 import { FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {useSearchParams} from "next/navigation";
@@ -47,6 +48,7 @@ function ChatsPageContent() {
 
 function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { role: Role } }) {
   const { cvCompleted, cvLoading } = useCvCompletion(user?.id, profile?.role === "youth");
+  const [celebrationSeen, setCelebrationSeen] = useState<Set<string> | null>(null);
   const [conversations, setConversations] = useState<ChatInboxItem[]>([]), [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<{id:string; items:ChatMessage[]}>({id:"",items:[]});
   const [drafts, setDrafts] = useState<Record<string,string>>({}), [search, setSearch] = useState("");
@@ -165,6 +167,7 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
     document.addEventListener("visibilitychange",markSeen);
     return () => document.removeEventListener("visibilitychange",markSeen);
   },[user?.id,openMatchId,seenCount]);
+  useEffect(() => { if (user?.id) setCelebrationSeen(celebratedMatches(user.id)); }, [user?.id]);
   const select = (id: string | null) => {
     if (id === selectedRef.current) return;
     selectedRef.current=id; setSelectedId(id); setLoadedId(""); setMessageError("");  setError("");
@@ -231,6 +234,8 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
   };
   if(cvLoading) return <main className={styles.page}><section className={styles.empty} role="status">Hämtar dina chattar…</section></main>;
   if(profile?.role === "youth" && !cvCompleted) return <main className={`${styles.page} ${styles.cvGate}`}><section className={styles.empty}><span className={styles.emptyIcon}><UiIcon name="chat" width="30" height="30"/></span><h1>Gör klart ditt CV</h1><p>Ett färdigt CV behövs för att skicka din ansökan. När ni båda är intresserade öppnas chatten här.</p><Link className={styles.primary} href="/youth/cv">Fortsätt med CV:t <UiIcon name="arrow"/></Link></section></main>;
+  const celebrate = profile?.role === "youth" && listState === "ready" && user && !selectedId && celebrationSeen !== null ? conversations.find(item => item.status === "matched" && isRecentMatch(item.conv.created_at) && !celebrationSeen.has(item.conv.id)) : undefined;
+  const closeCelebration = (id: string) => { if (!user) return; markMatchCelebrated(user.id, id); setCelebrationSeen(celebratedMatches(user.id)); };
   const visible = conversations.filter(item => `${item.otherName} ${item.jobTitle}`.toLocaleLowerCase("sv").includes(search.toLocaleLowerCase("sv")));
   const currentMessages = messages.id === selectedId ? messages.items : [];
   const isCompany = profile?.role === "company";
@@ -256,6 +261,7 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
       {user&&profile?.role==='youth'&&loadedId===selectedId&&<ChatVideoComposer key={selected.conv.id} conversationId={selected.conv.id} userId={user.id} onSent={()=>{retryMessages();void loadConversations(false);}}/>}
       <form className={styles.composer} onSubmit={handleSend}><label><span className="sr-only">Meddelande till {selected.otherName}</span><textarea ref={composerRef} rows={1} value={drafts[selected.conv.id] || ""} onChange={event => {const input=event.currentTarget;input.style.height="auto";input.style.height=`${Math.min(120,input.scrollHeight)}px`;const value=input.value;try{sessionStorage.setItem(`mnw-chat-draft:${user?.id}:${selected.conv.id}`,value);}catch{/* Storage may be disabled. */}setDrafts(current => ({...current,[selected.conv.id]:value}));}} onKeyDown={event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.nativeEvent.isComposing&&window.matchMedia("(pointer:fine)").matches){event.preventDefault();event.currentTarget.form?.requestSubmit();}}} placeholder="Skriv ett meddelande…" disabled={sending || loadedId !== selectedId}/></label><button type="submit" aria-label={sending ? "Skickar meddelande" : "Skicka meddelande"} disabled={sending || loadedId !== selectedId || !drafts[selected.conv.id]?.trim()}><UiIcon name="arrow"/></button></form></>}
     </> : listState !== "ready" ? null : conversations.length === 0 ? <div className={styles.empty}><span className={styles.emptyIcon}><UiIcon name="chat" width="30" height="30"/></span><h2>Inga samtal ännu</h2><p>{isCompany ? "Chatten öppnas när du och en kandidat båda har visat intresse." : "Chatten öppnas när du och ett företag båda har visat intresse."}</p><div className={styles.emptyActions}>{emptyNextStep}</div></div> : <div className={styles.empty}><span className={styles.emptyIcon}><UiIcon name="chat" width="30" height="30"/></span><h2>Välj ett samtal</h2><p>Öppna ett samtal i inkorgen för att läsa eller skriva ett meddelande.</p></div>}</section></div>
+  {celebrate && <MatchCelebration key={celebrate.conv.id} companyName={celebrate.otherName} jobTitle={celebrate.jobTitle} onClose={() => closeCelebration(celebrate.conv.id)} onMessage={() => { closeCelebration(celebrate.conv.id); select(celebrate.conv.id); }} />}
   </main>;
 }
 
