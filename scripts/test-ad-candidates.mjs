@@ -82,7 +82,7 @@ try{
  tree=detail.render();detail.flush();
  const cvRequests=[];globalThis.fetch=async(url,options)=>{const p=deferred();cvRequests.push({url,options,...p});return p.promise};
  let button=nodes(tree).find(n=>n.type==='button'&&n.props.children==='Öppna CV');button.props.onClick();await settle();assert.deepEqual(JSON.parse(cvRequests[0].options.body),{jobId:'job-b',youthUserId:'same-youth'});
- const accept=nodes(tree).find(n=>n.type==='button'&&n.props.children==='Acceptera');await Promise.all([accept.props.onClick(),accept.props.onClick()]);await settle();assert.equal(calls.filter(args=>args[0]==='job-b'&&args[1]==='same-youth'&&args[2]==='interested').length,1,'double decision only writes once with this ad');
+ const label=n=>typeof n==='string'?n:Array.isArray(n)?n.map(label).join(''):n?.props?label(n.props.children):'';const accept=nodes(tree).find(n=>n.type==='button'&&label(n).startsWith('Intresserad'));await Promise.all([accept.props.onClick(),accept.props.onClick()]);await settle();assert.equal(calls.filter(args=>args[0]==='job-b'&&args[1]==='same-youth'&&args[2]==='interested').length,1,'double decision only writes once with this ad');
  detail.stop();cvRequests[0].resolve(Response.json({kind:'text',text:'Old content'}));await settle();assert.ok(!JSON.stringify(detail.render()).includes('Old content'),'late CV cannot open after leaving');
  // Real Supabase SDK: query filters, cancellation, ownership and submitted-only list.
  feedMock=false;delete require.cache[require.resolve('../lib/feeds.ts')];

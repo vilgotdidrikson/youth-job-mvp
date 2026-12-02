@@ -2,6 +2,7 @@
 import { applicationCountLabel } from "@/lib/product-copy";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCompanyCandidates } from "@/hooks/use-company-candidates";
 import { COMPANY_ROUTES, companyJobCandidatesHref } from "@/lib/company-navigation";
 import { filterCandidates, selectCandidate } from "@/lib/candidate-selection";
@@ -39,6 +40,7 @@ export function CompanyJobCandidates({ userId, jobs, verified, jobId, candidateI
 }
 
 function JobApplications({ userId, job, candidateId }: { userId: string; job: JobPost; candidateId: string | null }) {
+  const router = useRouter();
   const { state, reload } = useCompanyCandidates(userId, job.id);
   const [filterChoice, setCandidateFilter] = useState<"pending" | "all">(candidateId ? "all" : "pending");
   const [candidateSearch, setCandidateSearch] = useState("");
@@ -96,7 +98,11 @@ function JobApplications({ userId, job, candidateId }: { userId: string; job: Jo
     try {
       const result = await reviewCandidate(job.id, candidate.youthUserId, decision);
       if (!alive.current) return;
-      if (decision === "interested" && result?.conversation_id) setMatchedConversationId(result.conversation_id);
+      if (decision === "interested" && result?.conversation_id) {
+        setMatchedConversationId(result.conversation_id);
+        router.push(`/chats?conversation=${encodeURIComponent(result.conversation_id)}`);
+        return;
+      }
       chooseCandidate(); await reload();
     } catch (error) { if (alive.current) setActionError(error instanceof Error ? error.message : "Beslutet kunde inte sparas."); }
     finally { writeLock.current = false; if (alive.current) setCandidateActionKey(null); }
@@ -152,19 +158,19 @@ function JobApplications({ userId, job, candidateId }: { userId: string; job: Jo
                       disabled={candidateActionKey !== null}
                       onClick={() => void handleApplicantDecision(selectedCandidate, "interested")}
                     >
-                      {isDeciding ? "Sparar..." : "Acceptera"}
+                      {isDeciding ? "Sparar..." : <><UiIcon name="check" width="20" height="20" />Intresserad<span className={styles.longLabel}> – öppna chatt</span></>}
                     </button>
                     <button
                       type="button"
                       className="secondary-btn"
                       disabled={candidateActionKey !== null}
                       onClick={() => {
-                        if (window.confirm(`Neka ${selectedCandidate.profile?.full_name || "den här kandidaten"} för ${selectedCandidate.job.title}?`)) {
+                        if (window.confirm(`Markera ${selectedCandidate.profile?.full_name || "den här kandidaten"} som inte aktuell för ${selectedCandidate.job.title}?`)) {
                           void handleApplicantDecision(selectedCandidate, "skip");
                         }
                       }}
                     >
-                      {isDeciding ? "Sparar..." : "Neka"}
+                      {isDeciding ? "Sparar..." : <><UiIcon name="close" width="20" height="20" />Inte aktuell</>}
                     </button>
                   </section>;
                 })()}
