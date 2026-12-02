@@ -26,6 +26,8 @@ interface JobSwipeDeckProps {
 }
 
 const HINT_KEY = "mnw-swipe-hint-seen";
+// Jobs without a photo get one of three calm compositions, stable per job, so consecutive cards differ.
+const illustrationVariant = (id: string) => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
 // One gentle right/left tilt on the first visit shows that the card can be swiped.
 const HINT_STEPS: [x: number, at: number][] = [[56, 900], [0, 1650], [-56, 2050], [0, 2800]];
 
@@ -99,7 +101,7 @@ export function JobSwipeDeck({ searchFilters, disabled = false, onSeen, jobs, on
   };
   return <div className={styles.deck} onKeyDown={onKeyDown}>
     <div className={styles.stack}>
-      {jobs.length > 1 && <div className={styles.nextCard} aria-hidden="true"/>}
+      {jobs.length > 2 && <div className={`${styles.nextCard} ${styles.thirdCard}`} aria-hidden="true"/>}{jobs.length > 1 && <div className={styles.nextCard} aria-hidden="true"/>}
       <article key={currentJob.id} ref={cardRef} className={styles.jobCard} tabIndex={0} aria-label={`${currentJob.title} hos ${company}`} aria-describedby="swipe-keyboard-hint"
         style={{ transform: flyDir ? `translateX(${flyDir === "right" ? 600 : -600}px) rotate(${flyDir === "right" ? 12 : -12}deg)` : `translateX(${offsetX}px) rotate(${offsetX * .025}deg)`, transition: startX.current !== null ? "none" : hintX ? "transform 650ms cubic-bezier(.34, 1.4, .64, 1)" : undefined }}
         onPointerDown={event => { if (hintTimers.current.length) stopHint(); if (disabled || busy || saving || actionLock.current || startX.current !== null || !event.isPrimary || event.button !== 0 || (event.target as HTMLElement).closest("button,input,textarea,select")) return; activePointer.current = event.pointerId; startX.current = event.clientX; startY.current = event.clientY; suppressClick.current = false; }}
@@ -109,7 +111,7 @@ export function JobSwipeDeck({ searchFilters, disabled = false, onSeen, jobs, on
         onPointerUp={event => { if (startX.current === null || event.pointerId !== activePointer.current) return; const delta = event.clientX - startX.current; if (suppressClick.current && delta > 60) decide("interested"); else if (suppressClick.current && delta < -60) decide("skip"); else resetDrag(); }}
         onPointerCancel={event => { if (event.pointerId === activePointer.current) resetDrag(); }} onLostPointerCapture={event => { if (event.pointerId === activePointer.current) resetDrag(); }}>
         <div className={styles.media}>
-          {image ? <Image src={image} alt="" fill sizes="(max-width: 720px) 100vw, 440px" priority draggable={false} className={styles.jobImage}/> : <div className={styles.imageFallback} aria-hidden="true"><span/><span/></div>}
+          {image ? <Image src={image} alt="" fill sizes="(max-width: 720px) 100vw, 440px" priority draggable={false} className={styles.jobImage}/> : <div className={styles.imageFallback} data-variant={illustrationVariant(currentJob.id)} aria-hidden="true"><i/><span/><span/></div>}
           <div className={styles.imageShade}/>
           {reasons.length > 0 && <span className={styles.fitBadge}><UiIcon name="check" width="14" height="14"/>Passar dig bra</span>}
           <button className={styles.bookmark} type="button" aria-label={saved ? "Ta bort sparat jobb" : "Spara jobbet till senare"} aria-pressed={saved} disabled={locked} onClick={() => void save()}><UiIcon name="bookmark" width="20" height="20" fill={saved ? "currentColor" : "none"}/></button>

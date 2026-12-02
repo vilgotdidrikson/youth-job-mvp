@@ -158,7 +158,7 @@ function JobApplications({ userId, job, candidateId }: { userId: string; job: Jo
                       disabled={candidateActionKey !== null}
                       onClick={() => void handleApplicantDecision(selectedCandidate, "interested")}
                     >
-                      {isDeciding ? "Sparar..." : <><UiIcon name="check" width="20" height="20" />Intresserad<span className={styles.longLabel}> – öppna chatt</span></>}
+                      {isDeciding ? "Sparar..." : <><UiIcon name="check" width="20" height="20" /><span>Intresserad<span className={styles.longLabel}> – öppna chatt</span></span></>}
                     </button>
                     <button
                       type="button"
