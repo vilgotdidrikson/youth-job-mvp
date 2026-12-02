@@ -269,6 +269,9 @@
 
 /* One form surface, with readable section headings and associated labels. */
 .mnw-product .job-builder-onboarding .job-builder-form {padding:0;border:0;background:transparent;box-shadow:none;}
+/* The step panel is a bordered card here, so keep its bottom padding whatever follows it. */
+.mnw-product .job-builder-onboarding .job-builder-section.job-builder-step-panel {padding-bottom:28px;}
+@media(max-width:720px) { .mnw-product .job-builder-onboarding .job-builder-section.job-builder-step-panel {padding-bottom:24px;} }
 .mnw-product .job-builder-onboarding .job-builder-section h2 {text-transform:none;letter-spacing:-.02em;font-size:1.1rem;font-weight:500;color:var(--color-text);}
 .mnw-product .job-builder-onboarding :is(.job-builder-title-field,.job-builder-fields label,.job-builder-label) {text-transform:none;letter-spacing:0;font-weight:500;}
 

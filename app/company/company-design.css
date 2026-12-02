@@ -6,6 +6,9 @@
 .company-workspace-tabs { display:flex;gap:6px;padding:5px;background:var(--color-rose);border:1px solid var(--color-border);border-radius:15px;width:fit-content;min-width:330px;margin-bottom:26px; }
 .company-workspace-tabs button { display:flex;align-items:center;justify-content:center;gap:9px;flex:1;min-height:44px;padding:10px 14px;background:transparent;border:0;border-radius:11px;color:var(--color-text-muted);font-size:.83rem;font-weight:500;white-space:nowrap; }
 .company-workspace-tabs button[aria-selected="true"] { background:var(--color-surface);color:var(--color-text);box-shadow:0 3px 12px rgba(var(--color-text-rgb),.03); }
+.company-workspace-tabs button { cursor:pointer;transition:background-color .15s ease,color .15s ease; }
+@media(hover:hover) { .company-workspace-tabs button:not([aria-selected="true"]):hover { background:color-mix(in srgb,var(--color-surface) 60%,transparent);color:var(--color-text); } }
+@media(prefers-reduced-motion:reduce) { .company-workspace-tabs button { transition:none; } }
 .company-workspace-tabs span { background:var(--color-rose);border-radius:7px;padding:2px 6px;font-size:var(--text-xs); }
 .company-jobs-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px; }
 .mnw-product .company-jobs-grid .job-list-card { padding:25px;display:flex;flex-direction:column;min-width:0; }
