@@ -1,7 +1,7 @@
 {
   "hex": 3,
-  "fontSizes": 134,
-  "radii": 56,
+  "fontSizes": 133,
+  "radii": 54,
   "fontWeights": 10,
   "hexPerFile": {
     "app/product-design.css": 3
