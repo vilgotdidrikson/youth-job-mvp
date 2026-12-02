@@ -11,6 +11,8 @@ import { assessmentDeadline, observeAssessment } from "@/lib/assessment-progress
 
 import { CandidateAssessmentHistory } from "./candidate-assessment-history";
 import { StatusBadge } from "./status-badge";
+import { TabList } from "./tab-list";
+import { tabPanelProps } from "@/lib/tab-keyboard";
 import { UiIcon } from "./ui-icon";
 import styles from "./candidate-assessment-panel.module.css";
 
@@ -32,6 +34,7 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
   const [followupMessage, setFollowupMessage] = useState("");
   const [automaticStatus, setAutomaticStatus] = useState("");
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [view, setView] = useState<"summary" | "criteria">("summary");
   const observer = useRef<ReturnType<typeof observeAssessment> | null>(null);
   useEffect(() => {
     const params = { p_job_id: jobId, p_youth_user_id: youthUserId };
@@ -118,25 +121,28 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
     }
   };
   const unavailable = automaticStatus === "unavailable";
-  // The fraction counts the criteria that make up the match grade (traits, trainable and excluded have weight 0).
+  // The count covers the criteria that make up the match grade (traits, trainable and excluded have weight 0).
   const counted = assessment?.criteria.filter(criterion => criterion.weight > 0) ?? [];
   const supported = counted.filter(criterion => criterion.status === "fulfilled").length;
+  const tabsId = `assessment-${jobId}-${youthUserId}`;
   const note = "Bedömningen visar vilket underlag som finns. Saknade uppgifter räknas inte som avslag. Ni fattar alltid beslutet själva.";
   return <section className={`candidate-assessment-panel ${styles.panel}`} aria-label="Matchningsunderlag" aria-busy={busy}>
     <header className={styles.head}><h3><UiIcon name="sparkle" width="20" height="20" />Matchningsunderlag</h3>{!unavailable && <button type="button" className={styles.update} disabled={busy} onClick={() => void analyze()}>{busy ? "Beräknar…" : error || temporary ? "Försök igen" : assessment ? "Uppdatera bedömning" : "Visa matchningsbedömning"}</button>}</header>
-    {assessment && <div className={styles.summary}>{counted.length > 0 && <p className={styles.fraction} aria-label={`${supported} av ${counted.length} krav har stöd i underlaget`}><strong>{supported}</strong>/{counted.length}</p>}<div><StatusBadge status={CONFIDENCE_BADGE[assessment.confidence]} label={CONFIDENCE[assessment.confidence]} /><p>{note}</p></div></div>}
-    <p role="status" aria-live="polite" className={styles.state}>{busy ? "Beräknar" : unavailable ? "Ingen AI-bedömning är tillgänglig. Du kan läsa ansökan och CV:t som vanligt." : error ? "Kunde inte uppdateras" : ["pending", "processing"].includes(automaticStatus) ? "Beräknar automatiskt – du kan också uppdatera bedömningen direkt." : assessment ? temporary ? "Preliminärt underlag" : "Klart" : "Hämtar bedömning…"}</p>
+    {assessment && <div className={styles.summary}><p className={styles.percent}>{assessment.score === null ? <span className={styles.noScore}>Matchgrad saknas</span> : <><strong>{assessment.score}</strong> %</>}</p><div><StatusBadge status={CONFIDENCE_BADGE[assessment.confidence]} label={CONFIDENCE[assessment.confidence]} /><p>{note}</p></div></div>}
+    <p role="status" aria-live="polite" className={styles.state}>{busy ? "Beräknar" : unavailable ? "Ingen AI-bedömning är tillgänglig. Du kan läsa ansökan och CV:t som vanligt." : error ? "Kunde inte uppdateras" : ["pending", "processing"].includes(automaticStatus) ? "Beräknar automatiskt – du kan också uppdatera bedömningen direkt." : assessment ? temporary ? "Preliminärt underlag" : "" : "Hämtar bedömning…"}</p>
     {error && <p role="alert" className={styles.alert}>{error}{assessment ? " Tidigare underlag visas nedan." : " Du kan fortfarande öppna kandidatens CV för egen granskning."}</p>}
     {updatedAt && <p className={styles.meta}>Senaste färdiga bedömning: <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleString("sv-SE")}</time></p>}
-    {pdfStatus === "read" && <p className={styles.meta}>Texten i uppladdat PDF-CV ingår i underlaget.</p>}
     {pdfStatus === "unreadable" && <p role="status" className={styles.notice}>PDF-CV:t kunde inte läsas automatiskt. Öppna CV:t för egen granskning. Bedömningen använder övriga uppgifter.</p>}
     {temporary && pdfStatus !== "unreadable" && <p role="status" className={styles.notice}>En preliminär bedömning visas. Automatisk analys är tillfälligt otillgänglig; försök igen senare.</p>}
     {assessment?.inputStatus === "review_required" && <p role="status" className={styles.notice}>Delar av underlaget har utelämnats vid lokal rensning. Bedömningen är begränsad. Kandidaten kan behöva rätta eller komplettera; utelämnade uppgifter är inte ett underkännande.</p>}
-    {assessment && <><ul className={styles.criteria}>{assessment.criteria.map((criterion) => {
+    {assessment && <>
+      <TabList id={tabsId} label="Visa underlag" className={styles.tabs} items={[{ value: "summary", label: "Sammanfattning" }, { value: "criteria", label: <>Krav <span>{supported}/{counted.length}</span></> }]} value={view} onChange={setView} />
+      <div className={styles.tabPanel} {...tabPanelProps(tabsId, view)}>{view === "summary" ? <div className={styles.summaryText}><p>{assessment.score === null ? "Matchgrad saknas" : `${assessment.score} % av bedömda faktakriterier`} · {assessment.coverage} % täckning · {CONFIDENCE[assessment.confidence]}</p><p>{assessment.explanation}</p><p>Egenskaper och sådant som kan läras på plats ingår inte i procenten. Mer text ger inte fler poäng.</p></div> : <ul className={styles.criteria}>{assessment.criteria.map((criterion) => {
       const neutral = criterion.category === "trainable" || criterion.category === "excluded";
       const icon = neutral ? "info" : criterion.status === "fulfilled" ? "check" : criterion.status === "unfulfilled" ? "close" : "help";
       return <li key={criterion.id} data-status={criterion.status} data-neutral={neutral || undefined}><span className={styles.icon}><UiIcon name={icon} width="20" height="20" /></span><strong>{criterion.label}</strong><span className="candidate-criterion-status">{criterion.category === "trainable" ? "Kan läras på plats – påverkar inte matchgraden" : criterion.category === "excluded" ? "Används inte i matchningen" : criterion.category === "trait" ? `${STATUS[criterion.status]} · Självuppgivet – ingen verifierad personlighet eller personlighetspoäng` : criterion.status === "unknown" && criterion.evidence?.startsWith("Kan börja arbeta:") ? "Startdatum finns – bedöm om det passar ert önskemål" : STATUS[criterion.status]}{criterion.required ? " · Grundkrav" : ""}</span>{criterion.evidence && <blockquote><span>Självuppgivet belägg: </span>{criterion.evidence}</blockquote>}</li>;
-    })}</ul><details className={styles.details}><summary>Sammanfattande matchgrad och täckning</summary><p>{assessment.score === null ? "Matchgrad saknas" : `${assessment.score} % av bedömda faktakriterier`} · {assessment.coverage} % täckning · {CONFIDENCE[assessment.confidence]}</p><p>{assessment.explanation}</p><p>Egenskaper och sådant som kan läras på plats ingår inte i procenten. Mer text ger inte fler poäng.</p></details></>}
+    })}</ul>}</div>
+    </>}
     {application && application.questions.length > 0 && <div className={`candidate-application-answers ${styles.answers}`}><h3>Ansökningsfrågor</h3>{application.questions.map((question) => <div key={question.id}><strong>{question.question}</strong><p>{application.answers[question.id]?.trim() || "Uppgift saknas"}</p></div>)}</div>}
     {followupMessage && <p role="status" className={`candidate-followup-notice ${styles.notice}`}>{followupMessage}</p>}
     {followups.length > 0 && <section className={`candidate-application-answers ${styles.answers}`}><h3>Individuella kompletteringar</h3><p>Skickade svar ingår i nästa uppdatering av matchningsunderlaget.</p>{followups.map((item) => <div key={item.id}><strong>{item.question}</strong><p>{item.status === "answered" ? item.answer : item.status === "skipped" ? "Uppgift saknas – kandidaten valde att inte svara" : "Frågan har skickats. Inv väntar svar.".replace("Inv väntar", "Inväntar")}</p></div>)}</section>}
