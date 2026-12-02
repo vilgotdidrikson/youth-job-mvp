@@ -148,7 +148,7 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 - Verifierat lokalt: TypeScript, produktionsbygge, `check:design-tokens` (baslinjen sänkt till 135 textstorlekar), `test:job-search`, `test:discovery-filters`, `test:discovery-undo`, `test:job-discovery`, `test:ad-candidates`, `test:assessment-progress` (testets modulstubbar utökade för nya importer), `test:assessment-history`, `test:company-navigation`, `test:recruitment-review`, `test:recruitment`, `test:accessibility`, `test:platform-visuals`. Skärmbilder med fiktiv data i ett lokalt testskal (ej incheckat) vid 390, 768 och 1440 px, se `docs/design/leverans1/`.
 - Infört i dev: [PR #268](https://github.com/vilgotdidrikson/youth-job-mvp/pull/268), merge `9351146`.
 - Beslut 2026-12-02 (William): beslutsknapparna heter som i framen (*Intresserad – öppna chatt* / *Inte aktuell*, bekräftelsen behålls), matchningsunderlaget visar procent och kraven under en egen flik, övriga avvikelser i PR #268 godkända.
-- Återstår: inloggad kontroll i driftsatt dev med fiktiva QA-konton (ungdom och verifierat företag).
+- Verifierat 2026-12-02 i driftsatt dev (efter #270) med Vilgots fiktiva QA-konton (Testforetag2, Testungdom), Chromium 1440/768/390 px: kandidatvyn med riktig ansökan (lista, profil, underlag, beslutsknappar, mobil listan/ansökan-växling med Tillbaka-post i adressen), Upptäck tom vy och Sparade med riktiga kort, tangentbordsfokus på kortet, ingen horisontell scroll och inga sidfel. Inte testat: själva swipe-besluten (kontot hade inga osedda jobb) och AI-bedömning med kriterier (ingen fanns för ansökan).
 
 ### Reviderad produktinriktning – beställt 2026-10-18
 

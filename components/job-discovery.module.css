@@ -62,7 +62,7 @@
 .imageFallback[data-variant="0"] span:last-of-type { z-index: 3; left: 36%; width: 32%; height: 60%; background: color-mix(in srgb, var(--color-surface) 72%, transparent); }
 .imageFallback[data-variant="1"] { background: var(--color-cream); }
 .imageFallback[data-variant="1"]::before { background: var(--color-brand-soft); height: 46%; bottom: -20%; }
-.imageFallback[data-variant="1"] i { width: 34%; aspect-ratio: 1; top: 12%; left: 12%; background: var(--color-brand-accent); opacity: .8; }
+.imageFallback[data-variant="1"] i { width: 28%; aspect-ratio: 1; top: 12%; left: 12%; background: var(--color-brand-accent); opacity: .8; }
 .imageFallback[data-variant="1"] span:first-of-type { z-index: 2; right: 14%; width: 22%; height: 50%; background: var(--color-surface); }
 .imageFallback[data-variant="1"] span:last-of-type { z-index: 2; right: 38%; width: 16%; height: 34%; background: var(--color-rose); }
 .imageFallback[data-variant="2"] { background: var(--color-rose-track); }
