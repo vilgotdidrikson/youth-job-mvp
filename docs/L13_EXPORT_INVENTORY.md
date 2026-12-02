@@ -81,3 +81,7 @@ När migrationerna är införda i DevStaging behöver en färsk kataloggransknin
 - Intern incident är en separat källa i samma ärendetabell. En incident saknar koppling till en enskild sökandes konto och lämnas inte ut genom kontoportalen.
 
 Ingen referenskatalog uppdaterades från de lokala testfixturerna.
+
+## L15 – AI-val för framtida ansökningar (2026-12-02)
+
+`auth.users.raw_user_meta_data.application_ai_consent` är en frivillig boolean för nya ansökningar (saknat värde betyder av). Den ska omfattas av registerutdrag och kontoradering. Individuella samtycken och återkallelser ligger separat i `private.application_ai_choices`. Exportacceptans och faktisk gallring ska verifieras före release.

@@ -51,7 +51,7 @@ function ApplicationCard({ retention, item, onSaved, followups, onFollowupsSaved
     if (busy) return;
     setBusy(true); setError(""); setMessage("");
     try {
-      const result = submit && aiConsent ? await prepareApplication(item.job_id, true) : await saveApplicationAnswers(item.job_id, item.answers, submit);
+      const result = submit ? await prepareApplication(item.job_id, aiConsent) : await saveApplicationAnswers(item.job_id, item.answers, false);
       onSaved(result);
       setMessage(submit ? "Ansökan är skickad." : "Dina svar är sparade.");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Kunde inte spara svaren."); }
