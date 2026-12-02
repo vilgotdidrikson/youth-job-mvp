@@ -1,0 +1,26 @@
+/* U7 Det är en match (docs/design frames Ungdom-07). Dark plum moment; tokens only. */
+.dialog { width: min(520px, calc(100% - 32px)); max-width: none; padding: 0; border: 0; border-radius: var(--radius-xl); background: transparent; overflow: hidden; animation: fadeIn 300ms ease-out both; }
+.dialog::backdrop { background: color-mix(in srgb, var(--color-plum-900) 72%, transparent); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.panel { position: relative; display: grid; justify-items: center; gap: 14px; padding: 48px 32px 32px; overflow: hidden; color: var(--color-on-brand); background: var(--color-plum-900); text-align: center; }
+.arches::before { content: ""; position: absolute; left: 50%; bottom: -150px; width: 620px; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--color-brand) 16%, transparent); transform: translateX(-50%); }
+.arches { position: relative; display: flex; margin-bottom: 8px; }
+.arches span { position: relative; display: grid; place-items: center; width: 110px; height: 120px; border-top-left-radius: var(--radius-pill); border-top-right-radius: var(--radius-pill); font-size: var(--text-xl); font-weight: var(--weight-semibold); }
+.arches span:first-child { padding-right: 40px; color: var(--color-on-brand); background: var(--color-brand-accent); }
+.arches span:last-child { margin-left: -40px; padding-left: 0; color: var(--color-brand); background: color-mix(in srgb, var(--color-surface) 94%, transparent); font-family: var(--font-fraunces), Georgia, serif; }
+.panel h2 { position: relative; margin: 0; color: var(--color-on-brand); font-size: var(--text-2xl); font-weight: var(--weight-medium); letter-spacing: -.045em; }
+.lead { position: relative; max-width: 26rem; margin: 0; color: var(--color-brand-soft); font-size: var(--text-md); line-height: 1.55; }
+.lead strong { color: var(--color-on-brand); font-weight: var(--weight-semibold); }
+.actions { position: relative; display: grid; gap: 10px; width: 100%; margin-top: 10px; }
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border-radius: var(--radius-md); font: inherit; font-weight: var(--weight-medium); text-decoration: none; cursor: pointer; }
+.primary { border: 1px solid var(--color-brand); color: var(--color-on-brand); background: var(--color-brand); }
+.primary:hover { background: var(--color-brand-hover); }
+.secondary { border: 1px solid color-mix(in srgb, var(--color-surface) 35%, transparent); color: var(--color-on-brand); background: transparent; }
+.secondary:hover { background: color-mix(in srgb, var(--color-surface) 8%, transparent); }
+.primary:focus-visible, .secondary:focus-visible { outline: 3px solid var(--color-brand-soft); outline-offset: 3px; }
+.note { position: relative; margin: 6px 0 0; color: var(--color-brand-soft); font-size: var(--text-sm); }
+@media (max-width: 720px) {
+  .dialog { width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 0; }
+  .panel { min-height: 100%; align-content: center; padding: 32px 24px calc(32px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }
