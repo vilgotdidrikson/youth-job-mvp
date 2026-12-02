@@ -452,7 +452,7 @@ function CompanyPageContent() {
       {user && <CompanyRecruitmentNotice key={`notice:${user.id}`} email={user.email} />}
       {user && <CompanyAgreement key={`agreement:${user.id}`} onAccepted={() => void loadData(user.id)} />}
       {verificationStatus !== "verified" && <CompanyVerificationStatus profile={companyProfile} compact action={{ href: "/profile?tab=details", label: "Kontrollera företagsuppgifter" }} />}
-      {(tab === "annonser" || tab === "skapa") && <header className="company-workspace-heading"><p>Er rekrytering</p>{tab === "annonser"
+      {(tab === "annonser" || tab === "skapa") && <header className="company-workspace-heading">{tab === "annonser"
         ? <><h1>Era jobbannonser</h1><span>Skapa möjligheter och hitta nästa person till ert team.</span></>
         : <><h1>{form.copiedFromTitle ? "Granska din annonskopia" : "Skapa jobbannons"}</h1><span>Tre korta steg. Ni behåller kontrollen, medan MatchnWork använder svaren för att skapa rätt matchning.</span></>}</header>}
       {/* Tab bar */}
@@ -634,20 +634,22 @@ function CompanyPageContent() {
                     <div className="company-job-status" data-state={awaitingVerification ? "waiting" : publicState === "published" ? "published" : "other"}>
                       {jobPublicationLabel(job)}
                     </div>
-                    <span className="job-list-card-link">Visa hela annonsen →</span>
+                    <span className="job-list-card-link">Visa hela annonsen<UiIcon name="chevron-right" width="16" height="16" /></span>
                     </Link>
                     <div className="company-job-actions">
-                    {verificationStatus === "verified" && <Link className="secondary-btn" href={companyJobCandidatesHref(job.id)}>Visa ansökningar</Link>}
-                      <button type="button" className="cta-btn" disabled={isWorking || busy} onClick={() => { setError(""); setEditReceipt(""); window.history.pushState(null, "", editCompanyJobHref(job.id)); window.scrollTo({ top: 0 }); }}>Redigera annons</button>
-                      <button type="button" className="secondary-btn" disabled={isWorking || busy || copyBusy || !draftHydrated} onClick={() => { setCopyError(""); setCopyingJob(job); }}>Kopiera annons</button>
-                      <button type="button" className="secondary-btn" disabled={isWorking} onClick={() => setEditingCategory(job)}>Redigera jobbtyp</button>
-                      {applicationVideoEnabled && verificationStatus === "verified" && <button type="button" className="secondary-btn" disabled={isWorking} onClick={() => setVideoPromptJob(job.id)}>Videoförfrågan</button>}
-                      <button type="button" className="secondary-btn" disabled={isWorking} onClick={() => setEditingWorkplaces(job)}>Redigera arbetsplatser</button>
-                      <button type="button" className="secondary-btn" disabled={isWorking} onClick={() => setEditingCriteria(job)}>Redigera matchkriterier</button>
-                      {status !== "active" && <button type="button" className="secondary-btn" disabled={isWorking} onClick={() => void handleJobStatus(job, "active")}>{pending === "active" ? "Återaktiverar…" : "Återaktivera"}</button>}
-                      {status === "active" && <button type="button" className="secondary-btn" disabled={isWorking} onClick={() => void handleJobStatus(job, "paused")}>{pending === "paused" ? "Pausar…" : "Pausa"}</button>}
-                      {status !== "closed" && <button type="button" className="secondary-btn" disabled={isWorking} onClick={() => setClosingJob(job)}>Stäng rekrytering</button>}
+                    {verificationStatus === "verified" && <Link className="cta-btn" href={companyJobCandidatesHref(job.id)}>Visa ansökningar</Link>}
+                      <button type="button" className={verificationStatus === "verified" ? "secondary-btn" : "cta-btn"} disabled={isWorking || busy} onClick={() => { setError(""); setEditReceipt(""); window.history.pushState(null, "", editCompanyJobHref(job.id)); window.scrollTo({ top: 0 }); }}>Redigera annons</button>
+                      <div className="company-job-tools" role="group" aria-label={`Fler åtgärder för ${job.title}`}>
+                      <button type="button" className="company-job-tool" disabled={isWorking || busy || copyBusy || !draftHydrated} onClick={() => { setCopyError(""); setCopyingJob(job); }}>Kopiera annons</button>
+                      <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setEditingCategory(job)}>Redigera jobbtyp</button>
+                      {applicationVideoEnabled && verificationStatus === "verified" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setVideoPromptJob(job.id)}>Videoförfrågan</button>}
+                      <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setEditingWorkplaces(job)}>Redigera arbetsplatser</button>
+                      <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setEditingCriteria(job)}>Redigera matchkriterier</button>
+                      {status !== "active" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => void handleJobStatus(job, "active")}>{pending === "active" ? "Återaktiverar…" : "Återaktivera"}</button>}
+                      {status === "active" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => void handleJobStatus(job, "paused")}>{pending === "paused" ? "Pausar…" : "Pausa"}</button>}
+                      {status !== "closed" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setClosingJob(job)}>Stäng rekrytering</button>}
                       <button type="button" className="company-job-delete" disabled={isWorking} onClick={() => void handleDeleteJob(job)}>{pending === "delete" ? "Tar bort…" : "Ta bort"}</button>
+                      </div>
                     </div>
                   </article>
                 );
