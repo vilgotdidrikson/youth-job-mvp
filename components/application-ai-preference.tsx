@@ -3,16 +3,39 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
+import { useSession } from "@/hooks/use-session";
+import { readApplicationAiChoice, saveApplicationAiChoice } from "@/lib/application-ai-choice";
 import styles from "./application-ai-preference.module.css";
 
-export function ApplicationAiPreference({ checked, onChange, disabled }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
-  return <div className={styles.preference}>
-    <label className={styles.choice}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
-      <span>Jag godkänner att AI analyserar det CV, de profiluppgifter och de svar jag delar i den här ansökan.</span>
-    </label>
-    <p>Du kan söka även om rutan är tom. Arbetsgivaren granskar alltid ansökan själv. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
-  </div>;
+/** The AI choice is made once, at signup or in settings. Each application takes it over; here it is only shown. */
+export function ApplicationAiPreference({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+  const { user } = useSession();
+  const choice = readApplicationAiChoice(user?.user_metadata);
+  useEffect(() => { if (checked !== choice) onChange(choice); }, [checked, choice, onChange]);
+  return <p className={styles.status}>{choice ? "AI-analys är på för dina ansökningar." : "AI-analys är av för dina ansökningar."} <Link href="/profile?tab=settings">Ändra</Link></p>;
+}
+
+/** Account-level AI choice in the job seeker's settings. */
+export function ApplicationAiSettings() {
+  const { user } = useSession();
+  const stored = readApplicationAiChoice(user?.user_metadata);
+  const [value, setValue] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const current = value ?? stored;
+  async function change(next: boolean) {
+    if (busy) return;
+    setBusy(true); setMessage("");
+    try { setValue(await saveApplicationAiChoice(getSupabaseClient(), next)); setMessage(next ? "AI-analys är på för nya ansökningar." : "AI-analys är av för nya ansökningar."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "AI-valet kunde inte sparas. Försök igen."); }
+    finally { setBusy(false); }
+  }
+  return <section className={styles.settings} aria-labelledby="ai-choice-heading">
+    <h2 id="ai-choice-heading">AI-analys av ansökningar</h2>
+    <label className={styles.choice}><input type="checkbox" checked={current} disabled={busy || !user} onChange={event => void change(event.target.checked)} /><span>Jag godkänner att AI analyserar mitt CV, mina profiluppgifter och de svar jag delar när jag söker jobb.</span></label>
+    <p>Vi uppmanar dig att godkänna. Det kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Valet gäller nya ansökningar. Redan skickade ansökningar ändrar du under Ansökningar. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
+    {message && <p role="status">{message}</p>}
+  </section>;
 }
 
 export function ApplicationAiWithdrawal({ jobId }: { jobId: string }) {
