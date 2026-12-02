@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { UiIcon } from "./ui-icon";
+import { JobIllustration } from "./job-illustration";
 import styles from "./job-discovery.module.css";
 import type { JobPost, SwipeDecision } from "@/lib/types";
 
@@ -26,8 +27,6 @@ interface JobSwipeDeckProps {
 }
 
 const HINT_KEY = "mnw-swipe-hint-seen";
-// Jobs without a photo get one of three calm compositions, stable per job, so consecutive cards differ.
-const illustrationVariant = (id: string) => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 3;
 // One gentle right/left tilt on the first visit shows that the card can be swiped.
 const HINT_STEPS: [x: number, at: number][] = [[56, 900], [0, 1650], [-56, 2050], [0, 2800]];
 
@@ -111,7 +110,7 @@ export function JobSwipeDeck({ searchFilters, disabled = false, onSeen, jobs, on
         onPointerUp={event => { if (startX.current === null || event.pointerId !== activePointer.current) return; const delta = event.clientX - startX.current; if (suppressClick.current && delta > 60) decide("interested"); else if (suppressClick.current && delta < -60) decide("skip"); else resetDrag(); }}
         onPointerCancel={event => { if (event.pointerId === activePointer.current) resetDrag(); }} onLostPointerCapture={event => { if (event.pointerId === activePointer.current) resetDrag(); }}>
         <div className={styles.media}>
-          {image ? <Image src={image} alt="" fill sizes="(max-width: 720px) 100vw, 440px" priority draggable={false} className={styles.jobImage}/> : <div className={styles.imageFallback} data-variant={illustrationVariant(currentJob.id)} aria-hidden="true"><i/><span/><span/></div>}
+          {image ? <Image src={image} alt="" fill sizes="(max-width: 720px) 100vw, 440px" priority draggable={false} className={styles.jobImage}/> : <JobIllustration id={currentJob.id} className={styles.imageFallback}/>}
           <div className={styles.imageShade}/>
           {reasons.length > 0 && <span className={styles.fitBadge}><UiIcon name="check" width="14" height="14"/>Passar dig bra</span>}
           <button className={styles.bookmark} type="button" aria-label={saved ? "Ta bort sparat jobb" : "Spara jobbet till senare"} aria-pressed={saved} disabled={locked} onClick={() => void save()}><UiIcon name="bookmark" width="20" height="20" fill={saved ? "currentColor" : "none"}/></button>

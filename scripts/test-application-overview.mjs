@@ -103,5 +103,5 @@ assert.match(page, /prepareApplication\(jobId, aiConsent\)/);
 assert.doesNotMatch(page, /Alla <span>\{items\.length\}/);
 const jobPage = readFileSync('app/jobb/[jobId]/page.tsx', 'utf8');
 assert.match(jobPage, /const savedInterest = hasDraft && !alreadyApplied && !needsCompletion && acceptsApplications/);
-assert.ok(jobPage.indexOf('savedInterest?.kind === "complete_cv"') < jobPage.lastIndexOf('"Jag är intresserad"'));
+assert.ok(jobPage.indexOf('savedInterest?.kind === "complete_cv"') < jobPage.lastIndexOf('"Intresserad"'));
 console.log('PASS application overview: counter matches every Alla card, unsent category, saved interest never shown as sent, send requirements, closed listings, CV-complete send action, listing availability via RLS-visible join and job page button state.');
