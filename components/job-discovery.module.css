@@ -172,7 +172,7 @@
 /* Mobile ≤720px: one job per screen, panel hidden. */
 @media (max-width: 720px) {
   .page { max-width: var(--page-width-mobile); padding: var(--page-top-mobile) var(--page-gutter-mobile) calc(100px + env(safe-area-inset-bottom)); }
-  .header { display: grid; gap: 14px; margin-bottom: 14px; }
+  .header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
   .mobileTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .mobileBrand { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-lg); text-decoration: none; }
   .header h1 { font-size: var(--text-xl); letter-spacing: -.04em; }

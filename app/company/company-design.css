@@ -80,7 +80,7 @@
 .mnw-company-workspace .job-builder-label small { color:var(--color-text-muted);font-size:var(--text-xs);font-weight:var(--weight-medium);line-height:1.5; }
 
 /* F3: the candidate workspace uses the wide page width for its three columns. */
-.mnw-product .mobile-shell.mnw-company-workspace:has(.company-applicants) { max-width:var(--page-width-wide); }
+.mnw-product .mobile-shell.mnw-company-workspace:not(.cv-hub):not(.mnw-profile):has(.company-applicants) { max-width:var(--page-width-wide); }
 .company-application-tabs { display:inline-flex;gap:4px;max-width:100%;padding:4px;border-radius:var(--radius-md);background:var(--color-rose); }
 .company-application-tabs button { display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:44px;padding:0 16px;border:0;border-radius:var(--radius-sm);color:var(--color-text-muted);background:transparent;font:inherit;font-weight:var(--weight-medium);cursor:pointer; }
 .company-application-tabs button[aria-selected="true"] { color:var(--color-brand);background:var(--color-surface);box-shadow:var(--shadow-sm); }

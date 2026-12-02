@@ -141,10 +141,12 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 ### Designunderlag MatchnWork leverans 1 – beställt 2026-12-02
 
-- Status: Pågår
+- Status: För granskning
 - Ansvarig: William / Claude
 - Branch: `claude/design-handoff-leverans1`
 - Omfattning: Första granskningsleveransen av designunderlaget i `docs/design/` (HANDOFF.md, design-system, frames). Gemensamma tokens och komponenter (`--color-border-control`, `--color-success-text`, StatusBadge, ikoner, formulärfält), navigationen, ungdomens Upptäck (U4) och företagets kandidatvy (F3/F4). Endast presentation; logik, API, validering och felmeddelanden ändras inte. Övriga vyer i HANDOFF §4 rullas ut först efter godkänd riktning.
+- Verifierat lokalt: TypeScript, produktionsbygge, `check:design-tokens` (baslinjen sänkt till 135 textstorlekar), `test:job-search`, `test:discovery-filters`, `test:discovery-undo`, `test:job-discovery`, `test:ad-candidates`, `test:assessment-progress` (testets modulstubbar utökade för nya importer), `test:assessment-history`, `test:company-navigation`, `test:recruitment-review`, `test:recruitment`, `test:accessibility`, `test:platform-visuals`. Skärmbilder med fiktiv data i ett lokalt testskal (ej incheckat) vid 390, 768 och 1440 px, se `docs/design/leverans1/`.
+- Återstår: inloggad kontroll i driftsatt dev med fiktiva QA-konton (ungdom och verifierat företag).
 
 ### Reviderad produktinriktning – beställt 2026-10-18
 
