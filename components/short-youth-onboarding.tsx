@@ -49,9 +49,11 @@ export function ShortYouthOnboarding() {
     const name = normalizeFullName(submittedForm.fullName);
     if (!name) { setError(MISSING_FULL_NAME_MESSAGE); setStep(0); return; }
     if (!submittedForm.dateOfBirth || !submittedForm.city.trim() || !submittedForm.postalCode.trim()) { setError("Fyll i födelsedatum, ort och postnummer för att fortsätta."); setStep(1); return; }
+    const postalCode = submittedForm.postalCode.trim();
+    if (!/^\d{3} ?\d{2}$/.test(postalCode)) { setError("Ange ett postnummer med fem siffror, till exempel 123 45."); return; }
     setSaving(true); setError("");
     try {
-      await saveYouthAccountDetails({ full_name: name, date_of_birth: submittedForm.dateOfBirth, city: submittedForm.city, postal_code: submittedForm.postalCode, address: "", additional_addresses: [] });
+      await saveYouthAccountDetails({ full_name: name, date_of_birth: submittedForm.dateOfBirth, city: submittedForm.city, postal_code: postalCode, address: "", additional_addresses: [] });
       const { error: updateError } = await getSupabaseClient().from("youth_profiles").update({ short_onboarding_completed: true }).eq("user_id", user?.id);
       if (updateError) throw new Error(updateError.message);
       router.replace("/profile/build?welcome=1");

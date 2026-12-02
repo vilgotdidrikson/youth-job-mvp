@@ -145,3 +145,18 @@ behöver omprovas i inloggad webb. Fysisk mobil/Safari, kamera och verkliga
 utskick ingick inte. De publika och administrativa driftinställningarna i
 produktion berördes inte. Punktstatus ändras när respektive klart-kriterium
 har verifierats.
+
+## Releasegranskning 2026-12-02
+
+Vilgot har godkänt avstämningen av de granskade punkterna med undantag för de fyra underkända fallen nedan. Fysisk testning och separat test av personuppgiftsärenden har genomförts enligt Vilgots besked. N23 är granskat och ligger utanför den här releasen. Det inloggade klickprovet för N23 tillhör en eventuell senare aktivering.
+
+I dev verifierades bekräftelse- och återställningsmejl, testfaktura med PDF på 500 kr i den avsedda inkorgen och avstämning via Stripe Sandbox. I DevStaging passerade behörighetsprovet för skyddade ärenden. Ett tillfälligt schema raderade fiktiv utgången ansökan och chatttext och bevarade aktiv ansökan och original-CV. Testschema och testdata rensades. Den ordinarie gallringens aktivering hanteras under L12.
+
+| Kort | Underkänt på dev | Rättning och omprov |
+| --- | --- | --- |
+| [D02](ATGARDSPLAN.md#d02) | Kandidatens chattsvar syntes inte hos företaget. | DevStaging visade att båda deltagarrollerna kunde läsa samma sparade meddelande. Den öppna chatten hämtar nu historiken både vid återkomst och som reserv till realtime. Konversationen finns i webbadressen efter byte i inkorgen. Omprov: skicka i båda riktningarna mellan två inloggade sessioner och kontrollera efter omladdning. |
+| [F12](ATGARDSPLAN.md#f12), [N24](ATGARDSPLAN.md#n24) | Företaget såg samma kompletteringssvar i två sektioner. | Frågor och svar visas i företagets matchningspanel. Kandidatens egen delningsvy visar fortfarande det delade underlaget. Omprov: svara på en kompletteringsfråga och räkna förekomster i företagsvyn. |
+| [N05](ATGARDSPLAN.md#n05) | Annonsförhandsvisningen visade 30–10 tim/vecka. | Ogiltigt intervall utelämnas från annonsfakta. Valda veckodagar visas fortsatt. Omprov: jämför 30–10 med 10–30 i förhandsvisningen. |
+| [F15](ATGARDSPLAN.md#f15) | Ungdomsonboarding accepterade postnumret 123. | Ogiltigt format stoppar sparningen och ger ett felmeddelande. Både 12345 och 123 45 är giltiga format. Omprov: kontrollera att det felaktiga värdet stoppas och att de två giltiga formaten fungerar. |
+
+Rättningarna och arbetsplanen ligger i `codex/l17-release-review-fixes-20261202`. De fyra fallen ligger kvar för inloggat omprov i driftsatt dev.
