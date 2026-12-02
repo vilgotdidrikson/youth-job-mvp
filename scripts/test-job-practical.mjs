@@ -32,6 +32,8 @@ assert.deepEqual(p.practicalFacts(saved, '2027-05-01'), [
 assert.equal(p.practicalFacts(saved, '2027-05-16').at(-1).value, '15 maj 2027 (har passerat)');
 assert.deepEqual(p.practicalFacts({ start: { mode: 'asap' }, hours: { max: 20 }, period: { mode: 'ongoing' } }).map(f => f.value), ['Så snart som möjligt', 'Upp till 20 tim/vecka', 'Tills vidare']);
 assert.equal(p.practicalFacts({ hours: { min: 8, max: 8 } })[0].value, '8 tim/vecka');
+assert.deepEqual(p.practicalFacts(p.practicalPayload({ ...p.EMPTY_PRACTICAL_FORM, hoursMin: '30', hoursMax: '10' })), []);
+assert.deepEqual(p.practicalFacts({ hours: { min: 30, max: 10 }, times: ['weekend'] }), [{ label: 'Omfattning', value: 'Helger' }]);
 
 // Validation: needed dates, hour range, order and a new deadline in the past.
 assert.deepEqual(p.practicalErrors(form, '2027-05-01'), {});
