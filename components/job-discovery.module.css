@@ -52,24 +52,7 @@
 @keyframes cardEnter { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 .media { position: relative; flex-shrink: 0; height: 260px; overflow: hidden; background: var(--color-brand-soft); }
 .jobImage { object-fit: cover; }
-/* Illustration for jobs without a photo: soft shapes from the logo's two arches, three stable variants. */
-.imageFallback { position: absolute; inset: 0; overflow: hidden; background: var(--color-brand-soft); }
-.imageFallback::before { content: ""; position: absolute; z-index: 1; width: 140%; height: 52%; left: -20%; bottom: -26%; border-radius: 50%; background: var(--color-cream); }
-.imageFallback i { position: absolute; border-radius: 50%; }
-.imageFallback span { position: absolute; bottom: 0; border-top-left-radius: var(--radius-pill); border-top-right-radius: var(--radius-pill); }
-.imageFallback[data-variant="0"] i { width: 22%; aspect-ratio: 1; top: 16%; right: 14%; background: var(--color-surface); opacity: .55; }
-.imageFallback[data-variant="0"] span:first-of-type { z-index: 2; left: 18%; width: 32%; height: 60%; background: var(--color-brand-accent); }
-.imageFallback[data-variant="0"] span:last-of-type { z-index: 3; left: 36%; width: 32%; height: 60%; background: color-mix(in srgb, var(--color-surface) 72%, transparent); }
-.imageFallback[data-variant="1"] { background: var(--color-cream); }
-.imageFallback[data-variant="1"]::before { background: var(--color-brand-soft); height: 46%; bottom: -20%; }
-.imageFallback[data-variant="1"] i { width: 28%; aspect-ratio: 1; top: 12%; left: 12%; background: var(--color-brand-accent); opacity: .8; }
-.imageFallback[data-variant="1"] span:first-of-type { z-index: 2; right: 14%; width: 22%; height: 50%; background: var(--color-surface); }
-.imageFallback[data-variant="1"] span:last-of-type { z-index: 2; right: 38%; width: 16%; height: 34%; background: var(--color-rose); }
-.imageFallback[data-variant="2"] { background: var(--color-rose-track); }
-.imageFallback[data-variant="2"]::before { background: var(--color-cream); }
-.imageFallback[data-variant="2"] i { width: 58%; aspect-ratio: 1; top: -18%; right: -10%; background: var(--color-brand-soft); }
-.imageFallback[data-variant="2"] span:first-of-type { z-index: 2; left: 16%; width: 26%; height: 64%; background: var(--color-brand-accent); }
-.imageFallback[data-variant="2"] span:last-of-type { z-index: 2; left: 42%; width: 26%; height: 64%; background: var(--color-surface); opacity: .9; }
+.imageFallback { position: absolute; inset: 0; }
 .imageShade { position: absolute; z-index: 4; inset: 0; background: linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--color-plum-900) 8%, transparent) 65%, color-mix(in srgb, var(--color-plum-900) 46%, transparent) 100%); }
 .fitBadge { position: absolute; z-index: 5; top: 16px; left: 16px; display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 3px 10px; border: 1px solid var(--color-success-border); border-radius: var(--radius-pill); color: var(--color-success-text); background: var(--color-success-soft); font-size: var(--text-xs); font-weight: var(--weight-medium); }
 .bookmark { position: absolute; z-index: 5; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); color: var(--color-text); background: color-mix(in srgb, var(--color-surface) 92%, transparent); }
