@@ -79,11 +79,10 @@ export function JobDiscovery({ resultCount, undoTitle, undoing, undoDisabled, on
         <CandidateRecruitmentNotice key={current.id} jobId={current.id} />
         {cvCompleted && <ApplicationAiPreference checked={aiJobId === current.id} onChange={checked => setAiJobId(checked ? current.id : null)} />}
       </div>}
-      {!showingSaved && <p className={styles.orderNote}>Ovisade jobb visas först. Dina jobbönskemål och ort påverkar ordningen, med variation mellan företag. Vi sparar privat vilka kort du sett. Sparade jobb finns kvar separat.</p>}
     </section><aside className={styles.sidebar} aria-label="Jobbinformation och sparade jobb">
       {current && <section className={styles.sideCard}><h2>Om det här jobbet</h2>{facts.length > 0 && <dl className={styles.facts}>{facts.map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
-        {current.discovery && <div className={styles.reasonBox}><p className={styles.reasonHead}><UiIcon name="check" width="16" height="16"/>{reasons.length ? "Därför passar det dig" : "Ett jobb att upptäcka"}</p><p>{reasons.length ? reasons.join(" · ") : "Inga angivna önskemål behöver matcha för att du ska kunna söka."}</p></div>}
-        {!current.discovery && current.description && <p className={styles.description}>{current.description}</p>}
+        {reasons.length > 0 && <div className={styles.reasonBox}><p className={styles.reasonHead}><UiIcon name="check" width="16" height="16"/>Därför passar det dig</p><p>{reasons.join(" · ")}</p></div>}
+        {!reasons.length && current.description && <p className={styles.description}>{current.description}</p>}
         <Link href={`/jobb/${encodeURIComponent(current.id)}`} className={styles.textLink}>Läs hela annonsen <UiIcon name="chevron-right" width="16" height="16"/></Link></section>}
       <section className={styles.sideCard}><div className={styles.sideHead}><h2>Sparat för senare</h2>{savedJobs.length > 0 && <Link href={savedHref} className={styles.textLink}>Visa alla</Link>}</div>{savedJobs.length ? <div className={styles.savedList}>{savedJobs.slice(0,3).map(job => <Link href={`/jobb/${encodeURIComponent(job.id)}`} key={job.id}><span className={styles.companyAvatar} aria-hidden="true">{(job.company_name || job.title || "J").trim().charAt(0).toUpperCase()}</span><span><strong>{job.title}</strong><small>{[job.company_name, jobCities(job)].filter(Boolean).join(" · ")}</small></span></Link>)}</div> : <p className={styles.savedEmpty}>Spara ett jobb med bokmärket så hittar du det här.</p>}</section>
     </aside></div>

@@ -130,8 +130,8 @@ export function JobSwipeDeck({ searchFilters, disabled = false, onSeen, jobs, on
       <button type="button" className={styles.action} aria-pressed={saved} disabled={locked} onClick={() => void save()}><span className={styles.actionIcon}><UiIcon name="bookmark" width="22" height="22" fill={saved ? "currentColor" : "none"}/></span><span>{saved ? "Sparat" : "Spara"}</span></button>
     </div>
     {searchFilters && searchDetailLabels(currentJob, searchFilters).map(label => <p className={styles.swipeHint} key={label}>{label}</p>)}
-    {currentJob.discovery && <p className={`${styles.swipeHint} ${styles.mobileOnly}`}>{reasons.length ? reasons.join(" · ") : "Fler jobb att upptäcka – inga angivna önskemål behöver matcha för att du ska kunna söka."}</p>}
-    <p className={styles.swipeHint} role="status">{busy ? "Sparar ditt val…" : <span id="swipe-keyboard-hint">{swipeHint}</span>}</p>
+    <p className={styles.swipeHint} role="status">{busy ? "Sparar ditt val…" : null}</p>
+    <p id="swipe-keyboard-hint" className={styles.srOnly}>{swipeHint}</p>
     {actionError && <p role="alert" className={styles.error}>{actionError}</p>}
   </div>;
 }
