@@ -1,10 +1,11 @@
 .progress { padding-block:3rem 2.5rem; }
 .progressHeader { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.6rem; }
 .progressCount,.progressBack { color:var(--color-text-muted); font-size:var(--text-sm); font-weight:var(--weight-medium); }
-.progressBack { min-width:44px; min-height:44px; padding:0 .5rem; border:0; background:none; cursor:pointer; }
-.progressTrack,.progressValue { height:8px; border-radius:var(--radius-pill); }
+.progressBack { display:inline-flex; align-items:center; gap:4px; min-width:44px; min-height:44px; padding:0 .5rem 0 0; border:0; color:var(--color-brand); background:none; cursor:pointer; }
+.progressTrack,.progressValue { height:6px; border-radius:var(--radius-pill); }
 .progressTrack { background:var(--color-rose-track); overflow:hidden; }
-.progressValue { background:var(--color-brand); transition:width .3s ease; }
+.progressValue { background:var(--color-brand); transition:width 200ms ease-out; }
+@media (prefers-reduced-motion:reduce) { .progressValue { transition:none; } }
 
 .review { display:flex; flex-direction:column; min-height:100svh; max-width:430px; margin-inline:auto; padding-inline:1.25rem; background:var(--color-surface); }
 .reviewHeader { padding-block:3rem 1.5rem; }

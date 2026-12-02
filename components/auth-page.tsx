@@ -168,12 +168,13 @@ function LoginPageContent({ initialMode = "login" }: { initialMode?: Mode }) {
   const isSignup = mode === "signup";
   return (
     <main className="auth-page"><Link href="/" className="auth-brand" aria-label="MatchnWork startsida"><BrandLogo/></Link>
-      <section className={`auth-layout auth-layout-form-only ${!isSignup ? "auth-layout-login" : ""}`}>
+      <section className="auth-layout auth-split">
+        <aside className="auth-hero" aria-hidden="true"><p className="auth-hero-title">Ditt första jobb <span>börjar här.</span></p><p className="auth-hero-lead">Swipea jobb nära dig, få hjälp med CV:t och chatta direkt med företagen när ni matchat.</p><ul><li><span><UiIcon name="sparkle" width="18" height="18" /></span>AI hjälper dig skriva CV, även utan erfarenhet</li><li><span><UiIcon name="heart" width="18" height="18" /></span>Matchning åt båda håll</li><li><span><UiIcon name="shield" width="18" height="18" /></span>Verifierade företag och trygg chatt</li></ul></aside>
         <div className="auth-form-stack">
           <button type="button" className="auth-back auth-back-above" onClick={() => router.push("/")} aria-label="Tillbaka till startsidan"><span aria-hidden="true"><UiIcon name="chevron-left" width="18" height="18" /></span><span>Tillbaka</span></button>
-          <form className={`auth-card ${!isSignup ? "auth-card-login" : ""}`} onSubmit={handleSubmit}>
-          <div className="auth-card-heading"><h1>{isSignup ? "Skapa konto" : "Logga in"}</h1><p>{isSignup ? "Fyll i dina uppgifter nedan." : "Ange dina uppgifter för att fortsätta."}</p></div>
-          {isSignup && <fieldset className="auth-role"><legend>Jag är...</legend><div>{([["youth", "Arbetssökande"], ["company", "Företag"]] as const).map(([value, label]) => <label key={value} className={role === value ? "auth-role-selected" : ""}><input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />{label}</label>)}</div></fieldset>}
+          <form className="auth-card" onSubmit={handleSubmit}>
+          <div className="auth-card-heading"><h1>{isSignup ? "Skapa konto" : "Logga in"}</h1></div>
+          {isSignup && <fieldset className="auth-role"><legend>Jag är...</legend><div>{([["youth", "Hitta jobb", "Arbetssökande"], ["company", "Anställa", "Företag"]] as const).map(([value, label, detail]) => <label key={value} className={role === value ? "auth-role-selected" : ""}><input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} /><span className="auth-role-dot" aria-hidden="true" /><span className="auth-role-text"><strong>{label}</strong><small>{detail}</small></span></label>)}</div></fieldset>}
           {linkError && <div className="auth-message auth-error">
             <p role="alert">Mejllänken gick inte att bekräfta. Den kan ha gått ut eller redan ha använts.</p>
             {user ? <button type="button" className="auth-switch" onClick={() => setLinkError(false)}>Fortsätt med din inloggning</button>

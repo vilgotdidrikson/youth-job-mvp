@@ -1497,7 +1497,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
       <div className={formStyles.progress}>
         <div className={formStyles.progressHeader}>
           <span className={formStyles.progressCount}>
-            {flowStep} / {flowTotal}
+            Steg {flowStep} av {flowTotal}
           </span>
           {((isAccountDetailsFlow && !accountDetailsSaved && step > 0) || (!voiceFinalize && !isAccountDetailsFlow && (step > FIRST_CV_STEP || cvBuilder))) && (
             <button
@@ -1511,7 +1511,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               title={step === FIRST_CV_STEP ? "Tillbaka till CV-val" : "Tillbaka"}
               className={formStyles.progressBack}
             >
-              {step === FIRST_CV_STEP ? "←" : "← Tillbaka"}
+              <UiIcon name="chevron-left" width="18" height="18" />Tillbaka
             </button>
           )}
         </div>
@@ -1780,7 +1780,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               {[...new Set([...(selectionField === "strengths" ? STRENGTH_TIPS : LANGUAGE_TIPS.map((item) => item.label)), ...(selectionField === "strengths" ? selectedStrengths : selectedLanguages)])].map((value) => {
                 const selected = (selectionField === "strengths" ? selectedStrengths : selectedLanguages).includes(value);
                 const flag = selectionField === "languages" ? getLanguageFlag(value) : undefined;
-                return <button key={value} type="button" onClick={() => toggleSelectedValue(selectionField, value)} className={[onboardingStyles.selectionChip, (selected) ? onboardingStyles.selectionChipActive : ""].join(" ")}>{flag && <span aria-hidden="true">{flag}</span>}{value}</button>;
+                return <button key={value} type="button" onClick={() => toggleSelectedValue(selectionField, value)} aria-pressed={Boolean(selected)} className={[onboardingStyles.selectionChip, (selected) ? onboardingStyles.selectionChipActive : ""].join(" ")}>{selected && <UiIcon name="check" width="16" height="16" />}{flag && <span aria-hidden="true">{flag}</span>}{value}</button>;
               })}
             </div>
           </div>
@@ -1851,7 +1851,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
           disabled={saving}
 
         >
-          {saving ? "Genererar CV..." : isLast ? "Se mitt CV \u2192" : "N\u00e4sta"}
+          {saving ? "Genererar CV..." : isLast ? "Se mitt CV" : "Fortsätt"}<UiIcon name="arrow" width="18" height="18" />
         </button>
 
         {current.optional && !isLast && (
