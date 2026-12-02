@@ -10,9 +10,13 @@ import { subscribeVisibleRefresh } from "@/lib/visible-refresh";
 import { assessmentDeadline, observeAssessment } from "@/lib/assessment-progress";
 
 import { CandidateAssessmentHistory } from "./candidate-assessment-history";
+import { StatusBadge } from "./status-badge";
+import { UiIcon } from "./ui-icon";
+import styles from "./candidate-assessment-panel.module.css";
 
 const CONFIDENCE = { low: "Begränsat underlag", medium: "Delvis underlag", high: "Gott underlag" };
 const STATUS = { fulfilled: "Stöd i underlaget", unfulfilled: "Uttrycklig motsägelse", unknown: "Okänd uppgift – tillräckligt belägg saknas" };
+const CONFIDENCE_BADGE = { low: "closed", medium: "interview", high: "matched" } as const;
 
 export function CandidateAssessmentPanel({ jobId, youthUserId, application }: { jobId: string; youthUserId: string; application?: ApplicationCompletion | null }) {
   return <AssessmentPanel key={`${jobId}:${youthUserId}`} jobId={jobId} youthUserId={youthUserId} application={application} />;
@@ -114,20 +118,29 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
     }
   };
   const unavailable = automaticStatus === "unavailable";
-  return <section className="candidate-assessment-panel" aria-label="Matchningsunderlag" aria-busy={busy}>
-    <header><h3>Matchningsunderlag</h3>{!unavailable && <button type="button" className="secondary-btn" disabled={busy} onClick={() => void analyze()}>{busy ? "Beräknar…" : error || temporary ? "Försök igen" : assessment ? "Uppdatera bedömning" : "Visa matchningsbedömning"}</button>}</header>
-    <p role="status" aria-live="polite">{busy ? "Beräknar" : unavailable ? "Ingen AI-bedömning är tillgänglig. Du kan läsa ansökan och CV:t som vanligt." : error ? "Kunde inte uppdateras" : ["pending", "processing"].includes(automaticStatus) ? "Beräknar automatiskt – du kan också uppdatera bedömningen direkt." : assessment ? temporary ? "Preliminärt underlag" : "Klart" : "Hämtar bedömning…"}</p>
-    {error && <p role="alert">{error}{assessment ? " Tidigare underlag visas nedan." : " Du kan fortfarande öppna kandidatens CV för egen granskning."}</p>}
-    {updatedAt && <p>Senaste färdiga bedömning: <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleString("sv-SE")}</time></p>}
-    {pdfStatus === "read" && <p>Texten i uppladdat PDF-CV ingår i underlaget.</p>}
-    {pdfStatus === "unreadable" && <p role="status">PDF-CV:t kunde inte läsas automatiskt. Öppna CV:t för egen granskning. Bedömningen använder övriga uppgifter.</p>}
-    {temporary && pdfStatus !== "unreadable" && <p role="status">En preliminär bedömning visas. Automatisk analys är tillfälligt otillgänglig; försök igen senare.</p>}
-    {assessment?.inputStatus === "review_required" && <p role="status">Delar av underlaget har utelämnats vid lokal rensning. Bedömningen är begränsad. Kandidaten kan behöva rätta eller komplettera; utelämnade uppgifter är inte ett underkännande.</p>}
-    {assessment && <><ul>{assessment.criteria.map((criterion) => <li key={criterion.id} data-status={criterion.status}><strong>{criterion.label}</strong><span className="candidate-criterion-status">{criterion.category === "trainable" ? "Kan läras på plats – påverkar inte matchgraden" : criterion.category === "excluded" ? "Används inte i matchningen" : criterion.category === "trait" ? `${STATUS[criterion.status]} · Självuppgivet – ingen verifierad personlighet eller personlighetspoäng` : criterion.status === "unknown" && criterion.evidence?.startsWith("Kan börja arbeta:") ? "Startdatum finns – bedöm om det passar ert önskemål" : STATUS[criterion.status]}{criterion.required ? " · Grundkrav" : ""}</span>{criterion.evidence && <blockquote><span>Självuppgivet belägg: </span>{criterion.evidence}</blockquote>}</li>)}</ul><details><summary>Sammanfattande matchgrad och täckning</summary><p>{assessment.score === null ? "Matchgrad saknas" : `${assessment.score} % av bedömda faktakriterier`} · {assessment.coverage} % täckning · {CONFIDENCE[assessment.confidence]}</p><p>{assessment.explanation}</p><p>Egenskaper och sådant som kan läras på plats ingår inte i procenten. Mer text ger inte fler poäng.</p></details></>}
-    {application && application.questions.length > 0 && <div className="candidate-application-answers"><h3>Ansökningsfrågor</h3>{application.questions.map((question) => <div key={question.id}><strong>{question.question}</strong><p>{application.answers[question.id]?.trim() || "Uppgift saknas"}</p></div>)}</div>}
-    {followupMessage && <p role="status" className="candidate-followup-notice">{followupMessage}</p>}
-    {followups.length > 0 && <section className="candidate-application-answers"><h3>Individuella kompletteringar</h3><p>Skickade svar ingår i nästa uppdatering av matchningsunderlaget.</p>{followups.map((item) => <div key={item.id}><strong>{item.question}</strong><p>{item.status === "answered" ? item.answer : item.status === "skipped" ? "Uppgift saknas – kandidaten valde att inte svara" : "Frågan har skickats. Inv väntar svar.".replace("Inv väntar", "Inväntar")}</p></div>)}</section>}
+  // The fraction counts the criteria that make up the match grade (traits, trainable and excluded have weight 0).
+  const counted = assessment?.criteria.filter(criterion => criterion.weight > 0) ?? [];
+  const supported = counted.filter(criterion => criterion.status === "fulfilled").length;
+  const note = "Bedömningen visar vilket underlag som finns. Saknade uppgifter räknas inte som avslag. Ni fattar alltid beslutet själva.";
+  return <section className={`candidate-assessment-panel ${styles.panel}`} aria-label="Matchningsunderlag" aria-busy={busy}>
+    <header className={styles.head}><h3><UiIcon name="sparkle" width="20" height="20" />Matchningsunderlag</h3>{!unavailable && <button type="button" className={styles.update} disabled={busy} onClick={() => void analyze()}>{busy ? "Beräknar…" : error || temporary ? "Försök igen" : assessment ? "Uppdatera bedömning" : "Visa matchningsbedömning"}</button>}</header>
+    {assessment && <div className={styles.summary}>{counted.length > 0 && <p className={styles.fraction} aria-label={`${supported} av ${counted.length} krav har stöd i underlaget`}><strong>{supported}</strong>/{counted.length}</p>}<div><StatusBadge status={CONFIDENCE_BADGE[assessment.confidence]} label={CONFIDENCE[assessment.confidence]} /><p>{note}</p></div></div>}
+    <p role="status" aria-live="polite" className={styles.state}>{busy ? "Beräknar" : unavailable ? "Ingen AI-bedömning är tillgänglig. Du kan läsa ansökan och CV:t som vanligt." : error ? "Kunde inte uppdateras" : ["pending", "processing"].includes(automaticStatus) ? "Beräknar automatiskt – du kan också uppdatera bedömningen direkt." : assessment ? temporary ? "Preliminärt underlag" : "Klart" : "Hämtar bedömning…"}</p>
+    {error && <p role="alert" className={styles.alert}>{error}{assessment ? " Tidigare underlag visas nedan." : " Du kan fortfarande öppna kandidatens CV för egen granskning."}</p>}
+    {updatedAt && <p className={styles.meta}>Senaste färdiga bedömning: <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleString("sv-SE")}</time></p>}
+    {pdfStatus === "read" && <p className={styles.meta}>Texten i uppladdat PDF-CV ingår i underlaget.</p>}
+    {pdfStatus === "unreadable" && <p role="status" className={styles.notice}>PDF-CV:t kunde inte läsas automatiskt. Öppna CV:t för egen granskning. Bedömningen använder övriga uppgifter.</p>}
+    {temporary && pdfStatus !== "unreadable" && <p role="status" className={styles.notice}>En preliminär bedömning visas. Automatisk analys är tillfälligt otillgänglig; försök igen senare.</p>}
+    {assessment?.inputStatus === "review_required" && <p role="status" className={styles.notice}>Delar av underlaget har utelämnats vid lokal rensning. Bedömningen är begränsad. Kandidaten kan behöva rätta eller komplettera; utelämnade uppgifter är inte ett underkännande.</p>}
+    {assessment && <><ul className={styles.criteria}>{assessment.criteria.map((criterion) => {
+      const neutral = criterion.category === "trainable" || criterion.category === "excluded";
+      const icon = neutral ? "info" : criterion.status === "fulfilled" ? "check" : criterion.status === "unfulfilled" ? "close" : "help";
+      return <li key={criterion.id} data-status={criterion.status} data-neutral={neutral || undefined}><span className={styles.icon}><UiIcon name={icon} width="20" height="20" /></span><strong>{criterion.label}</strong><span className="candidate-criterion-status">{criterion.category === "trainable" ? "Kan läras på plats – påverkar inte matchgraden" : criterion.category === "excluded" ? "Används inte i matchningen" : criterion.category === "trait" ? `${STATUS[criterion.status]} · Självuppgivet – ingen verifierad personlighet eller personlighetspoäng` : criterion.status === "unknown" && criterion.evidence?.startsWith("Kan börja arbeta:") ? "Startdatum finns – bedöm om det passar ert önskemål" : STATUS[criterion.status]}{criterion.required ? " · Grundkrav" : ""}</span>{criterion.evidence && <blockquote><span>Självuppgivet belägg: </span>{criterion.evidence}</blockquote>}</li>;
+    })}</ul><details className={styles.details}><summary>Sammanfattande matchgrad och täckning</summary><p>{assessment.score === null ? "Matchgrad saknas" : `${assessment.score} % av bedömda faktakriterier`} · {assessment.coverage} % täckning · {CONFIDENCE[assessment.confidence]}</p><p>{assessment.explanation}</p><p>Egenskaper och sådant som kan läras på plats ingår inte i procenten. Mer text ger inte fler poäng.</p></details></>}
+    {application && application.questions.length > 0 && <div className={`candidate-application-answers ${styles.answers}`}><h3>Ansökningsfrågor</h3>{application.questions.map((question) => <div key={question.id}><strong>{question.question}</strong><p>{application.answers[question.id]?.trim() || "Uppgift saknas"}</p></div>)}</div>}
+    {followupMessage && <p role="status" className={`candidate-followup-notice ${styles.notice}`}>{followupMessage}</p>}
+    {followups.length > 0 && <section className={`candidate-application-answers ${styles.answers}`}><h3>Individuella kompletteringar</h3><p>Skickade svar ingår i nästa uppdatering av matchningsunderlaget.</p>{followups.map((item) => <div key={item.id}><strong>{item.question}</strong><p>{item.status === "answered" ? item.answer : item.status === "skipped" ? "Uppgift saknas – kandidaten valde att inte svara" : "Frågan har skickats. Inv väntar svar.".replace("Inv väntar", "Inväntar")}</p></div>)}</section>}
     {!unavailable && <CandidateAssessmentHistory jobId={jobId} youthId={youthUserId} revision={updatedAt} />}
-    <p className="candidate-assessment-note">Bedömningen visar vilket underlag som finns. Saknade uppgifter räknas inte som avslag. Ni fattar alltid beslutet själva.</p>
+    {!assessment && <p className={`candidate-assessment-note ${styles.meta}`}>{note}</p>}
   </section>;
 }

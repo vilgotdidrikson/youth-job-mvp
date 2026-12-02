@@ -139,6 +139,15 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 - Infört i dev: [PR #114](https://github.com/vilgotdidrikson/youth-job-mvp/pull/114), merge `f041f38`. Visuell precisering och löpande designprincip införda; ingen frontendändring i den PR:n.
 
+### Designunderlag MatchnWork leverans 1 – beställt 2026-12-02
+
+- Status: För granskning
+- Ansvarig: William / Claude
+- Branch: `claude/design-handoff-leverans1`
+- Omfattning: Första granskningsleveransen av designunderlaget i `docs/design/` (HANDOFF.md, design-system, frames). Gemensamma tokens och komponenter (`--color-border-control`, `--color-success-text`, StatusBadge, ikoner, formulärfält), navigationen, ungdomens Upptäck (U4) och företagets kandidatvy (F3/F4). Endast presentation; logik, API, validering och felmeddelanden ändras inte. Övriga vyer i HANDOFF §4 rullas ut först efter godkänd riktning.
+- Verifierat lokalt: TypeScript, produktionsbygge, `check:design-tokens` (baslinjen sänkt till 135 textstorlekar), `test:job-search`, `test:discovery-filters`, `test:discovery-undo`, `test:job-discovery`, `test:ad-candidates`, `test:assessment-progress` (testets modulstubbar utökade för nya importer), `test:assessment-history`, `test:company-navigation`, `test:recruitment-review`, `test:recruitment`, `test:accessibility`, `test:platform-visuals`. Skärmbilder med fiktiv data i ett lokalt testskal (ej incheckat) vid 390, 768 och 1440 px, se `docs/design/leverans1/`.
+- Återstår: inloggad kontroll i driftsatt dev med fiktiva QA-konton (ungdom och verifierat företag).
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).
