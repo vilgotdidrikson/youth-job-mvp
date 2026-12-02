@@ -19,6 +19,27 @@
   cursor: pointer;
 }
 
+details.panel {
+  gap: 0.5rem;
+  padding: 0.25rem 1.25rem;
+}
+
+details.panel[open] {
+  padding-bottom: 1.25rem;
+}
+
+details.panel > summary {
+  display: list-item;
+  justify-self: stretch;
+  padding-block: 0.75rem;
+  line-height: 1.5;
+  font-weight: var(--weight-semibold);
+}
+
+details.panel > summary::marker {
+  color: var(--color-text-muted);
+}
+
 .text {
   margin-block: 0.75rem;
   overflow-wrap: anywhere;

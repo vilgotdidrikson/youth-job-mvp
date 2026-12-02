@@ -131,7 +131,9 @@ export function practicalFacts(details: JobPracticalDetails, today?: string): { 
   const facts: { label: string; value: string }[] = [];
   if (details.start) facts.push({ label: "Start", value: details.start.mode === "date" && details.start.date ? `Från ${formatSwedishDate(details.start.date)}` : START_MODES[details.start.mode] });
   const { min, max } = details.hours ?? {};
-  const span = min && max ? (min === max ? `${min}` : `${min}–${max}`) : min ? `Minst ${min}` : max ? `Upp till ${max}` : "";
+  const span = min && max
+    ? (min > max ? "" : min === max ? String(min) : `${min}–${max}`)
+    : min ? `Minst ${min}` : max ? `Upp till ${max}` : "";
   const parts = [span && `${span} tim/vecka`, details.times?.map(time => WORK_TIMES[time]).join(", ")].filter(Boolean);
   if (parts.length) facts.push({ label: "Omfattning", value: parts.join(" · ") });
   if (details.period) facts.push({ label: "Anställningsperiod", value: details.period.mode === "until" && details.period.endDate ? `Tidsbegränsad till ${formatSwedishDate(details.period.endDate)}` : PERIOD_MODES[details.period.mode] });

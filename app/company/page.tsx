@@ -449,10 +449,12 @@ function CompanyPageContent() {
       <datalist id="company-job-title-suggestions">{JOB_TITLE_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
       <datalist id="company-city-suggestions">{CITY_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
       <datalist id="company-address-suggestions">{ADDRESS_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
-      {user && <CompanyRecruitmentNotice key={user.id} email={user.email} />}
-      {user && <CompanyAgreement key={user.id} onAccepted={() => void loadData(user.id)} />}
+      {user && <CompanyRecruitmentNotice key={`notice:${user.id}`} email={user.email} />}
+      {user && <CompanyAgreement key={`agreement:${user.id}`} onAccepted={() => void loadData(user.id)} />}
       {verificationStatus !== "verified" && <CompanyVerificationStatus profile={companyProfile} compact action={{ href: "/profile?tab=details", label: "Kontrollera företagsuppgifter" }} />}
-      {tab === "annonser" && <header className="company-workspace-heading"><p>Er rekrytering</p><h1>Era jobbannonser</h1><span>Skapa möjligheter och hitta nästa person till ert team.</span></header>}
+      {(tab === "annonser" || tab === "skapa") && <header className="company-workspace-heading"><p>Er rekrytering</p>{tab === "annonser"
+        ? <><h1>Era jobbannonser</h1><span>Skapa möjligheter och hitta nästa person till ert team.</span></>
+        : <><h1>{form.copiedFromTitle ? "Granska din annonskopia" : "Skapa jobbannons"}</h1><span>Tre korta steg. Ni behåller kontrollen, medan MatchnWork använder svaren för att skapa rätt matchning.</span></>}</header>}
       {/* Tab bar */}
       {(tab === "annonser" || tab === "skapa" || editing) && <TabList id="company-workspace" label="Annonser" className="company-workspace-tabs" value={tab} items={[{ value: "annonser", label: <>Mina annonser <span>{jobs.length}</span></> }, { value: "skapa", label: <><UiIcon name="briefcase" width="17" />Ny annons</> }]} onChange={(item) => { if (editing && jobEdit.dirty && !window.confirm("Ändringarna i annonsen är inte sparade. Vill du lämna redigeringen?")) return; window.history.pushState(null, "", item === "skapa" ? COMPANY_ROUTES.create : COMPANY_ROUTES.listings); setError(""); setEditReceipt(""); }} />}
 
@@ -496,9 +498,9 @@ function CompanyPageContent() {
               { number: 3 as const, label: "Detaljer", description: "Lön, plats och bild" },
             ];
             return <>
-              <header className="job-builder-heading">
-                <div><p><BrandLogo/></p><h1>{editing ? "Redigera annons" : form.copiedFromTitle ? "Granska din annonskopia" : "Skapa jobbannons"}</h1><span>{editing ? "Gå direkt till det steg du vill ändra och spara när du är klar. Annonsen behåller sin status, sina ansökningar och sina chattar." : "Tre korta steg. Ni behåller kontrollen, medan MatchnWork använder svaren för att skapa rätt matchning."}</span></div>
-              </header>
+              {editing && <header className="job-builder-heading">
+                <div><p><BrandLogo/></p><h1>Redigera annons</h1><span>Gå direkt till det steg du vill ändra och spara när du är klar. Annonsen behåller sin status, sina ansökningar och sina chattar.</span></div>
+              </header>}
               <nav className="job-builder-steps" aria-label={editing ? "Delar av annonsen" : "Steg i annonsskapandet"}>
                 {steps.map((step) => (
                   <button

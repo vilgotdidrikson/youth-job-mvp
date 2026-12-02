@@ -139,6 +139,17 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 - Infört i dev: [PR #114](https://github.com/vilgotdidrikson/youth-job-mvp/pull/114), merge `f041f38`. Visuell precisering och löpande designprincip införda; ingen frontendändring i den PR:n.
 
+### Designunderlag MatchnWork leverans 1 – beställt 2026-12-02
+
+- Status: För granskning
+- Ansvarig: William / Claude
+- Branch: `claude/design-handoff-leverans1`
+- Omfattning: Första granskningsleveransen av designunderlaget i `docs/design/` (HANDOFF.md, design-system, frames). Gemensamma tokens och komponenter (`--color-border-control`, `--color-success-text`, StatusBadge, ikoner, formulärfält), navigationen, ungdomens Upptäck (U4) och företagets kandidatvy (F3/F4). Endast presentation; logik, API, validering och felmeddelanden ändras inte. Övriga vyer i HANDOFF §4 rullas ut först efter godkänd riktning.
+- Verifierat lokalt: TypeScript, produktionsbygge, `check:design-tokens` (baslinjen sänkt till 135 textstorlekar), `test:job-search`, `test:discovery-filters`, `test:discovery-undo`, `test:job-discovery`, `test:ad-candidates`, `test:assessment-progress` (testets modulstubbar utökade för nya importer), `test:assessment-history`, `test:company-navigation`, `test:recruitment-review`, `test:recruitment`, `test:accessibility`, `test:platform-visuals`. Skärmbilder med fiktiv data i ett lokalt testskal (ej incheckat) vid 390, 768 och 1440 px, se `docs/design/leverans1/`.
+- Infört i dev: [PR #268](https://github.com/vilgotdidrikson/youth-job-mvp/pull/268), merge `9351146`.
+- Beslut 2026-12-02 (William): beslutsknapparna heter som i framen (*Intresserad – öppna chatt* / *Inte aktuell*, bekräftelsen behålls), matchningsunderlaget visar procent och kraven under en egen flik, övriga avvikelser i PR #268 godkända.
+- Återstår: inloggad kontroll i driftsatt dev med fiktiva QA-konton (ungdom och verifierat företag).
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).
@@ -151,7 +162,7 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 ### Profilflöde och informationsöversyn – beställt 2026-10-14
 
-- Status: För granskning, Vilgot / Codex, `codex/profile-journey-20261014`, [PR #58](https://github.com/vilgotdidrikson/youth-job-mvp/pull/58), implementation `461476d`.
+- Status: Granskad 2026-12-02, Vilgot / Codex, `codex/profile-journey-20261014`, [PR #58](https://github.com/vilgotdidrikson/youth-job-mvp/pull/58), implementation `461476d`.
 - Reserverat före kodarbete: F15/F16/F18/D02 och uppföljning N11/N13. Fast ordning CV → Video → övriga profildelar, stegantal och uttryckligt fortsätt/pausa. Profilen samlas i Översikt, Din jobbprofil och Inställningar, med öppningsbara CV-/video-/allmänprofilramar. Informationskällor, användning och sparning inventeras; överlapp förenklas utan dataförlust. Företagsdelarna av F10 ingår inte. Migrationshistorik och produktion ändras inte.
 - Implementerat: Sex fasta steg med CV/video först, aktivt fortsätt/pausa efter sparning, stabil CV-bekräftelse utan timer, tre profilflikar och öppningsbara ramar. Kontaktuppdatering isolerad från CV, CV-ägda språk tydliggjorda och separat sparning av kompletterande delar. Chattens desktopnavigation och rubrik har komprimerats; meddelandeytan följer tillgänglig skärmhöjd. Se `docs/PROFILE_DATA_REVIEW.md` för datakällor, användning, avvägningar och acceptanstest.
 - Verifierat lokalt: produktionsbygge med webpack och TypeScript, riktad ESLint, `test:profile-journey` inklusive profilhämtning, `test:profile-video`, `test:matching`, `test:application-supplement`, `test:recruitment`, CV-faktagranskning, CV-konsistens, godkänt CV-sparande och auth-route-kontrakt. Transport-/kameratester är simulerade.
@@ -178,84 +189,88 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 Vid avstämningen: **31 Klar, 35 För granskning, 13 Pågår, 7 Ej påbörjad och 1 Blockerad** (87 kort). N11 är ett historikkort ersatt av N22 och ingår i översiktens 35 För granskning; aktiva återstående kort är därför 55. Pågår + Ej påbörjad är **20**, plus en separat blockerad punkt. Antalet öppna kort ändras inte av att byggda delar får rätt status. Ny status ersätter äldre statusbesked i historiska leveransanteckningar; respektive klart-kriterium och återstående acceptans gäller fortfarande.
 
+### Releasegranskning 2026-12-02
+
+Vilgot har godkänt avstämningen av de granskade punkterna och bekräftat fysiska tester samt separat test av personuppgiftsärenden. [N23](#n23) är granskat och ligger utanför releasen. Fyra underkända testfall återstår för omprov i dev. Se [granskningsprotokollet](REVIEW_F12_L07_L08_L17_DA04.md#releasegranskning-2026-12-02). Status i tabellen nedan avser aktuellt läge. Kvarvarande arbete inom bredare kort och separata lanseringsbeslut framgår av respektive kort.
+
 | Ordning | ID | Prioritet | Åtgärd | Status | Ansvarig |
 |---|---|---|---|---|---|
 | 1 | [L01](#l01) | P1 | Återställ ett godkänt produktionsbygge | Klar | Vilgot / Codex |
 | 2 | [F01](#f01) | P1 | Gör profilbyggaren tillgänglig | Klar | Vilgot / Codex |
 | 3 | [F02](#f02) | P1 | Stoppa påhittade fakta i AI CV | Klar | Vilgot / Codex |
 | 4 | [F03](#f03) | P1 | Samordna CV text och strukturerade profilfakta | Klar | Vilgot / Codex |
-| 4.1 | [N22](#n22) | P1 | Ta bort permanent profilvideo | För granskning | Vilgot / Codex |
-| 5 | [N11](#n11) | P1 | Tidigare profilvideo – ersatt av N22, historik | För granskning | Vilgot / Codex |
-| 6 | [N12](#n12) | P1 | Video i chatten | För granskning | Vilgot / Codex |
-| 6.1 | [N23](#n23) | P2 | Frivillig videoförfrågan vid ansökan | För granskning | Vilgot / Codex |
-| 7 | [N14](#n14) | P1 | Publicera samma annons på flera adresser | För granskning | Vilgot / Codex |
-| 8 | [N15](#n15) | P1 | Kopiera befintliga annonser till nya utkast | För granskning | Vilgot / Codex |
+| 4.1 | [N22](#n22) | P1 | Ta bort permanent profilvideo | Klar | Vilgot / Codex |
+| 5 | [N11](#n11) | P1 | Tidigare profilvideo – ersatt av N22, historik | Klar | Vilgot / Codex |
+| 6 | [N12](#n12) | P1 | Video i chatten | Klar | Vilgot / Codex |
+| 6.1 | [N23](#n23) | P2 | Frivillig videoförfrågan vid ansökan | Granskad (utanför releasen) | Vilgot / Codex |
+| 7 | [N14](#n14) | P1 | Publicera samma annons på flera adresser | Klar | Vilgot / Codex |
+| 8 | [N15](#n15) | P1 | Kopiera befintliga annonser till nya utkast | Klar | Vilgot / Codex |
 | 9 | [F04](#f04) | P1 | Rätta företagets första navigation | Klar | Vilgot / Codex (kod), Max / Claude (verifiering) |
 | 10 | [F05](#f05) | P1 | Gör matchningsanalysen begriplig och användbar | Klar | Vilgot / Codex |
-| 11 | [F06](#f06) | P1 | Förklara pris och anställningsavgift | För granskning | Vilgot / Codex |
-| 12 | [L04](#l04) | P1 | Färdigställ och verifiera anställningsbekräftelsen | För granskning | Vilgot / Codex |
-| 13 | [N16](#n16) | P1 | Slopa obligatoriskt platsantal och behåll manuell annonsstatus | För granskning | Vilgot / Codex |
-| 13.1 | [N17](#n17) | P1 | Gemensamma jobbtyper med fria annonstitlar | För granskning | Codex |
-| 13.2 | [N18](#n18) | P2 | Relevant och varierat jobbflöde | För granskning | Codex |
-| 13.3 | [F26](#f26) | P1 | Granska matchningens rättvisa och faktaunderlag | För granskning | Codex |
-| 13.4 | [N19](#n19) | P2 | Samlad jobbprofil och ett kort grund-CV | För granskning | Vilgot / Codex |
-| 13.5 | [N20](#n20) | P2 | Bygg hela jobbprofilen med chatt eller formulär | För granskning | Vilgot / Codex |
-| 13.6 | [N21](#n21) | P2 | Valfri genomläsning av uppladdat CV | För granskning | Vilgot / Claude |
-| 14 | [L02](#l02) | P1 | SMTP och tillförlitliga e-postutskick | För granskning | Vilgot / Codex |
-| 15 | [L03](#l03) | P1 | Automatiserad fakturering vid bekräftad anställning | För granskning | Vilgot / Codex |
-| 15.1 | [N26](#n26) | P2 | Stripe Checkout och avstämning för testfakturor | För granskning | Vilgot / Codex |
+| 11 | [F06](#f06) | P1 | Förklara pris och anställningsavgift | Klar | Vilgot / Codex |
+| 12 | [L04](#l04) | P1 | Färdigställ och verifiera anställningsbekräftelsen | Klar | Vilgot / Codex |
+| 13 | [N16](#n16) | P1 | Slopa obligatoriskt platsantal och behåll manuell annonsstatus | Klar | Vilgot / Codex |
+| 13.1 | [N17](#n17) | P1 | Gemensamma jobbtyper med fria annonstitlar | Klar | Codex |
+| 13.2 | [N18](#n18) | P2 | Relevant och varierat jobbflöde | Klar | Codex |
+| 13.3 | [F26](#f26) | P1 | Granska matchningens rättvisa och faktaunderlag | Klar | Codex |
+| 13.4 | [N19](#n19) | P2 | Samlad jobbprofil och ett kort grund-CV | Klar | Vilgot / Codex |
+| 13.5 | [N20](#n20) | P2 | Bygg hela jobbprofilen med chatt eller formulär | Klar | Vilgot / Codex |
+| 13.6 | [N21](#n21) | P2 | Valfri genomläsning av uppladdat CV | Klar | Vilgot / Claude |
+| 14 | [L02](#l02) | P1 | SMTP och tillförlitliga e-postutskick | Klar | Vilgot / Codex |
+| 15 | [L03](#l03) | P1 | Automatiserad fakturering vid bekräftad anställning | Klar | Vilgot / Codex |
+| 15.1 | [N26](#n26) | P2 | Stripe Checkout och avstämning för testfakturor | Klar | Vilgot / Codex |
 | 16 | [F08](#f08) | P2 | Tydliggör verifieringsunderlag och handläggning | Klar | Max / Claude |
 | 17 | [F09](#f09) | P2 | Anpassa publicering till verifieringsstatus | Klar | Codex |
 | 18 | [F07](#f07) | P1 | Bevara bilden i sparade annonsutkast | Klar | Codex |
 | 19 | [N01](#n01) | P1 | Redigera hela publicerade annonsen | Klar | Max / Claude |
-| 20 | [N02](#n02) | P1 | Återkalla ansökan och väntande intresse | För granskning | Vilgot / Codex |
+| 20 | [N02](#n02) | P1 | Återkalla ansökan och väntande intresse | Klar | Vilgot / Codex |
 | 21 | [L05](#l05) | P1 | Säkerhet, blockering, rapportering och administration | Klar | Vilgot / Codex |
-| 22 | [L06](#l06) | P1 | Verifiera kontots grundläggande fel- och återställningsvägar | För granskning | Vilgot / Codex |
-| 22.1 | [L12](#l12) | P1 | Inför beslutade lagringstider och automatisk gallring | För granskning | Codex – videodel |
-| 22.2 | [L13](#l13) | P1 | Automatisk personuppgiftsexport och användarrättigheter | För granskning | Vilgot / Codex – rättelse |
+| 22 | [L06](#l06) | P1 | Verifiera kontots grundläggande fel- och återställningsvägar | Klar | Vilgot / Codex |
+| 22.1 | [L12](#l12) | P1 | Inför beslutade lagringstider och automatisk gallring | Pågår | Codex – videodel |
+| 22.2 | [L13](#l13) | P1 | Automatisk personuppgiftsexport och användarrättigheter | Pågår | Vilgot / Codex – rättelse |
 | 22.3 | [L14](#l14) | P1 | Verifiera leverantörsavtal och produktionskonton | Pågår | Vilgot / Codex |
 | 22.4 | [L15](#l15) | P1 | Avtal och rättsligt underlag för behandling på sidan | Pågår | Vilgot / Codex – underlag |
-| 22.5 | [L16](#l16) | P1 | Skyddade personuppgiftsärenden och incidenthantering | För granskning | Vilgot / Codex – säkerhetsgrund |
+| 22.5 | [L16](#l16) | P1 | Skyddade personuppgiftsärenden och incidenthantering | Pågår | Vilgot / Codex – säkerhetsgrund |
 | 23 | [F13](#f13) | P2 | Rätta status för väntande ansökningar | Klar | Max / Claude |
 | 24 | [F14](#f14) | P2 | Gör notiser och lässtatus användbara | Klar | Max / Claude |
 | 25 | [D02](#d02) | P2 | Håll chattens skrivfält inom vyn | För granskning | Vilgot / Codex |
-| 26 | [N13](#n13) | P2 | Spela in presentationsvideo direkt | För granskning | Vilgot / Codex |
-| 27 | [F10](#f10) | P2 | Återanvänd redan sparade uppgifter | För granskning | Max / Claude (företagsdelen) |
+| 26 | [N13](#n13) | P2 | Spela in presentationsvideo direkt | Klar | Vilgot / Codex |
+| 27 | [F10](#f10) | P2 | Återanvänd redan sparade uppgifter | Klar | Max / Claude (företagsdelen) |
 | 28 | [N08](#n08) | P2 | Erbjud CV utan obligatorisk AI | Klar | Vilgot / Codex |
 | 29 | [F12](#f12) | P2 | Förbättra kompletteringsfrågornas innehåll | För granskning | Vilgot / Codex |
 | 29.1 | [N24](#n24) | P2 | Företagets egna kompletteringsfrågor före matchning | För granskning | Vilgot / Codex |
 | 30 | [F11](#f11) | P2 | Visa vad AI överför till annonsfälten | Klar | Max / Claude |
-| 31 | [F22](#f22) | P2 | Validera inmatning nära fälten | För granskning | Max / Claude (annonsbyggaren) |
+| 31 | [F22](#f22) | P2 | Validera inmatning nära fälten | Klar | Max / Claude (annonsbyggaren) |
 | 32 | [N03](#n03) | P2 | Visa annonsutkast i översikten | Klar | Codex |
-| 32.1 | [N25](#n25) | P2 | Välj annons före kandidatgranskning | För granskning | Vilgot / Codex |
-| 33 | [F20](#f20) | P2 | Gör integritet villkor och hjälp lätta att nå | För granskning | Vilgot / Codex |
-| 34 | [F23](#f23) | P2 | Ge val och dialoger korrekt tillgänglighet | För granskning | Max / Claude |
+| 32.1 | [N25](#n25) | P2 | Välj annons före kandidatgranskning | Klar | Vilgot / Codex |
+| 33 | [F20](#f20) | P2 | Gör integritet villkor och hjälp lätta att nå | Pågår | Vilgot / Codex |
+| 34 | [F23](#f23) | P2 | Ge val och dialoger korrekt tillgänglighet | Klar | Max / Claude |
 | 35 | [F15](#f15) | P2 | Förenkla ungdomens första steg | För granskning | Vilgot / Codex |
-| 36 | [F16](#f16) | P2 | Ge ett stabilt nästa steg efter färdigt CV | För granskning | Vilgot / Codex |
+| 36 | [F16](#f16) | P2 | Ge ett stabilt nästa steg efter färdigt CV | Klar | Vilgot / Codex |
 | 37 | [N04](#n04) | P2 | Öppna en läsbar företagsprofil från annonsen | Klar | Max / Claude |
-| 38 | [N05](#n05) | P2 | Lägg till strukturerade praktiska jobbuppgifter | Klar | Max / Claude |
+| 38 | [N05](#n05) | P2 | Lägg till strukturerade praktiska jobbuppgifter | För granskning | Max / Claude |
 | 39 | [F17](#f17) | P2 | Samla anställningsflödet i en tydlig ingång | Klar | Max / Claude |
-| 40 | [N07](#n07) | P2 | Ångra det senaste bortvalet i swipe | För granskning | Vilgot / Codex |
-| 41 | [N06](#n06) | P2 | Utöka jobbsökningen med relevanta val | För granskning | Vilgot / Codex |
-| 42 | [F18](#f18) | P2 | Förbättra sparande i profilredigeringen | För granskning | Vilgot / Codex |
-| 43 | [F24](#f24) | P2 | Gör kartans reservvy användbar | För granskning | Vilgot / Codex |
+| 40 | [N07](#n07) | P2 | Ångra det senaste bortvalet i swipe | Klar | Vilgot / Codex |
+| 41 | [N06](#n06) | P2 | Utöka jobbsökningen med relevanta val | Klar | Vilgot / Codex |
+| 42 | [F18](#f18) | P2 | Förbättra sparande i profilredigeringen | Klar | Vilgot / Codex |
+| 43 | [F24](#f24) | P2 | Gör kartans reservvy användbar | Klar | Vilgot / Codex |
 | 44 | [N09](#n09) | P2 | Spara CV utkast på kontot | Klar | Vilgot / Codex |
 | 45 | [L09](#l09) | P2 | Verifiera CV-uppladdning och PDF-layout | Klar | Vilgot / Codex |
-| 46 | [L08](#l08) | P1 | Verifiera mobil, tangentbord och kartinteraktion | För granskning | Vilgot / Codex |
+| 46 | [L08](#l08) | P1 | Verifiera mobil, tangentbord och kartinteraktion | Klar | Vilgot / Codex |
 | 47 | [L07](#l07) | P1 | Verifiera hela rekryteringskedjan i driftsatt dev | För granskning | Vilgot / Codex |
 | 47.1 | [L17](#l17) | P1 | Samlad inloggad acceptans av levererade punkter | För granskning | Vilgot / Codex |
 | 48 | [D01](#d01) | P2 | Rätta knapparna i profilintroduktionen | Klar | Max / Claude |
-| 49 | [D05](#d05) | P2 | Förklara produkten direkt på startsidan | För granskning | Max / Claude |
+| 49 | [D05](#d05) | P2 | Förklara produkten direkt på startsidan | Klar | Max / Claude |
 | 50 | [D09](#d09) | P3 | Placera feedback vid rätt åtgärd | Klar | Max / Claude |
 | 51 | [F25](#f25) | P3 | Slå samman likvärdiga förmåner | Klar | Max / Claude |
 | 52 | [D03](#d03) | P3 | Ge kriteriernas textfält mer plats | Klar | Max / Claude |
 | 53 | [D06](#d06) | P3 | Gör status och profilprogress begripliga | Klar | Max / Claude |
 | 54 | [D04](#d04) | P3 | Öka padding på kartans kortknapp | Klar | Max / Claude |
-| 55 | [D07](#d07) | P3 | Rätta mikrocopy och varumärkestext | För granskning | Vilgot / Codex |
+| 55 | [D07](#d07) | P3 | Rätta mikrocopy och varumärkestext | Klar | Vilgot / Codex |
 | 56 | [F21](#f21) | P3 | Förtydliga konto och företagsuppgifter | Klar | Max / Claude |
-| 57 | [F19](#f19) | P3 | Gör filterdialogens beteende tydligt | För granskning | Vilgot / Codex |
+| 57 | [F19](#f19) | P3 | Gör filterdialogens beteende tydligt | Klar | Vilgot / Codex |
 | 58 | [D08](#d08) | P3 | Gör tomvyer och sidbredder konsekventa | Klar | Max / Claude |
-| 59 | [N10](#n10) | P3 | Ge grundläggande kontoval | För granskning | Vilgot / Codex |
+| 59 | [N10](#n10) | P3 | Ge grundläggande kontoval | Klar | Vilgot / Codex |
 | 60 | [L10](#l10) | P1 | Lanseringsmiljö, domän och drift | Ej påbörjad | — |
 | 61 | [DA-01](#da-01) | P1 | Landningssidans illustrationer är tomma under 1024px | Klar | Max / Claude |
 | 62 | [DA-02](#da-02) | P1 | Favicon, appikoner, delningsbild och sidtitlar | Klar | Max / Claude |
@@ -263,7 +278,7 @@ Vid avstämningen: **31 Klar, 35 För granskning, 13 Pågår, 7 Ej påbörjad oc
 | 64 | [DA-05](#da-05) | P2 | Inför skala för typografi, vikter, radier och skuggor | Klar | Max / Claude |
 | 65 | [DA-06](#da-06) | P2 | Rätta textfärger som inte klarar WCAG AA | Klar | Max / Claude |
 | 66 | [DA-11](#da-11) | P2 | Serverrendera marknadssidorna och ladda Mapbox-CSS bara med karta | Klar | Max / Claude |
-| 67 | [DA-12](#da-12) | P2 | Flytta äldre inline-stilar till CSS-moduler och ta bort överskrivningar | För granskning | William / Claude |
+| 67 | [DA-12](#da-12) | P2 | Flytta äldre inline-stilar till CSS-moduler och ta bort överskrivningar | Klar | William / Claude |
 | 68 | [DA-13](#da-13) | P3 | Gör prissidans huvudknapp till primär knapp | Klar | William / Claude |
 | 69 | [DA-14](#da-14) | P3 | Rätta autentiseringssidornas kort, pil och textsymboler | Klar | William / Claude |
 | 70 | [DA-15](#da-15) | P3 | Korta och variera funktionssidan | Klar | William / Claude |
@@ -317,11 +332,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 **Ersatt beslut 2026-10-18:** Profilvideo ska inte längre erbjudas. N22 styr borttagningen; N23 styr frivillig video vid ansökan. Nedanstående beskriver tidigare implementation och verifiering, inte ett fortsatt uppdrag att lansera profilvideo. N11 markeras inte Klar genom detta beslut.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 5
 - Typ: Ny funktion
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n11-profile-video-20261014`, [PR #54](https://github.com/vilgotdidrikson/youth-job-mvp/pull/54).
 - Tidigare åtgärd: Låt ungdomen frivilligt ladda upp en kort presentationsvideo, förhandsvisa, ersätta och radera den. Ge enkla stödfrågor och tydliga gränser för längd, storlek och format; sikta på 30–60 sekunder. Visa videon i kandidatprofilen för behöriga företag. Lagra privat och kontrollera åtkomst som för övriga kandidatunderlag. Videon ska inte krävas för att ansöka och ska inte användas för automatisk personlighetsbedömning.
@@ -346,11 +361,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Fortsättning reserverad före kodarbete 2026-11-16: Vilgot / Codex, `codex/n12-playback-recovery-20261116`, från aktuell dev `890675e`. Avgränsad återhämtning i videospelaren: stoppa fortsatta hämtningar efter byte/stängning, avbryt gamla läsningar, begränsa väntetid och möjliggör nytt försök. Återanvänd privat uppspelning och befintliga komponenter; inga schema-, behörighets-, gallrings- eller produktionsändringar. Öppna PR:er kontrollerade (endast äldre #40 till master); inga överlappande reservationer. Huvudstatus och övriga ägare bevaras. Simulerade komponent-/transportprov skiljs från återstående browser-, Storage- och fysisk kameraacceptans.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 6
 - Typ: Ny funktion
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n11-profile-video-20261014`, PR #54; gemensam videoleverans uttryckligen beställd 2026-10-14.
 - Fortsättning 2026-11-09, Vilgot / Codex, `codex/n12-n13-video-recovery-20261109`, PR #183: konto-/samtalsisolerade videovyer, gemensam begränsad överföring, bevarad uppladdning/UUID vid osäkert sändningssvar, stoppade frikopplade callbacks och återkallelse även i studion. Nya SDK-/komponentprov, fem berörda regressioner, TypeScript, riktad lint och bygge passerade; ingen live-/kameraverifiering påstås. Generella `test:accessibility` stannar på befintlig företagsfliksförväntan (oförändrade filer). Se `docs/N12_N13_VIDEO_RECOVERY.md`. Status kvar För granskning; fysisk kamera/mobil och verklig Storage/RLS återstår.
@@ -365,11 +380,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Fortsättning 2026-11-08: [PR #180](https://github.com/vilgotdidrikson/youth-job-mvp/pull/180), `codex/n14-n15-drafts-20261108`, Vilgot / Codex. Versionsskydd för lokala bild-/textutkast, kopiering/publiceringsstädning och arbetsplatsredigering; konto-/jobbskydd för arbetsplatsval. Riktade regressioner, bygge och 35 riktiga DevStaging-kontroller passerar. Inloggad browseracceptans samt blockerad preferensfördjupning/teststädning återstår. Se [N14_N15_DRAFT_ACCEPTANCE.md](N14_N15_DRAFT_ACCEPTANCE.md) för faktisk evidens, PR/commit och begränsningar. Huvudstatus bevaras.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 7
 - Typ: Ny uttryckligen beställd funktion
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n14-multiple-locations-20261014`, [PR #59](https://github.com/vilgotdidrikson/youth-job-mvp/pull/59), mergad till dev `ba847e5`. Webbverifiering och liten knappjustering reserverad på `codex/n14-web-verification-20261015` 2026-10-15.
 - Åtgärd: Låt företaget lägga till, redigera och ta bort flera namngivna arbetsplatser med adress och ort i en och samma annons. Visa samtliga arbetsplatser i annonsen och kartan; listan ska visa annonsen en gång och närhetsfilter ska använda relevanta arbetsplatser. Ansökningar hör till den gemensamma annonsen och företaget kan se eventuell vald arbetsplats. Ungdomen ska kunna ange arbetsplatspreferens utan obligatoriskt stopp i swipeflödet. Bevara platsreferenser för befintliga ansökningar när en adress ändras eller tas bort. Samordna platsinformation med N05/N16; första versionen har gemensam annonsstatus utan obligatoriskt platsantal.
@@ -384,11 +399,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Fortsättning 2026-11-08: [PR #180](https://github.com/vilgotdidrikson/youth-job-mvp/pull/180), `codex/n14-n15-drafts-20261108`, Vilgot / Codex. Versionsskydd för lokala bild-/textutkast, kopiering/publiceringsstädning och arbetsplatsredigering; konto-/jobbskydd för arbetsplatsval. Riktade regressioner, bygge och 35 riktiga DevStaging-kontroller passerar. Inloggad browseracceptans samt blockerad preferensfördjupning/teststädning återstår. Se [N14_N15_DRAFT_ACCEPTANCE.md](N14_N15_DRAFT_ACCEPTANCE.md) för faktisk evidens, PR/commit och begränsningar. Huvudstatus bevaras.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 8
 - Typ: Ny uttryckligen beställd funktion
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n15-copy-job-20261015`, [PR #61](https://github.com/vilgotdidrikson/youth-job-mvp/pull/61), mergad till dev `26a71a1394eeb5895671a1f718817778e5687390`. Statusavstämning 2026-10-20: `codex/n15-status-review-20261020`.
 - Åtgärd: Lägg Kopiera annons i företagets annonsöversikt. Kopiera titel, text, bild, praktiska uppgifter, arbetsplatser och matchkriterier till ett nytt redigerbart utkast som öppnas i befintliga annonsbyggaren. Originalet ändras inte. Ansökningar, matchningar, chattar, anställningar, publiceringsstatus och gammal statistik ska inte följa med. Markera datum och tidsberoende uppgifter för ny granskning. Ny publicering följer vanlig verifiering och eventuella faktiska kontogränser.
@@ -400,11 +415,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n16"></a>
 ### N16 Slopa obligatoriskt platsantal och behåll manuell annonsstatus
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 13
 - Typ: Reviderat användarbeslut 2026-10-18, ersätter tidigare minskning av platsantal och lyft vid anställning.
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n16-annonsflode-20261018`, [PR #68](https://github.com/vilgotdidrikson/youth-job-mvp/pull/68), implementation `d916552`; reservation publicerad före kodändring i `5da009b`.
 - Åtgärd: Ta bort obligatoriskt antal tjänster från skapande, kopiering och publiceringskontroll. Företaget pausar/stänger när rekryteringen är färdig. En registrerad/bekräftad anställning ändrar inte automatiskt annonsstatus eller flödesdatum. Bevara befintliga annonser, ansökningar, chattar och äldre databasfält utan att framställa ett tekniskt standardvärde som ett faktiskt rekryteringsbehov. Ingen destruktiv datamigrering.
@@ -433,10 +448,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Leveransavstämning 2026-11-12: PR #192 förstärker kompletteringar med kontobundna svar och skydd efter återkallad ansökan. SDK-/callbackregressioner och bygge passerade; full inloggad webb-/mobilacceptans återstår. Se `docs/F12_N24_N02_SUPPLEMENT_RECOVERY.md`. Status För granskning bevaras.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 20
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n02-withdraw-application-20261025`; [PR #102](https://github.com/vilgotdidrikson/youth-job-mvp/pull/102), implementation `d295dd27`. Reserverad före kodarbete 2026-10-25. Återkallelse av väntande intresse och skickad ansökan; GDPR-/AI-utbyggnad och gallring ingår inte.
 - Åtgärd: Ge ungdomar möjlighet att ta bort väntande intresse innan automatisk sändning och återkalla en skickad ansökan med tydlig status. Visa vad som händer med en eventuell match eller chatt.
@@ -451,11 +466,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Granskningsuppföljning 2026-11-17, Vilgot / Codex, [PR #218](https://github.com/vilgotdidrikson/youth-job-mvp/pull/218): N12:s avbrytbara metadata-/bytehämtning och återförsök är granskade mot aktuell dev inklusive Max senaste färgtokenändringar, utan konflikt eller ändrad delnings-/gallringsregel. N13:s inspelnings-/studioprov samt L12:s utgångs-/frigörings-/arbetarprov passerar. Samtliga fem videosviter, TypeScript och riktad lint passerar. Produktionsbygget på den lokalt sammanslagna koden och Linux-kontrollen av designtokens (309 färgliteraler, baslinje 309) passerar. Inga ytterligare produktändringar behövdes i granskningen. Simulerade hooks/HTTP/media är inte fysisk kamera, inloggad browser eller live-RLS; dessa och full acceptans ligger kvar. Huvudkortets status och övriga ägare bevaras.
 
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 26
 - Typ: Ny funktion
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n11-profile-video-20261014`, PR #54; reserverad före kodarbete efter uttrycklig beställning om hela videoflödet. Implementeras efter N11/N12:s grund.
 - Fortsättning 2026-11-09, Vilgot / Codex, `codex/n12-n13-video-recovery-20261109`, PR #183: konto-/samtalsisolerade videovyer, gemensam begränsad överföring, bevarad uppladdning/UUID vid osäkert sändningssvar, stoppade frikopplade callbacks och återkallelse även i studion. Nya SDK-/komponentprov, fem berörda regressioner, TypeScript, riktad lint och bygge passerade; ingen live-/kameraverifiering påstås. Generella `test:accessibility` stannar på befintlig företagsfliksförväntan (oförändrade filer). Se `docs/N12_N13_VIDEO_RECOVERY.md`. Status kvar För granskning; fysisk kamera/mobil och verklig Storage/RLS återstår.
@@ -523,10 +538,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n05"></a>
 ### N05 Lägg till strukturerade praktiska jobbuppgifter
 
-- [x] Klar
+- [ ] Klar
 - Prioritet: P2
 - Global ordning: 38
-- Status: Klar
+- Status: För granskning
+- Granskning 2026-12-02: Underkänd för förhandsvisning av 30–10 tim/vecka. Ett omvänt intervall döljs i annonsfakta och befintlig formulärvalidering stoppar publicering. Inloggat omprov på dev återstår.
 - Ansvarig: Max / Claude
 - Branch/PR: branch `Max`; reserverad före kodarbete 2026-10-25. Avsteg från global ordning som för N04. Planerad migration (godkänd av användaren i samma insats): ny kolumn `jobs.practical_details jsonb` med objektkontroll; inga RLS-ändringar. Samordning: annonsbyggaren och redigeringen (N01/F10/F22, Max / Claude) och N17 (Codex) berörs; matchningens jobbkontext (F26, Codex) ändras inte.
 - Åtgärd: Komplettera annonsen med start eller flexibelt startläge, schema eller omfattning, anställningsperiod, sista ansökningsdag utan krav på platsantal enligt det reviderade N16-beslutet. Håll det enkelt och tillåt Ej bestämt där det är rimligt.
@@ -539,10 +555,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n07"></a>
 ### N07 Ångra det senaste bortvalet i swipe
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 40
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n07-undo-discovery-20261025`; [PR #103](https://github.com/vilgotdidrikson/youth-job-mvp/pull/103), implementation `74f30c6f`. Reserverad före kodarbete 2026-10-25. Avsteg: kvarstående profil-/AI-/GDPR-punkter inväntar avstämning, SMTP/fakturering och F17 inväntar domän-/prisberoenden; inga andra ägares uppgifter tas över.
 - Åtgärd: Lägg en diskret Ångra efter Inte nu så att ett oavsiktligt bortval kan tas tillbaka utan att lämna upptäcktsflödet.
@@ -554,10 +570,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n06"></a>
 ### N06 Utöka jobbsökningen med relevanta val
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 41
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n06-discovery-filters-20261025`; [PR #104](https://github.com/vilgotdidrikson/youth-job-mvp/pull/104), implementation `12cd8052`. Reserverad före kodarbete 2026-10-25. Fritext, N05-arbetstid och lokalt uppskattat avstånd från vald orts centrum; inga bostads-/GPS-/AI-data eller databasändringar. Kvarstående profil/GDPR/SMTP/prisberoenden och andra ägares uppgifter hoppas över enligt tidigare avgränsning.
 - Leverans 2026-11-09, Vilgot / Codex, `codex/n06-f19-n18-discovery-20261109`, PR #184: tre sammanhängande funktionsdelar – jämförbart lönefilter (N06), lokala filterval med atomär tillämpning/avbryt (F19), strukturerad arbetstidsrelevans och direkt fortsatt kortflöde efter första sidans beslut (N18). Före/efter-prov reproducerar tom lista efter 20 val. Nya faktiska domän-/callbackprov, sju regressioner, TypeScript, riktad lint och bygge passerade. Ingen ny lagring/AI/RLS eller visuell ombyggnad. Se `docs/N06_F19_N18_DISCOVERY.md`; inloggad browser/mobil och faktisk kart-/fokusverifiering återstår. Inte Klar.
@@ -590,10 +606,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Leverans 2026-11-12, Vilgot / Codex, `codex/n10-l06-l13-indicator-preferences-20261111`: kontosparade olästmarkeringar (N10), kontobunden sparning och återläsning efter osäkert svar (L06), egen sluten inställningsprojektion i exporten (L13). Lokala regressioner, TypeScript, lint, bygge och 23 faktiska DevStaging-kontroller passerar. Se `docs/N10_L06_L13_INDICATOR_PREFERENCES.md`. Inloggad browser/fysisk mobil och övriga kortkriterier återstår; inte Klar.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P3
 - Global ordning: 59
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: [PR #186](https://github.com/vilgotdidrikson/youth-job-mvp/pull/186) e-post/lösenord, [PR #189](https://github.com/vilgotdidrikson/youth-job-mvp/pull/189) autentiseringsapp och [PR #200](https://github.com/vilgotdidrikson/youth-job-mvp/pull/200) kontosparade olästmarkeringar; samtliga införda i dev.
 - Leverans 2026-11-09, Vilgot / Codex, `codex/n10-l02-l06-account-settings-20261109`, PR #186: tre kontodelar – lösenordsverifierat e-postbyte (N10), miljöriktig retur/väntande kontra serverläst e-poststatus och återförsöksspärr (L02), ägar-/avbrottskontroller och städning av isolerad verifieringssession utan upprepad ändring (L06). Nya faktiska SDK-/komponentprov, fem regressioner, TypeScript, riktad lint och bygge passerade. Före/efter-provet visar saknad lokal logout i tidigare lösenordsbyte. Ingen hosted konfiguration eller live-mejl ändrades/testades. Se `docs/N10_L02_L06_ACCOUNT_SETTINGS.md`. Notispreferenser, verklig bekräftelsekedja och övrig acceptans kvarstår; inte Klar.
@@ -685,10 +701,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 ### F06 Förklara pris och anställningsavgift
 - Reserverad 2026-11-18 före kodarbete. Vilgot / Codex på `codex/f06-l03-hire-invoice-20261118` från dev `ccacdac`. Användaren beslutade 500 kr vid lansering och planerar 1 000 kr senare. F06 flyttas till Pågår. Arbetet omfattar introduktionspris, avgränsad testfakturering efter bekräftelse från båda parter och manuell betalningsavstämning i dev. Inga öppna PR:er.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 11
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/l04-recruitment-20261018`, reserverad före kodarbete 2026-10-18. L04: status, rättelse, samtidighet och båda rollerna. F06: korrekt information om nuvarande kostnadsfria läge; framtida avgiftsbeslut återstår.
 - Åtgärd: Beskriv den avsedda avgiften, vad som utlöser den, vem som faktureras och när. Gör gratis konto och eventuell avgift vid anställning begripliga på prissidan och före anställningsregistrering. Förklara också en aktiv rekrytering och 20 kandidater, inklusive vad som händer vid gränsen.
@@ -792,10 +808,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="f10"></a>
 ### F10 Återanvänd redan sparade uppgifter
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 27
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Max / Claude – företagsdelen (stad från företaget, överföring av angiven lön). Ungdomsdelen (CV-guiden) tas inte: överlappar N19 och väntar på profil-/GDPR-avstämning.
 - Branch/PR: `claude/f10-f22-job-builder-fields-20261021`; reserverad före kodarbete 2026-10-21. Samlad leverans F10 (företagsdel) + F22 (annonsbyggaren): samma ålders- och lönefält. Avsteg från global ordning: F11 tas som egen leverans eftersom den ändrar AI-routen; N08, F12 och ungdomsdelen av F10 överlappar N19 (Codex, Pågår) och väntande profil-/GDPR-beslut. Ingen databasändring planerad.
 - Åtgärd: Förifyll CV-guiden med erfarenhet, utbildning och språk från profilen. Förifyll annonsens stad från företaget och erbjud överföring av uttryckligt angiven lön till lönefälten. Alla förslag ska kunna rättas.
@@ -815,6 +831,7 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Prioritet: P2
 - Global ordning: 29
 - Status: För granskning
+- Granskning 2026-12-02: Underkänd på dev när samma kompletteringssvar visades i både ansökningsunderlaget och matchningspanelen. Företagsvyn visar frågan och svaret i en sektion. Inloggat omprov på dev återstår.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: [PR #192](https://github.com/vilgotdidrikson/youth-job-mvp/pull/192), `codex/f12-n24-n02-supplement-recovery-20261109`; [PR #198](https://github.com/vilgotdidrikson/youth-job-mvp/pull/198), `codex/f12-f20-d07-help-20261111`. Båda införda i dev.
 - Åtgärd: Skilj språk och nivå från fri kravtext så att Svenska behövs för kundkontakt inte blir ett språknamn. Använd kända profilfakta och undvik att fråga igen om uppgifter som redan är tydliga. Behåll frågor frivilliga efter skickad ansökan.
@@ -852,10 +869,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="f22"></a>
 ### F22 Validera inmatning nära fälten
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 31
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Max / Claude – annonsbyggaren (lön, ålder, svenska fältfel). Datumhjälpen ligger i ungdomens onboarding/profil (F15/F18/N19) och rekryteringspanelen (L04) och samordnas separat.
 - Branch/PR: `claude/f10-f22-job-builder-fields-20261021`; reserverad före kodarbete 2026-10-21. Samlad leverans F10 (företagsdel) + F22 (annonsbyggaren): samma ålders- och lönefält. Avsteg från global ordning: F11 tas som egen leverans eftersom den ändrar AI-routen; N08, F12 och ungdomsdelen av F10 överlappar N19 (Codex, Pågår) och väntande profil-/GDPR-beslut. Ingen databasändring planerad.
 - Åtgärd: Hindra omvända löneintervall och orimliga åldersspann innan förhandsvisning och sparande. Ge begripliga svenska feltexter där appen styr dem och tydlig datumhjälp utan att förutsätta webbläsarens lokala format.
@@ -893,7 +910,8 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - [ ] Klar
 - Prioritet: P2
 - Global ordning: 33
-- Status: För granskning
+- Status: Pågår
+- Granskning 2026-12-02: Granskad inom levererad omfattning. Slutlig saktext följs fortsatt under L14 och L15.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/f12-f20-d07-help-20261111`, [PR #198](https://github.com/vilgotdidrikson/youth-job-mvp/pull/198); informationsutkast enligt kortets dokumentläge 2026-11-09.
 - Åtgärd: Lägg tydliga ingångar till befintlig integritetsinformation, AI-användning, villkor och kontakt på publika sidor och vid registrering samt konsekvent i båda rollerna. Förklara hur CV och profil används.
@@ -908,10 +926,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="f23"></a>
 ### F23 Ge val och dialoger korrekt tillgänglighet
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 34
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Max / Claude
 - Branch/PR: `claude/f23-accessibility-20261022`; reserverad före kodarbete 2026-10-22. Avsteg från global ordning enligt användarens avgränsning (inga GDPR- eller domänberoende punkter): samma överhoppade punkter som F14, därtill N08 (överlappar pågående N19 för CV-skapandevägar och pausat CV-/profilarbete), F12 (profilåteranvändning inväntar GDPR-avstämning) och F20 (integritet). Ingen databasändring planerad. Fortsatt 2026-11-13 på branch `Max` (Max / Claude) för stegknapparna och webbtest av adminfilter och videoflikar.
 - Åtgärd: Använd radioval för ett enda rollval och korrekt semantik för flikar och flervalsknappar. Ge tydliga namn, synligt fokus, tangentbordsstyrning och konsekvent fokus vid öppning och stängning av dialoger.
@@ -931,6 +949,7 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Prioritet: P2
 - Global ordning: 35
 - Status: För granskning
+- Granskning 2026-12-02: Underkänd när onboarding accepterade postnumret 123. Spara kräver nu fem siffror med valfritt mellanslag på rätt plats. Inloggat omprov på dev återstår.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/profile-journey-20261014`; reserverad före kodarbete 2026-10-14 enligt uttrycklig beställning om profilflöde och större chatt.
 - Åtgärd: Låt kort onboarding leda direkt till jobbupptäckt med en diskret möjlighet att bygga profil senare. Förklara att CV behövs för att skicka ansökan, medan övriga profildelar och kompletteringsfrågor är valfria.
@@ -942,10 +961,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="f16"></a>
 ### F16 Ge ett stabilt nästa steg efter färdigt CV
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 36
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/profile-journey-20261014`; reserverad före kodarbete 2026-10-14 enligt uttrycklig beställning om profilflöde och större chatt.
 - Åtgärd: Ta bort tidsstyrd navigation som gör succésrutans ansökningslänk svår att använda. Låt användaren själv välja nästa steg eller gå direkt till ansökningarna med tydlig bekräftelse på vad som skickats.
@@ -976,10 +995,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Leveransavstämning 2026-11-12: PR #196 skiljer sparat CV från okänt sparresultat och okänd ansökningsstatus; återläsning gör ingen ny skrivning och redan uppladdad PDF återanvänds. SDK-/komponentregressioner och bygge passerar; full webb-/mobilacceptans återstår. Se `docs/L09_F18_N08_CV_RECOVERY.md`. Status För granskning bevaras.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 42
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/profile-journey-20261014`; reserverad före kodarbete 2026-10-14 enligt uttrycklig beställning om profilflöde och större chatt.
 - Åtgärd: Låt användaren stanna vid den del som redigeras efter sparande. Använd sparknappar per del eller en tydlig gemensam sparfunktion. Skilj ifylld information från faktiskt sparad information i progressen.
@@ -994,10 +1013,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Kartleverans: [PR #138](https://github.com/vilgotdidrikson/youth-job-mvp/pull/138). Implementerat droppformade SVG-nålar i befintliga rosa tokens, vit mitt, mörkare/större vald nål och klusterantal. Företagschip visas vid hover/fokus/val. Geografiskt ankare, 44×48 px träffyta, aria och befintliga popupkort bevaras; popup-offset anpassat till höjden. Map-fallback, job-workplaces, riktad ESLint och produktionsbygge/TypeScript/57 routes passerar med fiktiva publika Supabase-byggvärden. SVG-geometri renderad och visuellt inspekterad; full browser-/mobil-/WebGL-kontroll återstår då Chromium-nedladdning gav ogiltigt arkiv. Ingen basstilsändring, F24 behåller status.
 - Uttryckligen beställd kartleverans reserverad före kodarbete 2026-10-27: Vilgot / Codex, `codex/f24-reference-pins-20261027`. Droppformade rosa kartnålar med vit mitt enligt användarens två referensbilder, tydligt vald nål och bevarat antal/åtkomst/kartankare. Endast markörernas utförande; basstil och popupdesign ändras inte. Popupens avstånd får anpassas till nålens höjd. Övriga F24-kriterier/status bevaras.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 43
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/f24-map-fallback-20261025`; [PR #106](https://github.com/vilgotdidrikson/youth-job-mvp/pull/106), implementation `7897c669`. Reserverad före kodarbete 2026-10-25. Nästa fristående punkt efter N06; kvarstående profil/AI/GDPR-, SMTP- och prisberoenden hoppas över enligt tidigare avgränsning. Endast kartans presentation/felhantering, inga databas-/AI-/profiländringar.
 - Åtgärd: När kartan inte kan visas, ersätt den stora tomma kartyta med jobbkort eller en fungerande lista och tydlig växling mellan vyerna. Behåll relevanta filter och resultat.
@@ -1043,10 +1062,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="f19"></a>
 ### F19 Gör filterdialogens beteende tydligt
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P3
 - Global ordning: 57
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n06-f19-n18-discovery-20261109`, PR #184; reservation publicerad före kodarbete 2026-11-09.
 - Leverans 2026-11-09, Vilgot / Codex, `codex/n06-f19-n18-discovery-20261109`, PR #184: tre sammanhängande funktionsdelar – jämförbart lönefilter (N06), lokala filterval med atomär tillämpning/avbryt (F19), strukturerad arbetstidsrelevans och direkt fortsatt kortflöde efter första sidans beslut (N18). Före/efter-prov reproducerar tom lista efter 20 val. Nya faktiska domän-/callbackprov, sju regressioner, TypeScript, riktad lint och bygge passerade. Ingen ny lagring/AI/RLS eller visuell ombyggnad. Se `docs/N06_F19_N18_DISCOVERY.md`; inloggad browser/mobil och faktisk kart-/fokusverifiering återstår. Inte Klar.
@@ -1065,6 +1084,7 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Prioritet: P2
 - Global ordning: 25
 - Status: För granskning
+- Granskning 2026-12-02: Underkänd på dev när kandidatens svar saknades i företagsvyn. Båda deltagarrollerna kan läsa det sparade QA-meddelandet i DevStaging. Rättningen läser om den öppna konversationen vid återkomst och som reserv till realtime, samt sparar vald konversation i webbadressen. Inloggat omprov på dev återstår.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/profile-journey-20261014`; reserverad före kodarbete 2026-10-14 enligt uttrycklig beställning om profilflöde och större chatt.
 - 2026-11-09: Fortsatt egen chattdel i PR #182 (`codex/l08-chat-recovery-20261109`): konto-/samtalsisolering, avbrutna läsningar med timeout/återförsök och bevarade textutkast med samma meddelande-id vid osäkert sändningssvar. `test:chat-recovery`, sex berörda regressioner, TypeScript, riktad lint och bygge passerade; SDK/komponentprov har simulerad transport. Se `docs/L08_CHAT_RECOVERY.md` för före/efter-prov och avgränsningar. Inloggad browser/fysisk mobil/live-RLS återstår; huvudpunkten inte Klar.
@@ -1094,10 +1114,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="d05"></a>
 ### D05 Förklara produkten direkt på startsidan
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 49
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Max / Claude
 - Branch/PR: `claude/d05-landing-polish-20261019`; reserverad före kodarbete 2026-10-19 enligt användarens uttryckliga beställning om visuell finputs av startsidan. Fortsättning reserverad före kodarbete 2026-11-08 på branch `Max` (Max / Claude), utifrån dev `a8febe6`; ingen kod fanns på den tidigare branchen. Omfattning: startsidans första vy (statisk förklaring, fiktivt swipekort i telefonram, skrivmaskin bara på sista ordet), statistikens placering, WebGL-bakgrundens paus/reducerad rörelse och avslutande Kom igång/För företag. Endast `app/page.tsx`, `app/landing-hero.tsx`, landningens komponenter/CSS och `components/ui/velaris.tsx`; ingen databas, auth eller annan vy. Avslutning reserverad före kodarbete 2026-11-23 på branch `Max` (Max / Claude), utifrån dev `d5a2797`: en kort statisk rad ovanför rubriken enligt användarens beslut 2026-11-23; endast `app/landing-hero.tsx`, `app/page.tsx` och `app/landing.css`.
 - Åtgärd: Lägg en statisk kort förklaring av ungdomsjobb och matchning i första vyn. Minska tomrum där det döljer nyttan. Låt eventuell skrivmaskinsanimation vara ett komplement och respektera reducerad rörelse.
@@ -1184,10 +1204,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="d07"></a>
 ### D07 Rätta mikrocopy och varumärkestext
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P3
 - Global ordning: 55
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: Logotyp [PR #105](https://github.com/vilgotdidrikson/youth-job-mvp/pull/105); textarbete [PR #175](https://github.com/vilgotdidrikson/youth-job-mvp/pull/175), `codex/d07-product-copy-review-20261102`; hjälptexter [PR #198](https://github.com/vilgotdidrikson/youth-job-mvp/pull/198). Införda i dev.
 - Åtgärd: Rätta 1 ansökningar, blandade versaler och tekniska uttryck. Använd samma MatchnWork-namn och avsedd kontaktadress. Anpassa Tillbaka till Upptäck för företaget. Beskriv kort onboarding och manuell CV-väg korrekt; precisera lönecheck-löftet om tjänsten inte följer hela vägen.
@@ -1235,11 +1255,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="l04"></a>
 ### L04 Färdigställ och verifiera anställningsbekräftelsen
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 12
 - Typ: Befintligt flöde / tidigare beslut som ska verifieras
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/l04-recruitment-20261018`, [PR #66](https://github.com/vilgotdidrikson/youth-job-mvp/pull/66), införd i dev. Reserverad före kodarbete 2026-10-18. L04: status, rättelse, samtidighet och båda rollerna. F06: korrekt information om nuvarande kostnadsfria läge; framtida avgiftsbeslut återstår.
 - Åtgärd: Inventera redan byggt flöde för företagets registrering, ungdomens bekräftelse eller invändning, slutstatus och historik. Förtydliga skillnaden mellan väntande och bekräftad anställning. Koppla fakturering först till beslutad utlösande händelse. Kontrollera tidigare beslutad åtgärd mot utebliven registrering och eventuell profilmarkering för bekräftat jobb; bestäm eventuell belöning separat innan den utlovas. Samordna med F06/F17.
@@ -1257,11 +1277,12 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Fortsättning reserverad före kodarbete 2026-10-27: Vilgot / Codex, `codex/l02-confirmation-flow-20261027`. Återanvänd Supabase Auth för ny bekräftelselänk, tydlig utgången-länkhantering och dubbelförsöksskydd. Användaren bekräftade att mejl från info@matchnwork.se når mottagaren och återställningslänken fungerar i dev efter rättad redirect-lista. Ingen ny automatiserad leveransverifiering påstås; obligatorisk verifiering aktiveras inte. Föregående leverans införd genom PR #135, merge 24e87fd.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 14
 - Typ: Tidigare beslutad funktion / återstående införande
-- Status: För granskning
+- Status: Klar
+- Granskning 2026-12-02: Godkänd för bekräftelse- och återställningsmejl samt testfaktura med PDF. Vilgot bekräftade mottagning och fungerande länkar i testinkorgen.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: [PR #245](https://github.com/vilgotdidrikson/youth-job-mvp/pull/245), `codex/f26-l02-review-readiness-20261119`, kod `7774b09`, reservation `4f65a6c`. Publicerad för granskning mot dev, ännu inte införd i dev. Tidigare kontomejl: `codex/l02-auth-email-20261027`; fakturakö och tidigare Zoho-prov: L03. Senaste kodleverans och samlad acceptans finns i L02.md.
 - Leverans 2026-11-09, Vilgot / Codex, `codex/n10-l02-l06-account-settings-20261109`, PR #186: tre kontodelar – lösenordsverifierat e-postbyte (N10), miljöriktig retur/väntande kontra serverläst e-poststatus och återförsöksspärr (L02), ägar-/avbrottskontroller och städning av isolerad verifieringssession utan upprepad ändring (L06). Nya faktiska SDK-/komponentprov, fem regressioner, TypeScript, riktad lint och bygge passerade. Före/efter-provet visar saknad lokal logout i tidigare lösenordsbyte. Ingen hosted konfiguration eller live-mejl ändrades/testades. Se `docs/N10_L02_L06_ACCOUNT_SETTINGS.md`. Notispreferenser, verklig bekräftelsekedja och övrig acceptans kvarstår; inte Klar.
@@ -1272,17 +1293,18 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Implementerat 2026-10-27: Explicit miljöriktig bekräftelseretur till /login, svenska bekräftelse-/återställnings-/e-postbytesmallar, lokala exakta returadresser och read-only hosted Auth-preflight utan känslig loggning. Inventering och anslutnings-/acceptanssteg i docs/L02.md. Inga hosted inställningar eller produktionsändringar.
 - Fortsättning verifierad lokalt: Utökat test:auth-email kör installerad SDK och faktiska komponentcallbacks med simulerad transport: resend, neutral status, fel/taktgräns, dubbla klick, avmontering, autofill och 60 s väntetid/återförsök. Dubbelklicksprovet fallerar mot föregående komponent och passerar med rättningen. Account-recovery, riktad ESLint och standardproduktionsbygge med TypeScript/57 routes passerar (fiktiva publika Supabase-byggvärden). Inloggad registreringsbekräftelse och mobilvisuell kontroll återstår.
 - Verifierat: test:auth-email kör faktiska auth-funktioner och installerad SDK mot simulerad HTTP i tre miljöer, negativa konfigurationsprov och mallkontroller. test:account-recovery, riktad ESLint och standardproduktionsbygge inklusive TypeScript/56 routes passerar (fiktiva publika Supabase-byggvärden). Verkliga utskick har inte körts.
-- Återstår / blockerare: Sammanhängande externa mejl-/länkprov och faktisk konfigurationskontroll enligt L02.md; produktion samordnas separat. Avsändare info@matchnwork.se (MatchnWork). Fakturakö/retry är nu levererade i L03 och dess dokumenterade Zoho-prov 2026-11-18 är tidigare underlag; inga nya externa leveransprov i denna etapp. Ingen migration behövs. L02 markeras inte Klar.
+- Inför produktion: Kontrollera produktionskonfigurationen enligt [L02.md](L02.md).
 
 <a id="l03"></a>
 ### L03 Automatiserad fakturering vid bekräftad anställning
 - Reserverad 2026-11-18 före kodarbete. Vilgot / Codex på `codex/f06-l03-hire-invoice-20261118` från dev `ccacdac`. Användaren beslutade 500 kr vid lansering och planerar 1 000 kr senare. F06 flyttas till Pågår. Arbetet omfattar introduktionspris, avgränsad testfakturering efter bekräftelse från båda parter och manuell betalningsavstämning i dev. Inga öppna PR:er.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 15
 - Typ: Tidigare beslutad funktion
-- Status: För granskning
+- Status: Klar
+- Granskning 2026-12-02: Godkänd i testmiljön: en testfaktura på 500 kr, skickad PDF och bekräftat mottagande. Skarp fakturering följer det separata aktiveringsbeslutet.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/l03-billing-details-20261027`, reserverad före kodarbete. Första sammanhängande leverans: privata fakturauppgifter, företagsinställningar, servervalidering och skydd mot fel konto/överskrivning. Pris, betalningsvillkor, fakturagenerering och utskick återstår; inga betalningsåtaganden eller produktionsändringar.
 - Åtgärd: Samla fakturauppgifter och fastställ pris, avgiftsutlösande händelse, betalningsvillkor och fakturamall innan skarp användning. Koppla bekräftad anställning till en unik faktura, PDF, e-post och administrativ betalningsstatus. Första versionen kan använda manuell betalningsavstämning. Hantera fel och rättelser utan dubbelfakturering. Premiumabonnemang och Swish Handel ingår inte i denna leverans.
@@ -1291,15 +1313,16 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Implementerat: Privata fakturauppgifter i företagsinställningar, separat RLS-tabell, strikt validerad privat skrivfunktion med konto-/versionskontroll och föräldraradslås. Ägarskyddad, begränsad läsning; dubbelklicks-/konto-/timeoutskydd och bevarad autofill vid fel. Migration 20261027191313 införd i DevStaging. Ingen faktura, avgift, e-post eller produktionsändring. Se docs/L03.md.
 - Verifierat: Faktiska DevStaging-rollbackprov för egna/andras/youth/anon, direkt skrivförbud, normalisering/validering/CRLF, version/dubbla create och kontoraderingscascade; noll QA-konton kvar. Installerad SDK och faktiska UI-callbacks med simulerad HTTP, profile-journey, company-navigation, riktad ESLint och standardbygge/TypeScript/57 routes passerar. Ingen faktisk browser-/mobil- eller parallell transaktionsverifiering påstås.
 - Statusavstämning 2026-11-19: Testfakturering med belopp, mottagarsnapshot, PDF, e-postkö, rättelsespärr och administrativ avstämning är redo för granskning i dev. Gemensam uppföljning på `codex/f06-l03-invoice-review-20261119` gör fakturans läsfel synliga och möjliga att försöka igen från admin. DevStaging-proven för test och bankgiro passerade med fiktiva konton och rollback. Se [L03.md](L03.md) för tidigare verklig testleverans, provning och klicktest.
-- Återstår / blockerare: Gör klicktestet i dev med de fiktiva pilotkontona och den godkända testinkorgen. Skarp fakturering kräver skattebesked, slutliga säljar-/betalningsuppgifter, villkor, hantering av kreditering och bevarande samt separat beslut om aktivering.
+- Inför skarp fakturering: Det krävs skattebesked, slutliga säljar-/betalningsuppgifter, villkor, hantering av kreditering och bevarande samt separat beslut om aktivering.
 
 <a id="n26"></a>
 ### N26 Stripe Checkout och avstämning för testfakturor
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 15.1, samordnas med L03.
-- Status: För granskning
+- Status: Klar
+- Granskning 2026-12-02: Godkänd i Stripe Sandbox: betalning avstämdes och statusen fanns kvar efter omladdning.
 - Ansvarig: Vilgot / Codex
 - Leverans: Stripe Checkout för fiktiva företagsfakturor i [PR #247](https://github.com/vilgotdidrikson/youth-job-mvp/pull/247). Länkkontrollen rättad i [PR #249](https://github.com/vilgotdidrikson/youth-job-mvp/pull/249), driftsatt i dev som `6779ccf`. Regressionstest och verifiering i [PR #250](https://github.com/vilgotdidrikson/youth-job-mvp/pull/250).
 - Klar när: Företaget kan öppna Checkout från sin testfaktura, genomföra testköpet med fakturans belopp och se automatisk avstämning i fakturavyn. Avstämningen ska höra till rätt testsession.
@@ -1330,11 +1353,11 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Leverans 2026-11-12, Vilgot / Codex, `codex/n10-l06-l13-indicator-preferences-20261111`: kontosparade olästmarkeringar (N10), kontobunden sparning och återläsning efter osäkert svar (L06), egen sluten inställningsprojektion i exporten (L13). Lokala regressioner, TypeScript, lint, bygge och 23 faktiska DevStaging-kontroller passerar. Se `docs/N10_L06_L13_INDICATOR_PREFERENCES.md`. Inloggad browser/fysisk mobil och övriga kortkriterier återstår; inte Klar.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 22
 - Typ: Verifiering och komplettering
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/l06-account-recovery-20261027`, remote-branch och ansvar publicerade 2026-10-27 före kodarbete; bas dev `0023105`; kodcommit `8b8fe840e44fe8f3c8453098b082d2e4094aff76` (GitHub). Verifieringsprotokoll i `docs/L06.md`.
 - Leverans 2026-11-09, Vilgot / Codex, `codex/n10-l02-l06-account-settings-20261109`, PR #186: tre kontodelar – lösenordsverifierat e-postbyte (N10), miljöriktig retur/väntande kontra serverläst e-poststatus och återförsöksspärr (L02), ägar-/avbrottskontroller och städning av isolerad verifieringssession utan upprepad ändring (L06). Nya faktiska SDK-/komponentprov, fem regressioner, TypeScript, riktad lint och bygge passerade. Före/efter-provet visar saknad lokal logout i tidigare lösenordsbyte. Ingen hosted konfiguration eller live-mejl ändrades/testades. Se `docs/N10_L02_L06_ACCOUNT_SETTINGS.md`. Notispreferenser, verklig bekräftelsekedja och övrig acceptans kvarstår; inte Klar.
@@ -1368,11 +1391,12 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="l08"></a>
 ### L08 Verifiera mobil, tangentbord och kartinteraktion
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 46
 - Typ: Slutverifiering och korrigering
-- Status: För granskning
+- Status: Klar
+- Granskning 2026-12-02: Godkänd enligt teamets rapporterade fysiska tester. Se det samlade protokollet för verifieringsunderlag.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/l08-browser-verification-20261028`, reserverad före arbete 2026-10-28. Avgränsad inloggad Chromium-verifiering på 375/768/1280 px, tangentbord/native-dialog, kartans WebGL/reservvy och nödvändiga korrigeringar. Fiktiva QA-konton i DevStaging; ingen aktivering av gallring, riktiga rekryteringar eller produktion. Fysisk mobil/virtuellt tangentbord kan inte räknas som verifierat genom viewportemulering. Öppna PR:er kontrollerade.
 - 2026-11-09: Fortsatt egen chattdel i PR #182 (`codex/l08-chat-recovery-20261109`): konto-/samtalsisolering, avbrutna läsningar med timeout/återförsök och bevarade textutkast med samma meddelande-id vid osäkert sändningssvar. `test:chat-recovery`, sex berörda regressioner, TypeScript, riktad lint och bygge passerade; SDK/komponentprov har simulerad transport. Se `docs/L08_CHAT_RECOVERY.md` för före/efter-prov och avgränsningar. Inloggad browser/fysisk mobil/live-RLS återstår; huvudpunkten inte Klar.
@@ -1391,6 +1415,7 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Global ordning: 47
 - Typ: Slutverifiering
 - Status: För granskning
+- Granskning 2026-12-02: Anställnings- och fakturaflödet godkändes i testmiljön. Samlad acceptans väntar på omprov av meddelanden enligt [D02](#d02).
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/f12-l07-l08-l17-da04-review-20261122`
 - Åtgärd: Kör med egna fiktiva konton: ny ungdom och nytt företag, verifiering före/efter adminbeslut, annonsutkast/AI/bild/publicering/redigering/paus/stängning, intresse före/efter CV, kandidater/filter/CV före match/analys/beslut, match/chatt/video/notiser och bekräftad eller invänd anställning med testfaktura. Kontrollera kvarstående och återkommande status efter omladdning. Dokumentera faktiskt testat och skilj verktygsproblem från produktfel.
@@ -1409,6 +1434,7 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Global ordning: 47.1
 - Typ: Samlad verifiering, beställd av användaren 2026-11-12
 - Status: För granskning
+- Granskning 2026-12-02: Övrig granskning avslutad enligt Vilgots besked. Fyra underkända flöden är rättade på arbetsbranchen och väntar på omprov i driftsatt dev. Se [protokollet](REVIEW_F12_L07_L08_L17_DA04.md#releasegranskning-2026-12-02).
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/f12-l07-l08-l17-da04-review-20261122`
 - Åtgärd: Gör ett samlat test i driftsatt dev av de punkter som är byggda och införda men väntar på inloggad acceptans, i stället för ett separat testtillfälle per kort. Använd ett verifierat fiktivt QA-företag, minst två fiktiva QA-ungdomar och en QA-admin. Gå igenom varje kort med status För granskning samt de delar av F26, N19 och F12 vars återstående arbete är inloggad webb-/mobilkontroll eller verklig modellkörning. Notera per kort vad som faktiskt provades, resultat och eventuella fel. Fel som hittas rättas under respektive kort, inte här.
@@ -1451,10 +1477,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n17"></a>
 ### N17 Gemensamma jobbtyper med fria annonstitlar
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 13.1
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Codex
 - Branch/PR: `codex/n17-job-categories-20261018`, [PR #75](https://github.com/vilgotdidrikson/youth-job-mvp/pull/75), kodcommit `07be8228c0b83f2aeab380b13f01d4e939113b33`. Reservation publicerad före kodarbete.
 - Åtgärd: Behåll egen titel; föreslå rättningsbar gemensam jobbtyp från rollens titel/beskrivning, aldrig enbart företagets bransch. Använd stabila kategori-ID:n och synonymer i annons, profilönskemål och filter. Hantera äldre fria kategorier utan dataförlust, osäkra förslag och roller som ännu saknas.
@@ -1467,10 +1493,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n18"></a>
 ### N18 Relevant och varierat jobbflöde
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 13.2
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Codex
 - Branch/PR: `codex/n18-feed-relevance-20261019`, [PR #79](https://github.com/vilgotdidrikson/youth-job-mvp/pull/79). Reservation publicerad före kodarbete.
 - Leverans 2026-11-09, Vilgot / Codex, `codex/n06-f19-n18-discovery-20261109`, PR #184: tre sammanhängande funktionsdelar – jämförbart lönefilter (N06), lokala filterval med atomär tillämpning/avbryt (F19), strukturerad arbetstidsrelevans och direkt fortsatt kortflöde efter första sidans beslut (N18). Före/efter-prov reproducerar tom lista efter 20 val. Nya faktiska domän-/callbackprov, sju regressioner, TypeScript, riktad lint och bygge passerade. Ingen ny lagring/AI/RLS eller visuell ombyggnad. Se `docs/N06_F19_N18_DISCOVERY.md`; inloggad browser/mobil och faktisk kart-/fokusverifiering återstår. Inte Klar.
@@ -1506,10 +1532,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 
 - Fortsättning reserverad före kodarbete 2026-10-27: Vilgot / Codex, `codex/f26-unicode-minimization-20261027`. Unicode-säkra känslighets-/identitetskontroller i den gemensamma lokala AI-minimeringen, bevarade källcitat och utgående payloadprov. Inga nya AI-anrop, datafält eller behörigheter. L03 inväntar fastställt pris/fakturauppgifter; profilutökningar inväntar befintlig dataskyddsavstämning. Övrigt F26/N19-ägarskap och status bevaras.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 13.3
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Codex
 - Branch/PR: [PR #245](https://github.com/vilgotdidrikson/youth-job-mvp/pull/245), `codex/f26-l02-review-readiness-20261119`, kod `7774b09`, reservation `4f65a6c`. Publicerad för granskning mot dev, ännu inte införd i dev. Tidigare grund: [PR #81](https://github.com/vilgotdidrikson/youth-job-mvp/pull/81) och [PR #82](https://github.com/vilgotdidrikson/youth-job-mvp/pull/82). Senaste kodleverans och samlad acceptans finns i F26.md.
 - Åtgärd: Granska faktiskt kriterieflöde, AI-instruktioner, regler, belägg och beräkning; F05 täckte teknisk leverans, inte detta kvalitetskrav. Ersätt den generella rutan Mer om kandidaten med jobbspecifikt ansökningsunderlag tillsammans med N19. Låt jobbkrav, relevanta belägg från godkända uppgifter och skillnaden stöd/uttrycklig motsägelse/okänd dominera. Eventuell matchprocent visas sekundärt tillsammans med täckningsgrad. Förstå likvärdiga formuleringar utan nya sakpåståenden. Märk egna exempel som självuppgivna, aldrig verifierade personlighetsomdömen eller personlighetspoäng. Använd bara relevant godkänt underlag; läck inte hela profilen genom AI-resultat. Ingen ansökan nekas eller döljs automatiskt på grund av matchningsgrad eller saknad video.
@@ -1576,10 +1602,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Begränsning för denna leverans: Chromium saknas och nedladdningen gav ogiltigt arkiv; visuell kontroll vid 375/768/1280 px och fysisk mobil återstår. `check:design-tokens` underkänns redan på aktuell dev (562 färgliteraler mot baslinje 555, radier 58 mot 57). Den nya CSS-modulen tillför inga färgliteraler eller råa storleks-/vikt-/radievärden; kontrollen räknar även fyra nytillkomna referenser till befintliga texttokens och två vikttokens som nya värden. Baslinje/kontrollskript och andra ägares CSS är inte ändrade. N19 förblir Pågår.
 
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 13.4
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/f26-n19-application-disclosure-20261019`, [PR #82](https://github.com/vilgotdidrikson/youth-job-mvp/pull/82), samordnad F26/N19-leverans; reservation publicerad före kodarbete.
 - Åtgärd: Gör Bygg din profil till övergripande flöde. Återanvänd F02/F03/F15/F18 och separera godkända profilfakta, CV-urval och privat arbetsmaterial. Ett generellt granskat grund-CV, normalt en sida, upp till två vid behov; ingen tyst kapning vid 500 ord. Företaget får ett jobbspecifikt ansökningsunderlag, inte generell tillgång till hela jobbprofilen: granskat CV, relevanta direkt läsbara praktiska uppgifter (tillgänglighet, tidigaste start, ungefärligt bostadsområde), F26:s kriterier/belägg och svar/frivillig video uttryckligen delade för aktuell ansökan. Använd postnummer vid behov, inte exakt bostadsadress. Bevara arbetsplatsens adress i annons/karta. Låt ungdomen förhandsvisa verklig delning och förstå vilka godkända uppgifter som används i matchningen, inklusive kontaktuppgifter som kan finnas i uppladdat CV. Begränsa åtkomsten även i API/RPC/databas/RLS och privata fillänkar; returnera inte hela profilrader för klientfiltrering.
@@ -1603,10 +1629,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n20"></a>
 ### N20 Bygg hela jobbprofilen med chatt eller formulär
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 13.5
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: [PR #241](https://github.com/vilgotdidrikson/youth-job-mvp/pull/241), uppföljning på `codex/n19-n20-profile-review-20261119`. Se [N20.md](N20.md).
 - Åtgärd: Erbjud valfritt textsamtal med en fråga åt gången, relevanta öppna följdfrågor, hoppa över och fortsätt senare. Samma profilmodell som N19 och vanliga formuläret. Hjälp mig utveckla texten öppnar lokalt i avsnittet, inte en kedja av modaler. Återanvänd relevanta frågeområden från avstängd röstfunktion utan att aktivera ljud.
@@ -1624,10 +1650,10 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n21"></a>
 ### N21 Valfri genomläsning av uppladdat CV
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 13.6
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Claude
 - Branch/PR: `claude/n21-cv-feedback-20261112`, [PR #212](https://github.com/vilgotdidrikson/youth-job-mvp/pull/212), kodcommit `e8a3be0`, mergad i dev 2026-11-12 som `fa57e62`. Tidigare reservation: reserverad före kodarbete 2026-11-12 efter användarens beställning av nya punkter. Aktuell dev `483612e` och öppna PR:er kontrollerade (äldre #40 samt egen #211 utan överlapp). Omfattning: valfri knapp Få förbättringsförslag för uppladdat CV, privat PDF-läsning med tydligt besked vid oläsbar fil, lokal rensning av kontaktuppgifter före AI-anrop, få prioriterade tips och frågor utan ifyllda svar, lokal upplysning om kontaktuppgifter i filen samt möjlighet att spara ett eget svar i profilen genom de sparade svaren från F12/N19. Originalfilen ändras aldrig. Ingen databasändring och ingen lagring av förslagen.
 - Åtgärd: Behåll original-PDF och erbjud Få förbättringsförslag för struktur, tydlighet, upprepningar och saknade relevanta uppgifter. Ge konkreta frivilliga frågor utan att fylla i svar. Godkända kompletteringar kan läggas i profilen och användaren väljer om nytt grund-CV ska skapas. Återanvänd PDF-läsning och åtkomstkontroll.
@@ -1645,10 +1671,10 @@ Dokumentationsleverans: `codex/n22-n23-video-plan-20261018`. Detta tillägg änd
 <a id="n22"></a>
 ### N22 Ta bort permanent profilvideo
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P1
 - Global ordning: 4.1
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n22-remove-profile-video-20261018`, [PR #72](https://github.com/vilgotdidrikson/youth-job-mvp/pull/72), implementation `ed84bc6`; reservation `d062063` publicerad före kodarbete.
 - Åtgärd: Ta bort profilvideo från ungdomens profil, profilbyggandets steg/framsteg, kandidatvyer och chattens val Dela profilvideo. Uppdatera texter och nästa-steg-länkar så CV följs av övriga profildelar utan videosteg. Stäng även gamla direktlänkar och backendmöjligheten att skapa/ersätta eller hämta profilvideo som del av produkten; enbart dold UI räcker inte. Behåll inspelning/uppladdning av separat chattvideo. Inventera befintliga profilfiler, profilpekare och gamla chattdelningar och definiera tydlig avveckling/städning med hänsyn till behörighet och rapporterat innehåll. Ingen blind radering av delad videolagring, chattar eller migrationshistorik.
@@ -1664,7 +1690,8 @@ Dokumentationsleverans: `codex/n22-n23-video-plan-20261018`. Detta tillägg änd
 - [ ] Klar
 - Prioritet: P2
 - Global ordning: 6.1
-- Status: För granskning
+- Status: Granskad (utanför releasen)
+- Granskning 2026-12-02: Granskad och undantagen från releasen enligt Vilgots beslut. Funktionen förblir avstängd. Det fulla klickprovet hör till en eventuell senare aktivering.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n23-application-video`. Se [N23.md](N23.md).
 - Åtgärd: Företaget kan lägga till en kort jobbspecifik videoförfrågan med instruktioner i annonsen. Video är alltid frivillig och får inte vara ett absolut ansökningskrav, inte heller via framtida premium. Ungdomen kan spela in/ladda upp och granska före uttryckligt skickande, välja Avstå eller helt lämna förfrågan obesvarad. Ansökan skickas till företaget enligt ordinarie CV-/behörighetsregler oavsett video. Intresse/swipe får inte stoppas av ett videoval, inspelning, kameraavslag, misslyckad uppladdning eller avbruten navigering. Erbjud komplettering efter skickad ansökan, med diskret ingång/notis i befintligt ansökningsflöde. Gör ingen väntande-videostatus till spärr för företagsvisning, matchning eller chatt.
@@ -1690,7 +1717,8 @@ Dokumentationsleverans: `codex/n22-n23-video-plan-20261018`. Detta tillägg änd
 - [ ] Klar
 - Prioritet: P1, före skarp lansering; 14-dagarsgallring krävs före aktivering av ansökningsvideo.
 - Global ordning: 22.1
-- Status: För granskning (video samt ansöknings-/textchattgrund; aktivering och övriga kategorier återstår)
+- Status: Pågår
+- Granskning 2026-12-02: Godkänd granskning av levererad gallring. Ett tillfälligt DevStaging-schema raderade fiktiv utgången ansökan och chatttext och bevarade aktiv ansökan och original-CV. Testschema och testdata rensades. Övriga lagringskategorier och aktivering ligger kvar i huvudkortet.
 - Ansvarig: Codex
 - Branch/PR: `codex/l12-video-retention-20261018`, [PR #73](https://github.com/vilgotdidrikson/youth-job-mvp/pull/73), kodcommit `25c7d40c79248582948caaad0b9ad94d4305f570`. Reservation före kodarbete; 14-dagars åtkomstgräns och gallring för chattvideo, med återanvändbar grund för N23. Övriga L12-kategorier och N23 aktiveras inte i denna leverans.
 - Pågående 2026-10-27: Vilgot / Codex, `codex/l12-application-chat-retention-20261027`, remote-reservation publicerad före kodarbete från dev `56694c6`. Sammanhängande ansöknings-/chattlivscykel och gallringsgrund; ingen aktivering av kontogallring eller produktionsschema. Tidigare videoleverans och verifieringsnivå bevaras.
@@ -1815,7 +1843,8 @@ Dokumentationsleverans: `codex/l13-l14-gdpr-plan-20261019`. L13/L14 är nya krav
 - [ ] Klar
 - Prioritet: P1, före skarp lansering
 - Global ordning: 22.2
-- Status: För granskning
+- Status: Pågår
+- Granskning 2026-12-02: Granskad inom levererad omfattning. Huvudkortets övriga rättighets- och driftarbete följs separat.
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/l13-safe-account-deletion-20261028`, reserverad före kodarbete. Första leverans: återanvänd befintlig lösenordsverifiering/radering, ersätt prompt/confirm med lösenordsskyddad dialog, bind UI/API till uttryckligen bekräftat konto och skydda mot dubbla/sena anrop. Automatisk export, paketfrist och övriga rättighetsdelar byggs inte i denna leverans.
 - Beslut: Automatisk export är huvudlösningen, inte enbart ett manuellt ärende. Manuell hjälp finns som komplement för frågor, fel, avgränsningar och begäranden som kräver särskild bedömning.
@@ -1959,7 +1988,8 @@ Dokumentationsleverans: `codex/l13-l14-gdpr-plan-20261019`. L13/L14 är nya krav
 - [ ] Klar
 - Prioritet: P1, fungerande rutin före berörd skarp behandling; automatisering kan ske stegvis.
 - Global ordning: 22.5
-- Status: För granskning
+- Status: Pågår
+- Granskning 2026-12-02: Granskad enligt Vilgots separata test av personuppgiftsärenden. Databasproven verifierade behörig respektive nekad åtkomst. Återstående arbete i huvudkortet följs separat.
 - Ansvarig: Vilgot / Codex – säkerhetsgrund
 - Branch/PR: Säkerhetsgrund `codex/n10-l06-l16-totp-20261109`, [PR #189](https://github.com/vilgotdidrikson/youth-job-mvp/pull/189). Ärende-/incidentprodukt och handläggarbehörigheter återstår; denna statusändring tilldelar ingen åtkomst.
 - Beslut 2026-11-09: Separat skyddad del av adminsidan för support- och personuppgiftsärenden; uppgifter lagras i Supabase. Eventuella bilagor lagras privat med samma åtkomstgräns. Alla fem (Vilgot, William, Melker, Tom och Max) ska uttryckligen ges ärende-/incidentbehörighet via varsitt personligt adminkonto med obligatorisk tvåfaktorsautentisering; alla fem får även åtkomst till den gemensamma mejlen. Det tidigare förslaget om bara Vilgot och Max ersätts av detta beslut. Juridiskt ansvar är en separat bedömning. L12 anger beslutade ärendefrister.
@@ -2113,10 +2143,10 @@ Fynd som enligt audit-dokumentet hör till befintliga kort har inga egna kort ut
 - Fortsättning för granskning 2026-11-18: [PR #225](https://github.com/vilgotdidrikson/youth-job-mvp/pull/225), Vilgot / Codex, `codex/da12-profile-auth-20261118`. Efter granskning av befintlig implementation: profilformulärets färger/avstånd till `app/profile/profile-form.module.css`, kort vid fel kontotyp till samma modul, auth-laddning till befintlig PageLoading med role=status. Noll renderade inline-stilar kvar i dessa två TSX-filer. Två ersatta formregler i profile.css borttagna, inklusive fem !important; generella product-design.css-regler behålls eftersom andra vyer använder dem. Etiketter och fält följer befintlig typografisk skala (14/16 px), färger theme-tokens. Ingen spar-/behörighets-/Auth-logik ändrad. TypeScript, riktad ESLint, företagsnavigation/verifiering, tillgänglighetsregressioner, tokens (309 oförändrat), diffkontroll och standardbygge kontrolleras före merge. Visuell inloggad jämförelse/mobil återstår; huvudkortet förblir Pågår. Användarens tillåtelse att arbeta även med andras pågående punkter tillämpad; tidigare ägarskap bevaras.
 - Reserverad före kodarbete 2026-11-18: Vilgot / Codex, `codex/da12-profile-auth-20261118`, från dev `8254190`. Användaren godkänner nu arbete även på andras pågående punkter efter kodgranskning. Granskat befintlig profil, auth, PageLoading och product-design.css; inga öppna PR:er. Tre delar: företagsprofilens inline-formulärstilar till CSS-modul, fel-kontotyp-kort till samma modul, auth-laddning till befintlig PageLoading. Endast presentation; tidigare ägare/status bevaras.
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 67
-- Status: För granskning
+- Status: Klar
 - Ansvarig: William / Claude (tre leveranser införda); inget kodarbete pågår just nu
 - Branch/PR: Företagsvyn (`claude/da12-company-view-20261026`) och företagets onboarding (`claude/da12-company-onboarding-20261026`) i [PR #126](https://github.com/vilgotdidrikson/youth-job-mvp/pull/126), merge `f40f1d3`. Gemensamt laddningsläge och privatvyn (`claude/da12-loading-private-20261028`) i [PR #146](https://github.com/vilgotdidrikson/youth-job-mvp/pull/146), merge `7f342c2`. Statussynk 2026-11-12: kortet stod kvar som Ej påbörjad fast tre leveranser var införda i dev.
 - Källa: [docs/DESIGN_AUDIT_2026-10-22_1.md](DESIGN_AUDIT_2026-10-22_1.md#da-12), som har fynd, filer och mått.
@@ -2272,6 +2302,7 @@ Fynd som enligt audit-dokumentet hör till befintliga kort har inga egna kort ut
 - Prioritet: P2
 - Global ordning: 29.1, samordnas med F12/N19.
 - Status: För granskning
+- Granskning 2026-12-02: Omprov av företagets visning av samma dubblerade kompletteringssvar följer [F12](#f12).
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n24-company-questions-20261027`, reserverad före kodarbete från dev `e05bd3a`. Kärnleverans: manuell fråga, frivilligt svar/avstående, notis och rapportering med befintlig ansöknings-/gallringsgrund. Profilåteranvändning inväntar fortsatt F12/N19:s dataskyddsbeslut; inga nya AI-anrop vid frågesändning.
 - Åtgärd: Lägg Ställ en kompletteringsfråga på en befintlig skickad ansökan. Företaget kan skriva en egen jobbrelevant fråga till just den sökanden utan att matcha eller öppna fri chatt. Skilj från annonsens befintliga högst tre ansökningsfrågor och automatiska kompletteringar. Ungdomen får en notis/länk till rätt ansökan och svarar eller avstår under Ansökningar. Företaget läser uttryckligen skickade svar i samma jobbspecifika ansökningsunderlag.
@@ -2290,10 +2321,10 @@ Fynd som enligt audit-dokumentet hör till befintliga kort har inga egna kort ut
 <a id="n25"></a>
 ### N25 Välj annons före kandidatgranskning
 
-- [ ] Klar
+- [x] Klar
 - Prioritet: P2
 - Global ordning: 32.1, samordnas med N03/F04, F05/F26/N19 och DA-12.
-- Status: För granskning
+- Status: Klar
 - Ansvarig: Vilgot / Codex
 - Branch/PR: `codex/n25-ad-candidates-20261027`, publicerad reservation `a491bc8` före kodarbete. Tidigare planbeslut: [PR #120](https://github.com/vilgotdidrikson/youth-job-mvp/pull/120), merge `9469ab7`.
 - Reservation före kodarbete 2026-10-27: `codex/n25-ad-candidates-20261027`, från dev `2af9031`. Avgränsad annonsbaserad kandidatvy med befintliga datakällor och säkerhetsgränser, samordnad med auditens visuella riktning. Öppna PR:er kontrollerade; inget annat aktivt produktarbete övertas. Avsteg från tidigare ej påbörjade kort: N23 kräver aktiveringsklar videogallring; N20/N21 och profilutökningar inväntar befintlig dataskyddsavstämning; L02/L03 kräver konfigurerad e-postleverans respektive pris/fakturauppgifter; L13/L14 har kvarstående inventerings-/verksamhetsbeslut. N25 inför inga nya persondatafält, externa tjänster eller AI-anrop.

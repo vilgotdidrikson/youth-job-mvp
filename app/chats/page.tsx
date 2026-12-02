@@ -27,6 +27,7 @@ import { chatIsReadOnly } from "@/lib/application-withdrawal";
 import { subscribeVisibleRefresh } from "@/lib/visible-refresh";
 
 const statusLabels: Record<string, string> = { matched: "Matchad", in_contact: "Kontakt pågår", interview: "Intervju", hired: employmentStatusLabel(), rejected: "Avslutad", cancelled: "Avslutad" };
+const historyLoadError = "Kunde inte läsa meddelanden. Hämta historiken igen.";
 const initials = (name: string) => name.split(" ").filter(Boolean).slice(0,2).map(word => word[0]).join("").toUpperCase();
 function messageTime(value: unknown) { const date = new Date(String(value ?? "")); return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("sv-SE", { hour:"2-digit", minute:"2-digit" }).format(date); }
 function messageDate(value: unknown) { const date = new Date(String(value ?? "")); return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("sv-SE", {day:"numeric", month:"long"}).format(date); }
@@ -60,6 +61,7 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
   const active = useRef(false), foreground = useRef(true);
   const inboxReader = useRef<ReturnType<typeof createLatestRead<ChatInboxItem[], boolean>> | null>(null);
   const sender = useRef<ReturnType<typeof createChatTextSender> | null>(null);
+  const refreshHistory = useRef<(() => Promise<void>) | null>(null);
   useEffect(() => {
     active.current = true;
     const current = createChatTextSender(user.id); sender.current = current;
@@ -105,7 +107,9 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
     inboxReader.current = reader; foreground.current = true; void reader.load(true);
     return () => { reader.stop(); if(inboxReader.current === reader) inboxReader.current = null; };
   }, [user.id,canLoad,requestedJob,requestedConversation,requestedMatch]);
-  useEffect(() => subscribeVisibleRefresh(() => loadConversations(false)), [loadConversations]);
+  useEffect(() => subscribeVisibleRefresh(async () => {
+    await Promise.all([loadConversations(false), refreshHistory.current?.()]);
+  }), [loadConversations]);
   useEffect(() => {
     if(!selectedId) return;
     let active = true;
@@ -114,16 +118,37 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
       setMessages(current => ({id:selectedId, items:mergeMessages(current.id === selectedId ? current.items : [],[message])}));
       void loadConversations(false);
     });
+    let reading = false;
+    let loaded = false;
     const reader = createLatestRead<ChatMessage[]>({
       read: (_, signal) => getMessages(selectedId, signal),
       update: state => {
         if(state.status === "ready") {
-          setMessages(current => ({id:selectedId, items:mergeMessages(state.value,current.id === selectedId ? current.items : [])})); setLoadedId(selectedId);
-        } else if(state.status === "error") setMessageError(state.message);
-      }, errorMessage: "Kunde inte läsa meddelanden. Hämta historiken igen.",
+          if (!loaded) setMessageError(current => current === historyLoadError ? "" : current);
+          loaded = true;
+          setMessages(current => {
+            const previous = current.id === selectedId ? current.items : [];
+            const items = mergeMessages(state.value, previous);
+            return current.id === selectedId && items.length === previous.length && items.every((item, index) => item === previous[index])
+              ? current : { id: selectedId, items };
+          });
+          setLoadedId(selectedId);
+        } else if(state.status === "error" && !loaded) setMessageError(state.message);
+      }, errorMessage: historyLoadError,
     });
-    void reader.load();
-    return () => { active = false; reader.stop(); unsubscribe(); };
+    const readHistory = async () => {
+      if (!active || reading || selectedRef.current !== selectedId) return;
+      reading = true;
+      try { await reader.load(); }
+      finally { reading = false; }
+    };
+    refreshHistory.current = readHistory;
+    void readHistory();
+    // Recover missed realtime events while the conversation is visible.
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void readHistory();
+    }, 10_000);
+    return () => { active = false; clearInterval(interval); refreshHistory.current = null; reader.stop(); unsubscribe(); };
   },[selectedId,loadConversations,historyRetry]);
   useEffect(() => { bottomRef.current?.scrollIntoView({behavior:"instant",block:"nearest"}); },[messages]);
   // An open, visible conversation has been seen: clear its match and message notices and badges.
@@ -140,6 +165,8 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
   const select = (id: string | null) => {
     if (id === selectedRef.current) return;
     selectedRef.current=id; setSelectedId(id); setLoadedId(""); setMessageError("");  setError("");
+    openedRequest.current = chatRequestKey({ conversationId: id });
+    window.history.replaceState(null, "", id ? `/chats?conversation=${encodeURIComponent(id)}` : "/chats");
   };
   const retryMessages = () => { setMessageError(""); setLoadedId(""); setHistoryRetry(current => current + 1); };
   const handleSend = async (event: FormEvent) => {

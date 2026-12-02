@@ -501,18 +501,6 @@ button,
   color: var(--text-primary);
 }
 
-.company-applicants { display: grid; gap: 1rem; }
-.company-applicants-heading p { margin: 0; color: var(--color-brand); font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.company-applicants-heading h1 { margin: .3rem 0; color: var(--color-text); font-size: clamp(1.7rem, 5vw, 2.4rem); letter-spacing: -.05em; }
-.company-applicants-heading > span { color: var(--color-text-muted); font-size: .85rem; }
-.company-applicants-layout { display: grid; gap: 1rem; }
-.company-applicant-list { display: grid; gap: .55rem; }
-.company-applicant-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem; width: 100%; padding: .85rem; border: 1px solid var(--color-border); border-radius: 1rem; color: var(--color-text); background: var(--color-surface); font: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
-.company-applicant-row:hover, .company-applicant-row.is-selected { border-color: var(--color-brand); background: var(--color-surface-rose); transform: translateY(-1px); }
-.company-applicant-row strong, .company-applicant-row small { display: block; }.company-applicant-row small { margin-top: .2rem; color: var(--color-text-muted); font-size: .78rem; }
-.company-applicant-avatar, .company-candidate-profile-avatar { display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; color: var(--color-white); background: var(--color-brand); font-weight: 800; }
-.company-applicant-avatar { width: 2.5rem; height: 2.5rem; }.company-applicant-row > span:last-child { color: var(--color-brand); font-size: 1.5rem; }
-.company-candidate-profile { padding: 1.25rem; }.company-candidate-profile header { display: flex; align-items: center; gap: .9rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--color-border); }.company-candidate-profile-avatar { width: 4rem; height: 4rem; font-size: 1.5rem; }.company-candidate-profile header p { margin: 0 0 .2rem; color: var(--color-brand); font-size: .72rem; font-weight: 800; }.company-candidate-profile h2 { margin: 0; color: var(--color-text); font-size: 1.4rem; }.company-candidate-profile header span { color: var(--color-text-muted); font-size: .82rem; }.company-candidate-profile section { padding-top: 1rem; }.company-candidate-profile h3 { margin: 0 0 .45rem; color: var(--color-text); font-size: .9rem; }.company-candidate-profile section p { margin: 0; color: var(--color-text-muted); font-size: .85rem; line-height: 1.55; white-space: pre-line; }.company-candidate-tags { display: flex; flex-wrap: wrap; gap: .4rem; }.company-candidate-tags span { padding: .35rem .6rem; border-radius: 999px; color: var(--color-text-muted); background: var(--color-surface-rose); font-size: .76rem; font-weight: 700; }
 .company-applicants-empty { padding: 1.5rem; text-align: center; }.company-applicants-empty h2 { margin: 0; color: var(--color-text); font-size: 1.2rem; }.company-applicants-empty p { margin: .5rem 0 0; color: var(--color-text-muted); font-size: .88rem; }
 
 /* Job map — paper-and-ink canvas with circular logo pins, name chips and
@@ -1113,8 +1101,6 @@ button,
   body { background: var(--color-canvas); }
   .mobile-shell { width: min(100%, 88rem); max-width: none; min-height: 100svh; padding: 7.25rem clamp(2rem, 6vw, 6.5rem) 3rem; }
   .mobile-shell.pb-20 { padding-bottom: 3rem; }
-  .company-applicants-layout { grid-template-columns: minmax(18rem, .75fr) minmax(0, 1.25fr); align-items: start; }
-  .company-applicant-list { max-height: 44rem; overflow-y: auto; padding-right: .2rem; }
   .card, .glass-card, .profile-section { border-color: color-mix(in srgb, var(--color-legacy-green-847) 90%, transparent); background: color-mix(in srgb, var(--color-legacy-neutral-988) 86%, transparent); box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--color-legacy-teal-239) 7%, transparent); }
   .bottom-nav { top: 0; right: 0; bottom: auto; left: 0; width: 100%; max-width: none !important; min-height: auto; transform: translateY(0) !important; justify-content: flex-end; gap: .75rem; border: 0; border-radius: 0; background: transparent; padding: 2.1rem clamp(1.75rem, 4.5vw, 5rem); box-shadow: none; backdrop-filter: none; }
   .bottom-nav.bottom-nav-is-hidden { transform: translateY(-110%) !important; }
@@ -1209,18 +1195,6 @@ button,
 .application-completion-actions button { flex: 1; min-width: 140px; }
 .application-completion-error { color: var(--color-legacy-red-400); }
 
-.candidate-assessment-panel { margin-top: 1.25rem; border-top: 1px solid var(--color-legacy-neutral-925); padding-top: 1rem; }
-.candidate-assessment-panel header { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
-.candidate-assessment-panel h3 { font-size: 1rem; }
-.candidate-assessment-panel p, .candidate-assessment-panel li { font-size: .85rem; line-height: 1.6; }
-.candidate-assessment-summary { display: grid; gap: .25rem; background: var(--color-legacy-rose-973-2); border-radius: 12px; padding: .9rem; margin-top: 1rem; }
-.candidate-assessment-summary span, .candidate-assessment-panel li > span { font-size: .8rem; color: var(--color-legacy-neutral-451); }
-.candidate-assessment-panel ul { padding: 0; list-style: none; }
-.candidate-assessment-panel li { display: grid; gap: .2rem; border-bottom: 1px solid var(--color-legacy-neutral-941); padding: .7rem 0; }
-.candidate-assessment-panel blockquote { margin: .35rem 0; border-left: 3px solid var(--color-legacy-rose-786); padding-left: .7rem; color: var(--color-legacy-neutral-322); }
-.candidate-application-answers { margin-top: 1rem; }
-.candidate-application-answers > div { margin-bottom: 1rem; }
-.candidate-assessment-note { color: var(--color-legacy-neutral-451); }
 /* Match criterion editing shares the existing company modal shell. */
 .job-match-editor { display: grid; gap: 1rem; padding: 2rem 1.5rem 1.5rem; max-height: 90dvh; overflow-y: auto; }
 .job-match-editor h2 { padding-right: 2rem; font-size: 1.5rem; font-weight: 700; }

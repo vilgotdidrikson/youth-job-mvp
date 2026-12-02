@@ -8,11 +8,14 @@ const require=createRequire(import.meta.url), originalLoad=Module._load;
 for(const ext of ['.ts','.tsx'])Module._extensions[ext]=(mod,file)=>mod._compile(ts.transpileModule(process.env.CHAT_PAGE_REF && file.endsWith('/app/chats/page.tsx') ? execFileSync('git',['show',`${process.env.CHAT_PAGE_REF}:app/chats/page.tsx`],{encoding:'utf8'}) : readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,file);
 Module._extensions['.css']=mod=>{mod.exports={__esModule:true,default:{}};};
 const React=require('react');let current,account='qa-a',cvCompleted=true,cvLoading=false,visibleRefresh;
-const reads=[],histories=[],sends=[],subscriptions=[],views=[],timers=new Map();let timerId=0;
+const reads=[],histories=[],sends=[],subscriptions=[],views=[],timers=new Map(),intervals=new Map(),urls=[];let timerId=0;
 const originalSet=globalThis.setTimeout,originalClear=globalThis.clearTimeout;
+const originalInterval=globalThis.setInterval,originalClearInterval=globalThis.clearInterval;
+globalThis.setInterval=(callback,ms)=>{const id=++timerId;intervals.set(id,{callback,ms});return id;};
+globalThis.clearInterval=id=>intervals.delete(id);
 globalThis.setTimeout=(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;};globalThis.clearTimeout=id=>timers.delete(id);
 const cache=new Map();globalThis.sessionStorage={getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
-globalThis.document={visibilityState:'visible',addEventListener(){},removeEventListener(){}};globalThis.window={dispatchEvent(){},matchMedia:()=>({matches:false})};
+globalThis.document={visibilityState:'visible',addEventListener(){},removeEventListener(){}};globalThis.window={dispatchEvent(){},matchMedia:()=>({matches:false}),history:{replaceState(_state,_title,url){urls.push(url);}}};
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};};
 const settle=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};
 const same=(a,b)=>a&&b&&a.length===b.length&&a.every((v,i)=>Object.is(v,b[i]));
@@ -59,10 +62,18 @@ try{
  reads.at(-1).resolve([item('one'),item('two')]);await settle();
  const choose=id=>{const n=nodes(v.render()).find(n=>n.type==='button'&&text(n).includes('Kontakt '+id));assert.ok(n);n.props.onClick({currentTarget:{focus(){}}});v.render();v.flush();};
  choose('one');const oldHistory=histories.at(-1), oldSub=subscriptions.at(-1);
- choose('two');assert.equal(oldHistory.signal.aborted,true);assert.equal(oldSub.closed,true);
+ choose('two');assert.equal(urls.at(-1),'/chats?conversation=two');assert.equal(oldHistory.signal.aborted,true);assert.equal(oldSub.closed,true);
  oldHistory.resolve([{id:'old',conversation_id:'one',message_text:'FOREIGN HISTORY'}]);oldSub.callback({id:'old',conversation_id:'one',message_text:'FOREIGN REALTIME'});await settle();assert.ok(!text(v.render()).includes('FOREIGN'));
  histories.at(-1).resolve([]);await settle();v.render();v.flush();
  subscriptions.at(-1).callback({id:'wrong',conversation_id:'one',message_text:'WRONG CONVERSATION'});assert.ok(!text(v.render()).includes('WRONG CONVERSATION'));
+ const refreshed=visibleRefresh();const reply={id:'reply',conversation_id:'two',sender_user_id:'qa-other',message_text:'Svar utan realtime'};
+ histories.at(-1).resolve([reply]);reads.at(-1).resolve([item('one'),item('two')]);await refreshed;
+  const interval=[...intervals.values()].find(item=>item.ms===10000);assert.ok(interval);
+ const historyCount=histories.length;document.visibilityState='hidden';interval.callback();assert.equal(histories.length,historyCount);
+ document.visibilityState='visible';interval.callback();interval.callback();assert.equal(histories.length,historyCount+1);
+ histories.at(-1).resolve([reply]);await settle();
+subscriptions.at(-1).callback(reply);
+ assert.equal(text(v.render()).split('Svar utan realtime').length,2,'History recovers a missed realtime reply exactly once');
  const input=find(v,'textarea');input.props.onChange({currentTarget:{value:'Hej från utkast',style:{},scrollHeight:25}});
  const form=find(v,'form');const sending=form.props.onSubmit(event);form.props.onSubmit(event);assert.equal(sends.length,1);
  sends[0].reject(new Error('Sändningen kunde inte bekräftas. Texten finns kvar.'));await sending;assert.equal(find(v,'textarea').props.value,'Hej från utkast');assert.equal(cache.get('mnw-chat-draft:qa-a:two'),'Hej från utkast');
@@ -80,7 +91,7 @@ try{
  const historyTimeout=[...timers].find(([,t])=>t.ms===15000);assert.ok(historyTimeout);timers.delete(historyTimeout[0]);historyTimeout[1].fn();await settle();assert.match(text(waiting.render()),/Kunde inte läsa meddelanden/);
  lateHistory.resolve([{id:'late',conversation_id:'retry',message_text:'LATE TIMEOUT HISTORY'}]);await settle();assert.ok(!text(waiting.render()).includes('LATE TIMEOUT HISTORY'));
  find(waiting,'button','Hämta meddelanden igen').props.onClick();waiting.render();waiting.flush();histories.at(-1).resolve([{id:'current',conversation_id:'retry',message_text:'Återhämtad historik'}]);await settle();assert.match(text(waiting.render()),/Återhämtad historik/);
- const refresh=visibleRefresh();reads.at(-1).resolve([]);await refresh;assert.equal(nodes(waiting.render()).some(n=>n.type==='textarea'),false,'Selected conversation disappears when a fresh inbox no longer permits it');waiting.render();waiting.flush();waiting.stop();
+ const refresh=visibleRefresh();reads.at(-1).resolve([]);histories.at(-1).resolve([]);await refresh;assert.equal(nodes(waiting.render()).some(n=>n.type==='textarea'),false,'Selected conversation disappears when a fresh inbox no longer permits it');waiting.render();waiting.flush();waiting.stop();
  const mobile=new View(wrapper());
  const viewport=new EventTarget();
  Object.assign(viewport,{height:812,offsetTop:0,scale:1});
@@ -114,4 +125,4 @@ try{
  const racing=new View(wrapper());racing.render();racing.flush();const superseded=reads.at(-1);const background=visibleRefresh();assert.equal(superseded.signal.aborted,true);
  reads.at(-1).reject(new Error('network'));await background;assert.match(text(racing.render()),/Kunde inte läsa dina chattar/,'Background refresh replacing first load cannot leave an endless spinner');superseded.resolve([item('stale')]);await settle();assert.ok(!text(racing.render()).includes('Kontakt stale'));racing.stop();
  console.log('PASS actual chat page effects/callbacks: keyed accounts, aborted old history, retired realtime, wrong-conversation events, same-frame sends, preserved drafts, manual retry ID, timeout/late response, detached callbacks, inbox timeout/retry, mobile focus and visual viewport changes. React hooks/HTTP simulated; not browser/device evidence.');
-}finally{views.forEach(v=>v.stop());Module._load=originalLoad;globalThis.setTimeout=originalSet;globalThis.clearTimeout=originalClear;delete globalThis.sessionStorage;delete globalThis.document;delete globalThis.window;}
+}finally{views.forEach(v=>v.stop());Module._load=originalLoad;globalThis.setTimeout=originalSet;globalThis.clearTimeout=originalClear;globalThis.setInterval=originalInterval;globalThis.clearInterval=originalClearInterval;delete globalThis.sessionStorage;delete globalThis.document;delete globalThis.window;}
