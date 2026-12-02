@@ -33,7 +33,7 @@ export function ApplicationAiSettings() {
   return <section className={styles.settings} aria-labelledby="ai-choice-heading">
     <h2 id="ai-choice-heading">AI-analys av ansökningar</h2>
     <label className={styles.choice}><input type="checkbox" checked={current} disabled={busy || !user} onChange={event => void change(event.target.checked)} /><span>Jag godkänner att AI analyserar mitt CV, mina profiluppgifter och de svar jag delar när jag söker jobb.</span></label>
-    <p>Vi uppmanar dig att godkänna. Det kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Valet gäller nya ansökningar. Redan skickade ansökningar ändrar du under Ansökningar. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
+    <p>AI-analys är frivillig och kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Valet gäller nya ansökningar. Redan skickade ansökningar ändrar du under Ansökningar. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
     {message && <p role="status">{message}</p>}
   </section>;
 }

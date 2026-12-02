@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   try {
     rpcResult = body.action === "withdraw" ? await client.rpc("withdraw_my_application", { p_job_id: body.jobId, p_expected_submitted: body.expectedSubmitted }) : body.action === "drafts" ? await client.rpc("submit_my_application_drafts") : body.action === "answers"
       ? await client.rpc("save_my_application_answers", { p_job_id: body.jobId, p_answers: body.answers, p_submit: body.submit })
-      : await client.rpc(body.aiConsent === true ? "submit_my_application_with_ai" : "prepare_my_application", { p_job_id: body.jobId });
+      : await client.rpc(auth.user.user_metadata?.application_ai_consent === true ? "submit_my_application_with_ai" : "prepare_my_application", { p_job_id: body.jobId });
   } catch (error) {
     const incidentId = reportServerFailure("application_submission_failed", error);
     return NextResponse.json({ error: "Ansökan kunde inte uppdateras just nu. Hämta aktuell status innan du försöker igen.", incidentId }, { status: 503 });

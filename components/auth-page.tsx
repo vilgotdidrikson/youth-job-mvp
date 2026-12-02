@@ -187,7 +187,7 @@ function LoginPageContent({ initialMode = "login" }: { initialMode?: Mode }) {
           </div>
           {isSignup && role === "youth" && <div className="auth-ai-choice">
             <label><input type="checkbox" checked={aiConsent} disabled={loading} onChange={(event) => setAiConsent(event.target.checked)} aria-describedby="signup-ai-hint" /><span>Jag godkänner att AI analyserar mitt CV, mina profiluppgifter och de svar jag delar när jag söker jobb.</span></label>
-            <p id="signup-ai-hint">Vi uppmanar dig att godkänna. Det kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Du kan söka jobb även utan och ändra valet i dina inställningar.</p>
+            <p id="signup-ai-hint">AI-analys är frivillig och kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Du kan söka jobb även utan och ändra valet i dina inställningar. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
           </div>}
           {error && <p className="auth-message auth-error" role="alert">{error}</p>}
           {message && <p className="auth-message auth-success" role="status">{message}</p>}
