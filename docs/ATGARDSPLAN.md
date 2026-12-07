@@ -152,10 +152,12 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 ### DA-18 · Designfeedback inför release – 2026-12-07
 
-- Status: Pågår
+- Status: För granskning
 - Ansvarig: Codex
-- Branch: `codex/da18-design-feedback-20261207`
-- Omfattning: Inloggningsknapp på publika /jobb, datumfält i ungdomsflödet, förval för verktyg och kunskaper samt annonsens anmälningsknapp.
+- Branch/PR: [`codex/da18-design-feedback-20261207`](https://github.com/vilgotdidrikson/youth-job-mvp/compare/dev...codex/da18-design-feedback-20261207)
+- Ändrat: Inloggningsknappen på publika `/jobb`, födelsedatumfälten i kort onboarding och profil, praktiska förval för verktyg och kunskaper samt knappen Anmäl annons på jobbdetaljen.
+- Verifierat: Produktionsbygge, TypeScript, riktad ESLint, profil-, jobb-, modererings- och tillgänglighetsprov, designtokens och lokalt HTTP-prov av startsidans länk och `/jobb`.
+- Återstår: Visuell granskning av knapparna och tangentbordsprov av övergången från år till månad i svensk datumordning.
 
 ### Reviderad produktinriktning – beställt 2026-10-18
 

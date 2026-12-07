@@ -144,7 +144,7 @@ export default function JobDetailPage() {
       {user && <JobCompanyCard key={job.id} jobId={job.id} fallbackName={job.company_name} />}
       {profile?.role === "youth" && (alreadyApplied || hasDraft || needsCompletion) && <WorkplacePreference key={`workplace:${job.id}`} job={job} youthId={user!.id}/>}
       {profile?.role === "youth" && <CandidateRecruitmentNotice key={`notice:${job.id}`} jobId={job.id} />}
-      {profile?.role === "youth" && <div className={styles.report}><ReportDialog targetType="job" targetId={job.id} label="Anmäl annons"/></div>}
+      {profile?.role === "youth" && <div className={styles.report}><ReportDialog targetType="job" targetId={job.id} label="Anmäl annons" triggerClassName={styles.secondary}/></div>}
     </article>{profile?.role === "youth" && <aside className={styles.aside}><section className={styles.panel}>
       <div className={styles.desktopAction}>{action}{saveButton}</div>
       <p className={styles.actionNote}>{actionNote}</p>

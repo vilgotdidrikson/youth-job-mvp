@@ -36,6 +36,7 @@
 .facts dt { color: var(--color-text-muted); font-size: var(--text-sm); }
 .facts dd { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
 .report { padding-top: 4px; }
+.report .secondary { width: fit-content; min-height: 44px; padding: 8px 14px; font-size: var(--text-sm); }
 
 /* Action panel */
 .aside { position: sticky; top: 112px; min-width: 0; }
