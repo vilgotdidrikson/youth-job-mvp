@@ -84,5 +84,29 @@ try{
  for(let i=0;i<5;i++){button(tree,'Fortsätt').props.onClick();tree=v.render()}
  radios=nodes(tree).filter(n=>n.type==='input'&&n.props.type==='radio');radios[1].props.onChange();tree=v.render();button(tree,'Skapa CV-förslag med AI').props.onClick();await settle();tree=v.render();assert.equal(network.length,1);
  radios=nodes(tree).filter(n=>n.type==='input'&&n.props.type==='radio');radios[0].props.onChange();tree=v.render();button(tree,'Förhandsvisa mitt CV').props.onClick();tree=v.render();assert.ok(field(tree,'CV-förhandsvisning').props.value.includes('Mina egna svar finns kvar.'));assert.equal(network.length,1,'manual fallback does not retry AI');v.stop();
+ // Free-form CV creation saves the user's exact text and never invokes an AI service.
+ user='qa-manual-free';query=new URLSearchParams('return=build&method=free');
+ ({v,tree}=await mount());
+ const freeInput=()=>nodes(tree).find(n=>n.props?.id==='free-cv-text');
+ const approveFree=()=>nodes(tree).find(n=>n.type==='input'&&n.props.type==='checkbox');
+ assert.ok(text(tree).includes('Checklista'));
+ const freeText='Alex QA\n\nJag har praktiserat på ett kafé.\n';
+ freeInput().props.onChange({target:{value:freeText}});tree=v.render();
+ approveFree().props.onChange({target:{checked:true}});tree=v.render();
+ freeInput().props.onChange({target:{value:freeText+'Jag mötte kunder.'}});tree=v.render();v.flush();
+ assert.equal(button(tree,'Spara mitt CV').props.disabled,true);
+ v.stop();({v,tree}=await mount());
+ assert.equal(freeInput().props.value,freeText+'Jag mötte kunder.');
+ approveFree().props.onChange({target:{checked:true}});tree=v.render();
+ button(tree,'Spara mitt CV').props.onClick();await settle();tree=v.render();
+ assert.equal(writes.at(-1).cv_text,freeText+'Jag mötte kunder.');
+ assert.equal(writes.at(-1).cv_structured.textBasis,writes.at(-1).cv_text);
+ assert.equal(network.length,1,'Free text does not issue a generation or sync request');
+ assert.ok(text(tree).includes('Komplettera din jobbprofil'));v.stop();
+ savedProfile={...savedProfile,...writes.at(-1)};query=new URLSearchParams('edit=1');
+ ({v,tree}=await mount({initialCreate:true}));
+ assert.equal(freeInput().props.value,freeText+'Jag mötte kunder.');
+ assert.equal(approveFree().props.checked,false);
+ v.stop();
  console.log('PASS actual manual CV callbacks: method choices, switching/restored drafts, form → preview → correction → approval → save, existing facts, account keys and blocked AI generation/sync. Persistence is simulated.');
 }finally{Module._load=original}

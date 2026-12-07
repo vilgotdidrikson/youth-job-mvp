@@ -10,7 +10,7 @@ import { PageLoading } from "@/components/page-loading";
 function CvPage() {
   const query = useSearchParams();
   const hub = <YouthCvHub />;
-  return query.get("return") === "build" && !query.get("job") ? <JourneyStepFrame step="cv">{hub}</JourneyStepFrame> : hub;
+  return query.get("return") === "build" && !query.get("job") && !query.get("method") ? <JourneyStepFrame step="cv">{hub}</JourneyStepFrame> : hub;
 }
 
 export default function YouthCvPage() {

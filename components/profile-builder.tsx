@@ -39,9 +39,30 @@ export function ProfileBuilder() {
   const next=resume??resumeProfileStep(saved);
   const mode=query.get("mode");
   if (!loading && !failure && user && (mode === "chat" || mode === "form")) return <ProfileChat key={user.id} owner={user.id} initialMode={mode} profile={data.profile} version={data.version} />;
+  if (!loading && !failure && !cvCompleted) {
+    const choosingMethod = mode === "create";
+    return <main className={styles.page}>
+      {choosingMethod && <Link className={styles.back} href="/profile/build"><UiIcon name="chevron-left" width="18" /> Tillbaka</Link>}
+      <header className={`${styles.heading} ${styles.headingCentered}`}>
+        <h1>{choosingMethod ? "Skapa mitt CV" : "Bygg din jobbprofil"}</h1>
+        <p>{choosingMethod ? "Välj hur du vill skriva ditt CV." : "Börja med ditt CV så att du kan söka jobb."}</p>
+      </header>
+      {choosingMethod ? <nav className={styles.buildModes} aria-label="Sätt att skapa CV">
+        <Link href="/youth/cv?return=build&method=chat"><span><UiIcon name="chat" width="20" /></span><strong>Skapa med AI-chatt</strong><small>Berätta om dig i en chatt och få ett CV-utkast.</small></Link>
+        <Link href="/youth/cv?return=build&method=form"><span><UiIcon name="file" width="20" /></span><strong>Fyll i ett formulär</strong><small>Svara på frågor som AI använder för att skriva ditt CV.</small></Link>
+        <Link href="/youth/cv?return=build&method=free"><span><UiIcon name="edit" width="20" /></span><strong>Skriv själv utan AI</strong><small>Skriv fritt med en checklista som stöd.</small></Link>
+      </nav> : <>
+        <nav className={styles.buildModes} aria-label="Välj hur du börjar">
+          <Link href="/youth/cv?return=build&method=upload"><span><UiIcon name="upload" width="20" /></span><strong>Ladda upp eget CV</strong><small>Välj ett CV du redan har i PDF-format.</small></Link>
+          <Link href="/profile/build?mode=create"><span><UiIcon name="file" width="20" /></span><strong>Skapa mitt CV</strong><small>Välj mellan AI-chatt, formulär och fri text.</small></Link>
+        </nav>
+        <Link className="secondary-btn" href="/swipe">Bygg senare</Link>
+      </>}
+    </main>;
+  }
   // Kort översikt: rubrik, en rad om vad som krävs och de fem stegen. Bara CV får
   // en etikett ("Krävs"); att övriga steg är valfria sägs en gång i ingressen.
-  return <main className={styles.page}><header className={`${styles.heading} ${styles.headingCentered}`}><h1>{saved.length?'Fortsätt bygga din jobbprofil':'Bygg din jobbprofil'}</h1><p>{saved.length?`${saved.length} av ${PROFILE_JOURNEY.length} steg sparade. Resten är valfritt.`:'Bara CV krävs för att söka jobb. Resten är valfritt och du kan pausa när du vill.'}</p></header>
+  return <main className={styles.page}><header className={`${styles.heading} ${styles.headingCentered}`}><h1>Komplettera din jobbprofil</h1><p>{saved.length?`${saved.length} av ${PROFILE_JOURNEY.length} steg sparade. Resten är valfritt.`:'Bara CV krävs för att söka jobb. Resten är valfritt och du kan pausa när du vill.'}</p></header>
     {loading?<p role="status">Hämtar sparade uppgifter…</p>:failure?<section className={styles.form}><p role="alert">Kunde inte läsa dina sparade profildelar.</p><button type="button" className="secondary-btn" onClick={()=>{void data.reload();}}>Försök igen</button></section>:<>
       <nav className={styles.buildModes} aria-label="Så vill du bygga profilen"><Link href="/profile/build?mode=chat"><span aria-hidden="true"><UiIcon name="sparkle" width="20"/></span><strong>Bygg med AI-chatt</strong><small>Svara med egna ord</small></Link><Link href="/profile/build?mode=form"><span aria-hidden="true"><UiIcon name="edit" width="20"/></span><strong>Fyll i själv</strong><small>Ett formulär per steg</small></Link></nav>
       <section className={styles.form} aria-label="Profilens steg"><div className={styles.journeyList}>{PROFILE_JOURNEY.map((part,index)=><div key={part.key}><span>{saved.includes(part.key)?<UiIcon name="check" width="16"/>:index+1}</span><div><strong>{part.title}</strong><small>{part.description}</small></div>{saved.includes(part.key)?<em>Sparad</em>:!part.optional&&<em>Krävs</em>}</div>)}</div><footer><Link className="secondary-btn" href="/swipe">Bygg senare</Link><Link className="cta-btn" href={profileStepUrl(next)}>{saved.length?'Fortsätt bygga profil':'Bygg profil'}<UiIcon name="arrow" width="18"/></Link></footer></section>
