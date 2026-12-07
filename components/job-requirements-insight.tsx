@@ -20,10 +20,12 @@ function InsightPanel({jobId,ownerId}:{jobId:string;ownerId:string|null}) {
   finally{if(request.current===current){request.current=null;if(active.current)setBusy(false);}}
  };
  return <details onToggle={event=>{if(event.currentTarget.open)void load();}}>
-  <summary>Se vad företaget söker</summary>
+  <summary>Läs annonsens beskrivning och krav</summary>
+  <div>
   {!ownerId?<p>Logga in för att läsa kravinformationen för din ansökan.</p>:<>
-   {busy?<p role="status">Hämtar annons…</p>:error?<p role="alert">{error} <button type="button" onClick={()=>void load()}>Försök igen</button></p>:data?<PublicJobInformation job={data}/>:null}
+   {busy?<p role="status">Hämtar annons…</p>:error?<><p role="alert">{error}</p><button type="button" className="secondary-btn" onClick={()=>void load()}>Försök igen</button></>:data?<PublicJobInformation job={data}/>:null}
    {data&&<button type="button" className="secondary-btn" onClick={()=>void load()}>Uppdatera annonsinformationen</button>}
   </>}
+  </div>
  </details>;
 }
