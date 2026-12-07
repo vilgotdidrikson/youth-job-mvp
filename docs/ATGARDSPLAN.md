@@ -150,6 +150,13 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 - Beslut 2026-12-02 (William): beslutsknapparna heter som i framen (*Intresserad – öppna chatt* / *Inte aktuell*, bekräftelsen behålls), matchningsunderlaget visar procent och kraven under en egen flik, övriga avvikelser i PR #268 godkända.
 - Verifierat 2026-12-02 i driftsatt dev (efter #270) med Vilgots fiktiva QA-konton (Testforetag2, Testungdom), Chromium 1440/768/390 px: kandidatvyn med riktig ansökan (lista, profil, underlag, beslutsknappar, mobil listan/ansökan-växling med Tillbaka-post i adressen), Upptäck tom vy och Sparade med riktiga kort, tangentbordsfokus på kortet, ingen horisontell scroll och inga sidfel. Inte testat: själva swipe-besluten (kontot hade inga osedda jobb) och AI-bedömning med kriterier (ingen fanns för ansökan).
 
+### DA-18 · Designfeedback inför release – 2026-12-07
+
+- Status: Pågår
+- Ansvarig: Codex
+- Branch: `codex/da18-design-feedback-20261207`
+- Omfattning: Inloggningsknapp på publika /jobb, datumfält i ungdomsflödet, förval för verktyg och kunskaper samt annonsens anmälningsknapp.
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).
