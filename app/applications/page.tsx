@@ -1,10 +1,9 @@
 "use client";
 import { CandidateRecruitmentNotice } from "@/components/recruitment-privacy-notice";
-import { ApplicationAiPreference, ApplicationAiWithdrawal } from "@/components/application-ai-preference";
+import { ApplicationAiPreference } from "@/components/application-ai-preference";
 import { useApplicationRetention } from "@/hooks/use-data-retention";
 import { ApplicationRetentionNotice, RetiredApplicationCard } from "@/components/data-retention-notice";
 import type { ApplicationRetention } from "@/lib/data-retention";
-import { JobRequirementsInsight } from "@/components/job-requirements-insight";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -60,19 +59,19 @@ function ApplicationCard({ retention, item, onSaved, followups, onFollowupsSaved
   return <article id={`application-${item.job_id}`} hidden={hidden} className="card application-completion-card">
     <header><div className="application-company-avatar">{item.company_name.slice(0, 2).toUpperCase()}</div><div><p>{item.company_name}</p><h2>{item.job_title}</h2></div><span className="application-status">{pending ? "Inte skickad ännu" : item.status === "submitted" ? "Skickad" : "Annonsen är inte tillgänglig"}</span></header>
     <ApplicationRetentionNotice record={retention}/>
-    {item.status === "submitted" && <p className="application-sent-note"><UiIcon name="check" width="18"/>Företaget har fått din ansökan. Eventuella frågor är frivilliga.</p>}
+    {item.status === "submitted" && <p className="application-sent-note"><UiIcon name="check" width="18"/>Företaget har fått din ansökan.</p>}
     {stage && recruitmentLabels[stage.status] && <div className="application-recruitment-stage"><span>{recruitmentLabels[stage.status]}</span>{!["rejected","cancelled"].includes(stage.status) && <Link href={`/chats?job=${item.job_id}`}>Öppna meddelanden <UiIcon name="arrow" width="16"/></Link>}</div>}
     {pending && <p>Den här äldre ansökan är inte skickad ännu. Du kan skicka den direkt utan att svara på frågor. Eventuell komplettering görs efteråt.</p>}
-    <JobRequirementsInsight jobId={item.job_id}/>
     {item.status === "submitted" && !hidden && <ApplicationVideo key={item.job_id} jobId={item.job_id} readOnly={Boolean(retention?.closed_at)} />}
     <ApplicationFollowupCard manualReadOnly={Boolean(retention?.closed_at)} application={item} items={followups} initiallyOpen={initiallyOpen} onSaved={onFollowupsSaved} />
-    <Link className="application-job-link" href={`/applications/preview?job=${encodeURIComponent(item.job_id)}`}>Se och uppdatera delat underlag</Link>
-    <Link className="application-job-link" href={`/jobb/${item.job_id}`}>Visa annons <UiIcon name="arrow" width="16" /></Link>
+    <div className="application-card-links">
+      <Link className="application-job-link" href={`/jobb/${item.job_id}`}><UiIcon name="briefcase" width="18" />Visa annons</Link>
+      <Link className="application-job-link" href={`/applications/preview?job=${encodeURIComponent(item.job_id)}`}><UiIcon name="file" width="18" />Delat underlag</Link>
+    </div>
     {error && <p role="alert" className="application-completion-error">{error}</p>}
     {message && <p role="status">{message}</p>}
     {pending && <CandidateRecruitmentNotice key={`notice:${item.job_id}`} jobId={item.job_id} />}
     {pending && <ApplicationAiPreference checked={aiConsent} onChange={setAiConsent} disabled={busy} />}
-    {item.status === "submitted" && !hidden && <ApplicationAiWithdrawal key={`ai-withdrawal:${item.job_id}`} jobId={item.job_id} />}
     {pending && <div className="application-completion-actions"><button type="button" className="cta-btn" disabled={busy} onClick={() => void save(true)}>{busy ? "Skickar…" : "Skicka ansökan direkt"}</button></div>}
     {canWithdrawApplication(item.status, stage?.status) && <div className="application-completion-actions"><WithdrawApplicationButton jobId={item.job_id} title={item.job_title} submitted={item.status === "submitted" || Boolean(item.submitted_at)} disabled={busy} onBusyChange={setBusy} onWithdrawn={result => onWithdrawn(item.job_id, result)}/></div>}
   </article>;
@@ -189,7 +188,7 @@ function ApplicationsPageContent() {
     void requestApplicationFollowups(jobId).then((result) => { setCheckNotice(analysisNotice([result])); return getApplicationFollowups(); }).then(setFollowups).catch(() => {}).finally(() => setChecking(false));
   };
   return <main className="mobile-shell application-completions-page">
-    <header className="applications-heading"><div><p className="application-eyebrow">Dina nästa steg</p><h1>Dina ansökningar</h1><p>Följ dina ansökningar och sparade intressen. Komplettera när det passar dig.</p></div><NotificationLink /></header>
+    <header className="applications-heading"><div><h1>Dina ansökningar</h1><p>Följ dina ansökningar och sparade intressen. Komplettera när det passar dig.</p></div><NotificationLink /></header>
     <div className="applications-layout"><section className="applications-content">
       <RecruitmentSummary />
       <TabList id="applications" label="Visa ansökningar" className="applications-tabs" items={[{ value: "all", label: <>Alla <span>{counts.all}</span></> }, ...(counts.unsent > 0 || tab === "unsent" ? [{ value: "unsent" as const, label: <>Inte skickade <span>{counts.unsent}</span></> }] : []), { value: "questions", label: <>Frivilliga frågor <span>{counts.questions}</span></> }]} value={tab} onChange={setTab} />
@@ -208,7 +207,7 @@ function ApplicationsPageContent() {
       {!loading && tab === "all" && retiredRows.map(row => <RetiredApplicationCard key={row.job_id} record={row}/>)}
       {!loading && visibleCount === 0 && (tab !== "all" || retiredRows.length === 0) && <section className="applications-empty"><UiIcon name={tab === "all" ? "briefcase" : "check"} width="32" height="32" /><h2>{tab === "questions" ? checking ? "Vi går igenom ditt underlag" : "Inga frågor att besvara just nu" : tab === "unsent" ? "Allt är skickat" : "Ditt nästa jobb börjar här"}</h2><p>{tab === "questions" ? "Nya kompletteringsfrågor dyker upp här och i dina notiser." : tab === "unsent" ? "Du har inga sparade intressen som väntar på att skickas." : "När du söker ett jobb samlar vi din ansökan här."}</p><Link className="cta-btn" href="/swipe">Upptäck jobb</Link></section>}
       </div>
-    </section><aside className="applications-aside"><UiIcon name="info" width="24" /><h2>En ansökan, mer om dig</h2><p>Kompletteringsfrågorna utgår från just det här jobbets önskemål. Dina svar läggs till i ansökan du redan har skickat.</p><p>Du kan lämna en fråga obesvarad. Saknad information är aldrig ett automatiskt avslag.</p><Link href="/notifications">Till din aktivitet <UiIcon name="arrow" width="16" /></Link><Link href="/youth/cv">Se ditt CV <UiIcon name="arrow" width="16" /></Link></aside></div>
+    </section><aside className="applications-aside"><UiIcon name="info" width="24" /><h2>Om kompletteringar</h2><p>Frågorna är frivilliga. Dina svar läggs till i den ansökan du redan skickat.</p><Link href="/notifications">Till din aktivitet <UiIcon name="arrow" width="16" /></Link><Link href="/youth/cv">Se ditt CV <UiIcon name="arrow" width="16" /></Link></aside></div>
   </main>;
 }
 

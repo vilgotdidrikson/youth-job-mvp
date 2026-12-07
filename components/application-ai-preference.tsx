@@ -33,13 +33,13 @@ export function ApplicationAiSettings() {
   return <section className={styles.settings} aria-labelledby="ai-choice-heading">
     <h2 id="ai-choice-heading">AI-analys av ansökningar</h2>
     <label className={styles.choice}><input type="checkbox" checked={current} disabled={busy || !user} onChange={event => void change(event.target.checked)} /><span>Jag godkänner att AI analyserar mitt CV, mina profiluppgifter och de svar jag delar när jag söker jobb.</span></label>
-    <p>AI-analys är frivillig och kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Valet gäller nya ansökningar. Redan skickade ansökningar ändrar du under Ansökningar. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
+    <p>AI-analys är frivillig och kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Valet gäller nya ansökningar. För en redan skickad ansökan väljer du Delat underlag under <Link href="/applications">Ansökningar</Link>. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
     {message && <p role="status">{message}</p>}
   </section>;
 }
 
 export function ApplicationAiWithdrawal({ jobId }: { jobId: string }) {
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -64,7 +64,7 @@ export function ApplicationAiWithdrawal({ jobId }: { jobId: string }) {
       const { data, error } = await getSupabaseClient().rpc("withdraw_my_application_ai", { p_job_id: jobId });
       if (error || data !== false) throw new Error();
       setEnabled(false);
-      setMessage("AI-valet är återkallat. Din ansökan finns kvar.");
+      setMessage("AI-analys är avstängd för den här ansökan. Ansökan är fortfarande skickad.");
     } catch {
       setMessage("Ändringen kunde inte bekräftas. Försök igen.");
     } finally {
@@ -72,5 +72,11 @@ export function ApplicationAiWithdrawal({ jobId }: { jobId: string }) {
     }
   }
 
-  return <>{enabled && <button type="button" className="secondary-btn" disabled={busy} onClick={() => void withdraw()}>Återkalla AI-valet</button>}{message && <p role="status">{message}</p>}</>;
+  return <details>
+    <summary>AI-analys för den här ansökan</summary>
+    <div>
+      {enabled === true && <><p>AI-analys är på för den här ansökan. Du kan stänga av den och behålla din ansökan.</p><button type="button" className="secondary-btn" disabled={busy} onClick={() => void withdraw()}>{busy ? "Stänger av…" : "Stäng av AI-analys för den här ansökan"}</button></>}
+      {message ? <p role="status">{message}</p> : enabled === null ? <p role="status">Hämtar AI-valet…</p> : enabled === false && <p>AI-analys är av för den här ansökan.</p>}
+    </div>
+  </details>;
 }
