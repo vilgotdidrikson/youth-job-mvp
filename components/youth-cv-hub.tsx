@@ -7,7 +7,8 @@ import { applicationCountLabel } from "@/lib/product-copy";
 
 import { ProfileStepComplete } from "./profile-journey";
 import { profileStepUrl } from "@/lib/profile-journey";
-import { CvInterview, finalCvInterviewStep } from "./cv-interview";
+import { CvInterview } from "./cv-interview";
+import { cvInterviewAnswerLimit, readCvTextInterview, type CvTextInterview } from "@/lib/cv-text-interview";
 import { VOICE_CV_ENABLED } from "@/lib/feature-flags";
 
 import { voiceCvStorageKey } from "@/lib/voice-cv-storage";
@@ -132,7 +133,8 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
   const [method, setMethod] = useState<CvCreationMethod>("manual");
   const [step, setStep] = useState<Step>(initialCreate ? "about" : "start");
   const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [interviewStep, setInterviewStep] = useState(0);
+  const [interviewHistory, setInterviewHistory] = useState<CvTextInterview | null>(null);
+  const [interviewInput, setInterviewInput] = useState("");
   const [freeText, setFreeText] = useState("");
   const [freeApproved, setFreeApproved] = useState(false);
   const [previousStructured, setPreviousStructured] = useState<StructuredCvData | null>(null);
@@ -177,7 +179,7 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
         setSupportsCvExtras(Object.prototype.hasOwnProperty.call(youth ?? {}, "certificates") && Object.prototype.hasOwnProperty.call(youth ?? {}, "extracurriculars"));
         const docs = Array.isArray(youth?.documents) ? youth.documents : [];
         originalUploaded.current=docs.find((doc)=>doc.type==="cv")??null;setUploaded(originalUploaded.current);
-        const saved = readPrivateCvWork<{ method?: unknown; step?: Step; draft?: Partial<Draft>; returnToReview?: boolean; editedSections?: FormStep[]; interviewStep?: number; entry?: string; freeText?: string }>(localStorage, key);
+        const saved = readPrivateCvWork<{ method?: unknown; step?: Step; draft?: Partial<Draft>; returnToReview?: boolean; editedSections?: FormStep[]; interviewHistory?: unknown; interviewInput?: string; entry?: string; freeText?: string }>(localStorage, key);
         const existingCv = youth?.cv_structured ?? null;
         const isFreeCv = isFreeTextCv(youth?.cv_text, existingCv);
         setPreviousStructured(existingCv);
@@ -186,8 +188,8 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
           setMethod(entry === "chat" || entry === "form" ? "ai" : "manual");
           const resumedDraft = saved?.draft ? { ...EMPTY, ...saved.draft } : youth ? draftFromProfile(youth) : EMPTY;
           setDraft(isInterview && resumedDraft.noExperience ? { ...resumedDraft, experience: "" } : resumedDraft);
-          const cursor = saved?.interviewStep;
-          setInterviewStep(typeof cursor === "number" && Number.isInteger(cursor) && cursor >= 0 && cursor <= finalCvInterviewStep ? cursor : 0);
+          setInterviewHistory(readCvTextInterview(saved?.interviewHistory));
+          setInterviewInput(typeof saved?.interviewInput === "string" ? saved.interviewInput.slice(0, cvInterviewAnswerLimit) : "");
           const resumeForm = entry === "form" && saved?.entry === "form" && STEPS.includes(saved.step as FormStep);
           setStep(entry === "upload" ? "pdf" : entry === "free" ? "free" : resumeForm ? saved.step as FormStep : "about");
           setReturnToReview(false);
@@ -225,10 +227,10 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
   }, [entry, firstCv, isInterview, key, query, user?.id]);
   useEffect(() => {
     if (ready && user && !["start", "pdf", "preview"].includes(step)) {
-      try { writePrivateCvWork(localStorage, key, { method, step, draft, returnToReview, editedSections, ...(entry ? { entry } : {}), ...(freeText ? { freeText } : {}), ...(interviewStep ? { interviewStep } : {}) }); setDraftStorageUnavailable(false); }
+      try { writePrivateCvWork(localStorage, key, { method, step, draft, returnToReview, editedSections, ...(entry ? { entry } : {}), ...(freeText ? { freeText } : {}), ...(interviewHistory ? { interviewHistory } : {}), ...(interviewInput ? { interviewInput } : {}) }); setDraftStorageUnavailable(false); }
       catch { setDraftStorageUnavailable(true); }
     }
-  }, [draft, editedSections, entry, freeText, interviewStep, key, method, ready, returnToReview, step, user]);
+  }, [draft, editedSections, entry, freeText, interviewHistory, interviewInput, key, method, ready, returnToReview, step, user]);
 
   useEffect(() => {
     if (ready) window.scrollTo({ top: 0, behavior: "instant" });
@@ -410,17 +412,21 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
     <div className={styles.freeEditor}>
       <section className={styles.freeWriting}>
         <label htmlFor="free-cv-text">Din CV-text</label>
-        <textarea id="free-cv-text" className="cv-hub-preview" rows={12} maxLength={FREE_CV_LIMIT} value={freeText}
+        <textarea id="free-cv-text" className={`cv-hub-preview ${styles.freePage}`} rows={16} maxLength={FREE_CV_LIMIT} value={freeText}
           placeholder={"Namn\n\nKort om mig\n\nErfarenhet\n\nUtbildning"}
           disabled={saving || !!recovery} onChange={event => { setFreeText(event.target.value); setFreeApproved(false); }} />
-        <label className="cv-hub-check"><input type="checkbox" checked={freeApproved} disabled={!freeText.trim() || saving || !!recovery}
-          onChange={event => setFreeApproved(event.target.checked)} /> Jag har granskat mitt CV och godkänner att det sparas och används som underlag vid ansökan och matchning.</label>
-        <button type="button" className="cta-btn" disabled={!freeApproved || !freeText.trim() || saving || !!recovery} onClick={finishFree}>{saving ? "Sparar…" : "Spara mitt CV"}</button>
       </section>
-      <aside className={styles.checklist}>
-        <h2>Checklista</h2>
-        <ul><li>Namn och en kort presentation</li><li>Jobb, praktik, förening eller annat du har gjort</li><li>Skola och utbildning</li><li>Kunskaper, språk och eventuella intyg</li></ul>
-        <p>Undvik personnummer och bostadsadress. Den du söker jobb hos kan läsa texten du delar.</p>
+      <aside className={styles.freeAside}>
+        <div className={styles.freeActions}>
+          <label className={styles.freeApproval}><input type="checkbox" checked={freeApproved} disabled={!freeText.trim() || saving || !!recovery}
+            onChange={event => setFreeApproved(event.target.checked)} /> Jag har granskat mitt CV och godkänner att det sparas och används som underlag vid ansökan och matchning.</label>
+          <button type="button" className="cta-btn" disabled={!freeApproved || !freeText.trim() || saving || !!recovery} onClick={finishFree}>{saving ? "Sparar…" : "Spara mitt CV"}</button>
+        </div>
+        <div className={styles.checklist}>
+          <h2>Checklista</h2>
+          <ul><li>Namn och en kort presentation</li><li>Jobb, praktik, förening eller annat du har gjort</li><li>Skola och utbildning</li><li>Kunskaper, språk och eventuella intyg</li></ul>
+          <p>Undvik personnummer och bostadsadress. Den du söker jobb hos kan läsa texten du delar.</p>
+        </div>
       </aside>
     </div>
     {draftStorageUnavailable && <p role="status">Utkastet kunde inte sparas på den här enheten.</p>}
@@ -431,10 +437,10 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
   if (isInterview && step !== "preview") return <main className="mobile-shell cv-hub">
     {!generating && <Link className="cv-hub-back" href={choicesPath}>← Tillbaka till valen</Link>}
     <h1>Skapa CV med AI-chatt</h1>
-    {user && <CvInterview owner={user.id} draft={draft} index={interviewStep} onMove={setInterviewStep} onAnswer={update} onGenerate={() => void generate()} busy={generating} />}
+    {user && <CvInterview owner={user.id} draft={draft} history={interviewHistory} input={interviewInput} onInput={setInterviewInput} onUpdate={(nextDraft, nextHistory) => { setDraft(nextDraft); setInterviewHistory(nextHistory); }} onGenerate={() => void generate()} busy={generating} />}
     {error && <p role="alert" className="cv-hub-error">{error}</p>}
     {draftStorageUnavailable && <p role="status">Utkastet kunde inte sparas på den här enheten.</p>}
-    <p className={styles.note}><Link href="/privacy#ai-cv">Så används dina uppgifter när AI skriver ditt CV</Link>.</p>
+    <p className={styles.note}>Dina skickade svar används av AI för att ställa nästa fråga och skriva ditt CV. Dela inga känsliga uppgifter. <Link href="/privacy#ai-cv">Så används dina uppgifter</Link>.</p>
   </main>;
 
   const methodChoice = <fieldset className={styles.method} disabled={generating || saving || !!recovery}><legend>Så skapar du ditt CV</legend>{([{value:"manual",label:"Skriv själv"},{value:"ai",label:"Med AI-hjälp"}] as const).map(item => <label key={item.value}><input type="radio" name="cv-method" checked={method === item.value} onChange={() => { if(lock.current||recovery)return;setMethod(item.value); setApprovedSnapshot(null); }} />{item.label}</label>)}</fieldset>;
