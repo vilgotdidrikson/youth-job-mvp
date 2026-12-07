@@ -5,4 +5,6 @@
 .jobs li { padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); overflow-wrap: anywhere; }
 .jobs h2 { font-size: var(--text-lg); margin: 0; }
 .jobs p { margin: .35rem 0 0; color: var(--color-text-muted-strong); }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.actions { --landing-ink: var(--color-text); display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.actions a { max-width: 100%; text-align: center; }
+.actions a:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 3px; }
