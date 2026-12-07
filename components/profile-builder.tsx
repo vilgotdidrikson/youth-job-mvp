@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useRecruitmentProfile } from "@/hooks/use-recruitment-profile";
 import { useCvCompletion } from "@/hooks/use-cv-completion";
@@ -12,6 +12,37 @@ import { ProfileJourneyHeader, ProfileStepComplete } from "./profile-journey";
 import { ProfileChat } from "./profile-chat";
 import { UiIcon } from "./ui-icon";
 import styles from "./recruitment-profile.module.css";
+
+const FIRST_CHOICES = [
+  { href: "/youth/cv?return=build&method=upload", icon: "upload", title: "Ladda upp eget CV", description: "Välj ett CV du redan har i PDF-format." },
+  { href: "/profile/build?mode=create", icon: "file", title: "Skapa mitt CV", description: "Välj mellan AI-chatt, formulär och fri text." },
+] as const;
+const CREATION_CHOICES = [
+  { href: "/youth/cv?return=build&method=chat", icon: "chat", title: "Skapa med AI-chatt", description: "Berätta om dig i en chatt och få ett CV-utkast." },
+  { href: "/youth/cv?return=build&method=form", icon: "file", title: "Fyll i ett formulär", description: "Svara på frågor som AI använder för att skriva ditt CV." },
+  { href: "/youth/cv?return=build&method=free", icon: "edit", title: "Skriv själv utan AI", description: "Skriv fritt med en checklista som stöd." },
+] as const;
+
+function CvPathPicker({ choosingMethod }: { choosingMethod: boolean }) {
+  const [selected, setSelected] = useState("");
+  const router = useRouter();
+  const options = choosingMethod ? CREATION_CHOICES : FIRST_CHOICES;
+  return <form className={styles.pathPicker} onSubmit={event => {
+    event.preventDefault();
+    if (selected) router.push(selected);
+  }}>
+    <fieldset className={styles.cvPaths}>
+      <legend className="sr-only">{choosingMethod ? "Sätt att skapa CV" : "Välj hur du börjar"}</legend>
+      {options.map(({ href, icon, title, description }) => <label key={href}>
+        <input type="radio" name="cv-path" value={href} checked={selected === href} onChange={() => setSelected(href)} />
+        <span className={styles.pathIcon}><UiIcon name={icon} width="20" /></span>
+        <span><strong>{title}</strong><small>{description}</small></span>
+      </label>)}
+    </fieldset>
+    {!choosingMethod && <Link className={styles.buildLater} href="/swipe">Bygg senare</Link>}
+    <div className={styles.pathContinue}>{selected && <button type="submit" className="cta-btn" aria-label="Fortsätt"><UiIcon name="arrow" width="22" /></button>}</div>
+  </form>;
+}
 
 function subscribeResume(listener: () => void) {
   window.addEventListener('storage', listener);
@@ -47,17 +78,7 @@ export function ProfileBuilder() {
         <h1>{choosingMethod ? "Skapa mitt CV" : "Bygg din jobbprofil"}</h1>
         <p>{choosingMethod ? "Välj hur du vill skriva ditt CV." : "Börja med ditt CV så att du kan söka jobb."}</p>
       </header>
-      {choosingMethod ? <nav className={styles.buildModes} aria-label="Sätt att skapa CV">
-        <Link href="/youth/cv?return=build&method=chat"><span><UiIcon name="chat" width="20" /></span><strong>Skapa med AI-chatt</strong><small>Berätta om dig i en chatt och få ett CV-utkast.</small></Link>
-        <Link href="/youth/cv?return=build&method=form"><span><UiIcon name="file" width="20" /></span><strong>Fyll i ett formulär</strong><small>Svara på frågor som AI använder för att skriva ditt CV.</small></Link>
-        <Link href="/youth/cv?return=build&method=free"><span><UiIcon name="edit" width="20" /></span><strong>Skriv själv utan AI</strong><small>Skriv fritt med en checklista som stöd.</small></Link>
-      </nav> : <>
-        <nav className={styles.buildModes} aria-label="Välj hur du börjar">
-          <Link href="/youth/cv?return=build&method=upload"><span><UiIcon name="upload" width="20" /></span><strong>Ladda upp eget CV</strong><small>Välj ett CV du redan har i PDF-format.</small></Link>
-          <Link href="/profile/build?mode=create"><span><UiIcon name="file" width="20" /></span><strong>Skapa mitt CV</strong><small>Välj mellan AI-chatt, formulär och fri text.</small></Link>
-        </nav>
-        <Link className="secondary-btn" href="/swipe">Bygg senare</Link>
-      </>}
+      <CvPathPicker key={choosingMethod ? "method" : "start"} choosingMethod={choosingMethod} />
     </main>;
   }
   // Kort översikt: rubrik, en rad om vad som krävs och de fem stegen. Bara CV får

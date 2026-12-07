@@ -32,3 +32,6 @@
 .sendRow textarea:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .sendRow button { min-width: 48px; min-height: 48px; padding: 0; }
 .chatTools { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.chatTools .generate { margin-inline-start: auto; }
+.textButton:disabled { opacity: .6; cursor: default; text-decoration: none; }
+.chatTools a { display: inline-flex; align-items: center; text-decoration: none; }
