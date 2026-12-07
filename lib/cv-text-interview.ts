@@ -72,6 +72,7 @@ export function addCvInterviewFacts(draft: CvFormDraft, facts: CvInterviewFacts)
 export function verifiedCvInterviewFacts(raw: unknown, answer: string): CvInterviewFacts {
   if (!Array.isArray(raw)) return {};
   const facts: CvInterviewFacts = {};
+  const negatedOrUncertain = /\b(?:inte|aldrig|ingen|inget|inga|kanske)\b/iu;
   const dependent = /\b(?:inte|aldrig|ingen|inget|inga|kanske|planerar)\b/iu;
   const clauses = answer.split(/[\n.!?]+\s*/u);
   for (const item of raw.slice(0, cvInterviewFields.length)) {
@@ -79,7 +80,10 @@ export function verifiedCvInterviewFacts(raw: unknown, answer: string): CvInterv
     const field = item.field as FactField;
     const quote = item.quote.trim();
     if (!cvInterviewFields.includes(field) || ["linkedin", "portfolio", "otherLink"].includes(field) || quote.length < 2 || !answer.includes(quote) || /\[(?:kontakt|identitets)uppgift borttagen\]/iu.test(quote)) continue;
-    if (!dependent.test(quote) && clauses.some(clause => clause.includes(quote) && dependent.test(clause))) continue;
+    // A planned graduation year is an explicit form field. Keep it when the
+    // user says they plan to graduate, but never when they negate the year.
+    const qualification = field === "graduation" ? negatedOrUncertain : dependent;
+    if (!qualification.test(quote) && clauses.some(clause => clause.includes(quote) && qualification.test(clause))) continue;
     if (field === "graduation" && !/^20\d{2}$/u.test(quote)) continue;
     if (!facts[field]?.includes(quote)) facts[field] = [facts[field], quote].filter(Boolean).join("\n");
   }

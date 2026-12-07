@@ -65,6 +65,8 @@ try {
   assert.equal((await (await send({ ...clarifying, answer: "Nej" })).json()).next.topic, "skills");
   assert.equal(calls.length, count, "Declining a question does not call the model");
   assert.deepEqual(verifiedCvInterviewFacts([{ field: "skills", quote: "hantera kassa" }], "Jag kan inte hantera kassa."), {});
+  assert.deepEqual(verifiedCvInterviewFacts([{ field: "graduation", quote: "2027" }], "Jag planerar att ta examen 2027."), { graduation: "2027" });
+  assert.deepEqual(verifiedCvInterviewFacts([{ field: "graduation", quote: "2027" }], "Jag tar inte examen 2027."), {});
 
   upstream = { facts: [], next_topic: "experience", question: "Vad är din bostadsadress?" };
   assert.deepEqual((await (await send(clarifying)).json()).next, defaultCvInterviewPrompt("skills"));
