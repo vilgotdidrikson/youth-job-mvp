@@ -30,8 +30,7 @@ export function PrivacyCaseAttachments({ owner, id, revision, canUpload, canPubl
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
     const fields = new FormData(form);
     const password = String(fields.get("password") || "");
-    const code = String(fields.get("totpCode") || "");
-    form.querySelectorAll<HTMLInputElement>('[name="password"], [name="totpCode"]').forEach(input => { input.value = ""; });
+    form.querySelectorAll<HTMLInputElement>('[name="password"]').forEach(input => { input.value = ""; });
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
@@ -65,7 +64,7 @@ export function PrivacyCaseAttachments({ owner, id, revision, canUpload, canPubl
       } else {
         input = { ...scope, action: "list" };
       }
-      const response = await adminCaseAttachment(owner, input, password, code, controller.signal);
+      const response = await adminCaseAttachment(owner, input, password, controller.signal);
       if (controller.signal.aborted) return;
       if ("files" in response) {
         setFiles(response.files ?? []);

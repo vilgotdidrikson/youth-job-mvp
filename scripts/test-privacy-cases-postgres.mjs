@@ -8,7 +8,10 @@ create schema auth;create schema private;grant usage on schema auth,private,publ
 create table auth.users(id uuid primary key,email_confirmed_at timestamptz,email text);
 create table auth.mfa_factors(id uuid primary key,user_id uuid references auth.users on delete cascade,factor_type text,status text);
 create table public.admin_users(user_id uuid primary key references auth.users on delete cascade);
-create table auth.sessions(id uuid primary key,user_id uuid references auth.users on delete cascade);
+create table auth.sessions(id uuid primary key,user_id uuid references auth.users on delete cascade,not_after timestamptz);
+create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+create function auth.jwt() returns jsonb language sql as $$ select nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
+create function public.is_admin_account() returns boolean language sql as $$ select exists(select 1 from public.admin_users where user_id=auth.uid()) $$;
 grant select on auth.sessions,public.admin_users to service_role;
 create function public.is_personal_data_session_active(p_subject_id uuid,p_session_id uuid) returns boolean language sql as $$ select exists(select 1 from auth.sessions where id=p_session_id and user_id=p_subject_id)$$;
 `);
@@ -25,10 +28,11 @@ await db.exec(readFileSync('supabase/migrations/20261122204000_l16_incident_inta
 await db.exec('create table public.notifications(id uuid primary key,user_id uuid,type text,title text,body text,href text)');
 await db.exec(readFileSync('supabase/migrations/20261122205000_l16_privacy_case_reminders.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261122210000_l13_reviewed_case_delivery.sql','utf8'));
+await db.exec(readFileSync('supabase/migrations/20261208205037_l06_password_verification.sql','utf8'));
 const ids={owner:'11111111-1111-4111-8111-111111111111',other:'22222222-2222-4222-8222-222222222222',admin:'33333333-3333-4333-8333-333333333333',admin2:'44444444-4444-4444-8444-444444444444',noGrant:'55555555-5555-4555-8555-555555555555',session:'66666666-6666-4666-8666-666666666666',case:'77777777-7777-4777-8777-777777777777',factor:'88888888-8888-4888-8888-888888888888'};
 for(const v of [ids.owner,ids.other,ids.admin,ids.admin2,ids.noGrant])await db.query('insert into auth.users values($1,now())',[v]);
 for(const v of [ids.admin,ids.admin2,ids.noGrant])await db.query('insert into public.admin_users values($1)',[v]);
-await db.query('insert into auth.sessions values($1,$2)',[ids.session,ids.admin]);
+await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[ids.session,ids.admin]);
 await db.exec('set role service_role');
 const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
 let count=0;const ok=(value,label)=>{assert.ok(value,label);console.log('PASS '+label);count++;};
@@ -42,9 +46,10 @@ try{
  ok(await scalar('select public.privacy_case_intake_available()')===false,'empty handler configuration disables intake');
  await denied(create,'PT503','unattended intake rejects writes');
  await db.exec('reset role');await db.query('insert into private.privacy_case_handlers(user_id) values($1)',[ids.admin]);await db.exec('set role service_role');
- ok(await scalar('select public.privacy_case_intake_available()')===false,'handler without verified TOTP is unavailable');
- await db.exec('reset role');await db.query("insert into auth.mfa_factors values($1,$2,'totp','verified')",[ids.factor,ids.admin]);await db.exec('set role service_role');
- ok(await scalar('select public.privacy_case_intake_available()')===true,'explicit admin grant plus confirmed identity and factor enables intake');
+ ok(await scalar('select public.privacy_case_intake_available()')===true,'explicit admin grant plus confirmed email enables intake without a factor');
+ await db.exec('reset role');await db.query('update auth.users set email_confirmed_at=null where id=$1',[ids.admin]);await db.exec('set role service_role');
+ ok(await scalar('select public.privacy_case_intake_available()')===false,'an unconfirmed handler cannot enable intake');
+ await db.exec('reset role');await db.query('update auth.users set email_confirmed_at=now() where id=$1',[ids.admin]);await db.exec('set role service_role');
  let c=await create();ok(c.body==='QA egen begäran – åäö'&&!c.assigned&&!c.is_mine,'real create and closed JSON projection');
  ok((await create()).revision===c.revision,'same request UUID returns the same case');
  await denied(()=>scalar('select public.create_privacy_case($1,$2,$3,$4)',[ids.other,ids.case,'access','QA egen begäran – åäö']),'PT409','foreign idempotency key cannot claim existing request');
@@ -73,7 +78,7 @@ try{
  ok(await scalar('select retention_until is null from private.privacy_cases where id=$1',[c.id]),'reopen removes obsolete close-retention marker');
  // History pages use original live sessions and a fixed revision/anchor.
  const ownSession=crypto.randomUUID();
- await db.exec('reset role');await db.query('insert into auth.sessions values($1,$2)',[ownSession,ids.owner]);await db.exec('set role service_role');
+ await db.exec('reset role');await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[ownSession,ids.owner]);await db.exec('set role service_role');
  for(let i=0;i<48;i++)await db.query("insert into private.privacy_case_events(id,case_id,actor_id,action,public_message,created_at)values($1,$2,$3,'reply',$4,'2026-10-01T10:00:00.123456Z'::timestamptz)",[crypto.randomUUID(),c.id,ids.admin,'QA history '+i]);
  c=await scalar('select private.privacy_case_projection($1,$2)',[c.id,ids.admin]);
  ok(!!c.review_after,'admin projection exposes the existing 30-day review date');
@@ -88,7 +93,7 @@ try{
  const page=await history(null,ids.admin,ids.session,c.events[0]);
  ok(page.events.length===20&&!JSON.stringify(page).includes('actor_id'),'authorized handler history returns only the closed event projection');
  await denied(()=>history(ids.other,null,ownSession,c.events[0]),'42501','owner history rejects mismatched original session');
- await db.exec('reset role');const otherSession=crypto.randomUUID();await db.query('insert into auth.sessions values($1,$2)',[otherSession,ids.other]);await db.exec('set role service_role');
+ await db.exec('reset role');const otherSession=crypto.randomUUID();await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[otherSession,ids.other]);await db.exec('set role service_role');
  await denied(()=>history(ids.other,null,otherSession,c.events[0]),'PT404','foreign owner cannot read another case history');
  await denied(()=>history(ids.owner,ids.admin,ownSession,c.events[0]),'22023','history rejects mixed scopes');
  await denied(()=>history(ids.owner,null,ownSession,c.events[0],crypto.randomUUID()),'PT409','history never mixes revisions');
@@ -115,7 +120,7 @@ try{
  await db.exec('set role service_role');const first=await list(ids.owner),second=await list(ids.owner,null,first.next);ok(first.cases.length===20&&second.cases.length===3&&new Set([...first.cases,...second.cases].map(c=>c.id)).size===23,'actual keyset pages preserve all owned cases without duplicates');
  const caseRead=(subject,admin,session,id)=>scalar('select public.read_privacy_case($1,$2,$3,$4)',[subject,admin,session,id]);
  const query=(filter,cursor=null,actor=ids.admin,session=ids.session)=>scalar('select public.list_privacy_case_queue($1,$2,$3,$4,$5)',[actor,session,filter,cursor?.created_at??null,cursor?.id??null]);
- await db.exec('reset role');await db.query('insert into auth.sessions values($1,$2)',[ids.session,ids.admin]);await db.exec('set role service_role');
+ await db.exec('reset role');await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[ids.session,ids.admin]);await db.exec('set role service_role');
  const oldest=second.cases.at(-1);ok((await caseRead(ids.owner,null,ownSession,oldest.id)).id===oldest.id,'exact lookup finds an owned case beyond the first page');
  await denied(()=>caseRead(ids.other,null,otherSession,oldest.id),'PT404','foreign exact lookup returns the same unavailable error as a missing case');
  await denied(()=>caseRead(ids.owner,null,ownSession,crypto.randomUUID()),'PT404','missing exact lookup is unavailable');
@@ -236,7 +241,7 @@ try{
  await db.exec('reset role');
  ok(await scalar("select count(*)=2 from private.privacy_case_attachment_access where case_id=$1",[fileCase.id]),'one upload and one download audit record');
  const subjectSession=crypto.randomUUID(),otherDeliverySession=crypto.randomUUID();
- await db.query('insert into auth.sessions values($1,$2),($3,$4)',[subjectSession,ids.owner,otherDeliverySession,ids.other]);
+ await db.query('insert into auth.sessions(id,user_id) values($1,$2),($3,$4)',[subjectSession,ids.owner,otherDeliverySession,ids.other]);
  await db.exec('set role service_role');
  const publish=(caseId=fileCase.id,rev=fileCase.revision)=>scalar('select public.publish_reviewed_privacy_case_delivery($1,$2,$3,$4,$5)',[ids.admin,ids.session,caseId,rev,attachment]);
  const download=(subject=ids.owner,session=subjectSession)=>scalar('select public.read_reviewed_privacy_case_delivery($1,$2,$3)',[subject,session,fileCase.id]);

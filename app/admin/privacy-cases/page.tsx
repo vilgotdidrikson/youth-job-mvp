@@ -64,16 +64,16 @@ function Workspace({owner}:{owner:string}) {
     };
   }, [checkExpiry]);
   const verify = (form:HTMLFormElement) => {
-    const data=new FormData(form), password=String(data.get("password")||""),code=String(data.get("totpCode")||"");
-    form.querySelectorAll<HTMLInputElement>('input[name="password"],input[name="totpCode"]').forEach(input=>{input.value="";});
-    return {password,code};
+    const data=new FormData(form), password=String(data.get("password")||"");
+    form.querySelectorAll<HTMLInputElement>('input[name="password"]').forEach(input=>{input.value="";});
+    return password;
   };
   const execute=async(form:HTMLFormElement,input:AdminCaseInput):Promise<CaseActionResult>=>{
     if(checkExpiry()||lock.current||!active.current)return {ok:false,rejected:false};
-    const {password,code}=verify(form);lock.current=true;setBusy(true);setNote("");
+    const password=verify(form);lock.current=true;setBusy(true);setNote("");
     const controller=new AbortController();task.current=controller;
     try{
-      const result=await adminPrivacyCases(owner,input,password,code,controller.signal);if(!active.current||controller.signal.aborted||checkExpiry())return {ok:false,rejected:false};
+      const result=await adminPrivacyCases(owner,input,password,controller.signal);if(!active.current||controller.signal.aborted||checkExpiry())return {ok:false,rejected:false};
       if(input.action==="list"){
         const page=result as PrivacyCasePage;for(const item of page.cases)confirmDraft(item);setItems(current=>input.cursor?[...current,...page.cases.filter(c=>!current.some(x=>x.id===c.id))]:page.cases);setNext(page.next);setSelected(null);setLookup(false);setNeedsRead(false);setReadTick(n=>n+1);setNote("Aktuell ärendestatus är läst.");
       } else if (input.action === "purge") {
@@ -98,7 +98,7 @@ function Workspace({owner}:{owner:string}) {
   })).length;
 
   return <>
-    <section className="admin-panel"><h2>Verifiera ärendeåtkomst</h2><p>Särskild handläggarbehörighet, bekräftad mejladress och autentiseringsapp krävs. Lösenord och aktuell kod kontrolleras vid varje läsning och ändring. <Link href="/admin/profile">Kontosäkerhet</Link>.</p>
+    <section className="admin-panel"><h2>Verifiera ärendeåtkomst</h2><p>Särskild handläggarbehörighet och bekräftad mejladress krävs. Lösenordet kontrolleras vid varje läsning och ändring. <Link href="/admin/profile">Kontosäkerhet</Link>.</p>
       <form className={styles.form} onSubmit={e=>{e.preventDefault();void execute(e.currentTarget,{action:"list",cursor:null,filter});}}>
         <label>Visa ärenden<select value={filter} disabled={busy} onChange={e=>{if(lock.current)return;setFilter(e.target.value as CaseQueueFilter);clear(true);setLookup(false);}}>{Object.entries(CASE_QUEUE_FILTERS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <label>Ärendenummer<input name="caseId" maxLength={36} autoComplete="off" disabled={busy}/></label>
@@ -136,7 +136,7 @@ function Followup({item,now}:{item:PrivacyCase;now:number}) {
   const date=(v:string)=>new Date(v).toLocaleDateString("sv-SE",{timeZone:"Europe/Stockholm"});
   return <span className={styles.followup}>{first&&<>{first.responded?`Första återkoppling: ${date(item.first_reply_at!)}`:`Första återkoppling senast: ${date(new Date(first.due).toISOString())}`}{first.overdue&&(first.responded?" – efter internt mål":" – internt mål passerat")}<br/></>}{item.intake_source==="incident"?"72 timmar från kännedom: ":"Svarsdatum: "}{date(item.reply_due_at)}{due.replyOverdue&&" – passerat"}{item.review_after&&<><br/>Uppföljning: {date(item.review_after)}{due.reviewOverdue&&" – behöver följas upp"}</>}</span>;
 }
-function Credentials({disabled}:{disabled:boolean}) {return <><label>Lösenord<PasswordInput name="password" autoComplete="current-password" required disabled={disabled}/></label><label>Aktuell tvåfaktorskod<input name="totpCode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={disabled}/></label></>;}
+function Credentials({disabled}:{disabled:boolean}) {return <><label>Lösenord<PasswordInput name="password" autoComplete="current-password" required disabled={disabled}/></label></>;}
 function RetentionForm({ item, disabled, execute }: {
   item: PrivacyCase;
   disabled: boolean;

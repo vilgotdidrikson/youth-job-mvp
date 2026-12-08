@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isInvoicePilotDev } from "@/lib/invoice-pilot";
-import { TwoFactorSessionError, verifyTwoFactorSession } from "@/lib/server/two-factor-session";
+import { PersonalDataSessionError, verifyPersonalDataSession } from "@/lib/server/personal-data-session";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer", Vary: "Authorization, X-Account-Id" };
@@ -23,9 +23,9 @@ async function handle(request: Request, remove: boolean) {
   const user = createClient(url, key, { auth, global: { headers: { Authorization: `Bearer ${token}` } } });
   const service = createClient(url, secret, { auth });
   try {
-    await verifyTwoFactorSession(user, service, userId, token, request.signal);
+    await verifyPersonalDataSession(user, service, userId, token, request.signal);
     const fixtures = await user.rpc("hire_invoice_pilot_accounts");
-    if (fixtures.error) return failure(fixtures.error.code === "42501" ? 403 : 503, "Fakturatestet kräver ett adminkonto med tvåfaktor.");
+    if (fixtures.error) return failure(fixtures.error.code === "42501" ? 403 : 503, "Fakturatestet kräver ett adminkonto.");
     if (remove) {
       if (!Array.isArray(fixtures.data) || fixtures.data.length > 2) throw Error("Unexpected fixture scope");
       const removed = await Promise.all(fixtures.data.map(({ id }) => service.auth.admin.deleteUser(id)));
@@ -38,7 +38,7 @@ async function handle(request: Request, remove: boolean) {
     const credentials = await createPair(user, service, userId);
     return Response.json(credentials, { status: 201, headers });
   } catch (reason) {
-    if (reason instanceof TwoFactorSessionError) return failure(reason.status, reason.message);
+    if (reason instanceof PersonalDataSessionError) return failure(reason.code === "invalid_session" ? 401 : 503, "Sessionen kunde inte verifieras. Logga in igen.");
     return failure(503, "Testkontona kunde inte skapas. Rensa eventuella testkonton och försök igen.");
   }
 }

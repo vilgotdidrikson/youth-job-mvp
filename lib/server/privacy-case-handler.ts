@@ -32,7 +32,7 @@ function fields(input: Record<string, unknown>, expected: string[]) {
   if (Object.keys(input).sort().join() !== expected.sort().join()) throw new CaseError(400);
 }
 /** Each request binds a live identity/session. Admin reads AND writes additionally
- * require a current handler grant and fresh password/TOTP. The verifier is signed
+ * require a current handler grant and fresh password. The verifier is signed
  * out before service-only data access; it never upgrades shared browser storage. */
 export async function handlePrivacyCases(request: Request, admin = false, attachments = false, delivery = false): Promise<Response> {
   const token = /^Bearer ([^\s]+)$/i.exec(request.headers.get("authorization") ?? "")?.[1], owner = request.headers.get("x-account-id");
@@ -53,27 +53,27 @@ export async function handlePrivacyCases(request: Request, admin = false, attach
       const user = createClient(url, key, { auth, global: { fetch: transport, headers: { Authorization: `Bearer ${token}` } } });
       const service = createClient(url, secret, { auth, global: { fetch: transport } });
       const session = await verifyPersonalDataSession(user, service, owner, token, signal);
+      // Accept requests from earlier client versions during deployment.
+      delete input.totpCode;
       const action = input.action;
       if (admin) {
-        if (typeof input.password !== "string" || !input.password || input.password.length > 1024 || typeof input.totpCode !== "string" || !/^\d{6}$/.test(input.totpCode)) throw new CaseError(400);
+        if (typeof input.password !== "string" || !input.password || input.password.length > 1024) throw new CaseError(400);
         const access = await service.rpc("privacy_case_access", { p_actor: owner }).abortSignal(signal); rpcError(access.error); if (access.data !== true) throw new CaseError(403);
         const quota = await user.rpc("consume_api_quota", { p_endpoint: "privacy-case-verification", p_limit: 20 }).abortSignal(signal); rpcError(quota.error); if (quota.data !== true) throw new CaseError(429);
-        // The permission RPC also requires a confirmed email and a verified TOTP.
+        // The permission RPC also requires a confirmed email.
         const verification = createClient(url, key, { auth, global: { fetch: (input, init) => String(input).includes("/auth/v1/logout") ? fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(5000) }) : transport(input, init) } });
-        const identity = await reauthenticateAccount(user, verification, owner, input.password, input.totpCode, signal);
-        if (!identity.factors?.some(f => f.factor_type === "totp" && f.status === "verified")) throw new CaseError(403);
+        await reauthenticateAccount(user, verification, owner, input.password, signal);
       }
       let result: unknown;
       if (delivery) {
-        fields(input, ["action", "id", "password", "totpCode"]);
+        fields(input, ["action", "id", "password"]);
         if (admin || action !== "delivery" || !isUuid(input.id) ||
-          typeof input.password !== "string" || !input.password || input.password.length>1024 ||
-          typeof input.totpCode !== "string" || (input.totpCode!=="" && !/^\d{6}$/.test(input.totpCode))) throw new CaseError(400);
+          typeof input.password !== "string" || !input.password || input.password.length>1024) throw new CaseError(400);
         const verification = createClient(url, key, { auth, global: { fetch: (input, init) => String(input).includes("/auth/v1/logout") ? fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(5000) }) : transport(input, init) } });
         const quota = await user.rpc("consume_api_quota", { p_endpoint: "privacy-delivery-verification", p_limit: 10 }).abortSignal(signal);
         rpcError(quota.error);
         if (quota.data !== true) throw new CaseError(429);
-        await reauthenticateAccount(user, verification, owner, input.password, input.totpCode || undefined, signal);
+        await reauthenticateAccount(user, verification, owner, input.password, signal);
         const response = await service.rpc("read_reviewed_privacy_case_delivery", {
           p_subject: owner, p_session: session, p_case: input.id,
         }).abortSignal(signal);
@@ -83,7 +83,7 @@ export async function handlePrivacyCases(request: Request, admin = false, attach
       } else if (attachments) {
         if (!admin || !isUuid(input.id) || !isUuid(input.revision) ||
           (action !== "list" && action !== "upload" && action !== "download" && action !== "publish" && action !== "revoke")) throw new CaseError(400);
-        fields(input, ["action", "id", "revision", "password", "totpCode",
+        fields(input, ["action", "id", "revision", "password",
           ...(action === "list" ? [] : ["attachmentId"]), ...(action === "upload" ? ["content"] : []), ...(action === "publish" ? ["confirmed"] : [])]);
         if (action !== "list" && !isUuid(input.attachmentId) || action === "upload" && !isCasePdfBase64(input.content)) throw new CaseError(400);
         if (action === "publish" && input.confirmed !== true) throw new CaseError(400);
@@ -102,19 +102,19 @@ export async function handlePrivacyCases(request: Request, admin = false, attach
             ...parseCaseAttachmentReceipt(response.data, input as CaseAttachmentInput) };
         } catch { throw new CaseError(503); }
       } else if (action === "list") {
-        fields(input, admin ? ["action", "cursor", "password", "totpCode",...(input.filter===undefined?[]:["filter"])] : ["action", "cursor"]);
+        fields(input, admin ? ["action", "cursor", "password",...(input.filter===undefined?[]:["filter"])] : ["action", "cursor"]);
         const cursor = parseCaseCursor(input.cursor);
         if(admin&&input.filter!==undefined&&(typeof input.filter!=="string"||!Object.hasOwn(CASE_QUEUE_FILTERS,input.filter)))throw new CaseError(400);
         const response = await (admin&&input.filter!==undefined?service.rpc("list_privacy_case_queue",{p_admin:owner,p_session:session,p_filter:input.filter,p_before:cursor?.created_at??null,p_before_id:cursor?.id??null}):service.rpc("list_privacy_cases", { p_subject: admin ? null : owner, p_admin: admin ? owner : null, p_before: cursor?.created_at ?? null, p_before_id: cursor?.id ?? null })).abortSignal(signal); rpcError(response.error);
         result = parsePrivacyCasePage(response.data, admin ? undefined : owner);
       } else if(action==="find") {
-        fields(input,admin?["action","id","password","totpCode"]:["action","id"]);
+        fields(input,admin?["action","id","password"]:["action","id"]);
         if(!isUuid(input.id))throw new CaseError(400);
         const response=await service.rpc("read_privacy_case",{p_subject:admin?null:owner,p_admin:admin?owner:null,p_session:session,p_id:input.id}).abortSignal(signal);rpcError(response.error);
         const item=parsePrivacyCase(response.data,admin?undefined:owner);result=item;
         if(item.id!==input.id.toLowerCase())throw new CaseError(503);
       } else if (admin && action === "incident_create") {
-        fields(input, ["action", "id", "body", "awareAt", "password", "totpCode"]);
+        fields(input, ["action", "id", "body", "awareAt", "password"]);
         if (!isUuid(input.id)) throw new CaseError(400);
         const body = caseText(input.body), awareAt = casePastTime(input.awareAt);
         writePending = true;
@@ -127,12 +127,12 @@ export async function handlePrivacyCases(request: Request, admin = false, attach
         if (!matchesIncidentCase(incident, { action, id: input.id, body, awareAt })) throw new CaseError(503);
         result = incident;
       } else if(admin&&action==="email_create") {
-        fields(input,["action","id","kind","body","contactEmail","receivedAt","password","totpCode"]);
+        fields(input,["action","id","kind","body","contactEmail","receivedAt","password"]);
         if(!isUuid(input.id)||typeof input.kind!=="string"||!Object.hasOwn(PRIVACY_CASE_KINDS,input.kind))throw new CaseError(400);
         const body=caseText(input.body),email=caseContactEmail(input.contactEmail),received=casePastTime(input.receivedAt);
         writePending=true;const response=await service.rpc("create_email_privacy_case",{p_actor:owner,p_session:session,p_id:input.id,p_kind:input.kind,p_body:body,p_contact_email:email,p_received_at:received}).abortSignal(signal);if(response.error)writePending=false;rpcError(response.error);const item=parsePrivacyCase(response.data);if(!matchesEmailCase(item,{action:"email_create",id:input.id.toLowerCase(),kind:input.kind as PrivacyCaseKind,body,contactEmail:email,receivedAt:received}))throw new CaseError(503);result=item;
       } else if (action === "history") {
-        fields(input, admin ? ["action", "id", "revision", "cursor", "password", "totpCode"] : ["action", "id", "revision", "cursor"]);
+        fields(input, admin ? ["action", "id", "revision", "cursor", "password"] : ["action", "id", "revision", "cursor"]);
         const cursor = parseCaseCursor(input.cursor);
         if (!isUuid(input.id) || !isUuid(input.revision) || !cursor) throw new CaseError(400);
         const response = await service.rpc("read_privacy_case_history", { p_subject: admin ? null : owner, p_admin: admin ? owner : null, p_session: session, p_id: input.id, p_revision: input.revision, p_before: cursor.created_at, p_before_id: cursor.id }).abortSignal(signal); rpcError(response.error);
@@ -152,7 +152,7 @@ export async function handlePrivacyCases(request: Request, admin = false, attach
         result = parsePrivacyCase(response.data, owner);
       } else if (admin && action === "purge") {
         if (!privacyCaseRetentionEnabled()) throw new CaseError(404);
-        fields(input, ["action", "id", "revision", "confirmed", "password", "totpCode"]);
+        fields(input, ["action", "id", "revision", "confirmed", "password"]);
         if (input.confirmed !== true || !isUuid(input.id) || !isUuid(input.revision)) throw new CaseError(400);
         writePending = true;
         const response = await service.rpc("purge_reviewed_privacy_case", {
@@ -164,13 +164,13 @@ export async function handlePrivacyCases(request: Request, admin = false, attach
         if (response.data !== true) throw new CaseError(503);
         result = { purged: true, id: input.id.toLowerCase(), revision: input.revision.toLowerCase() };
       } else if(admin&&["review","schedule_review"].includes(String(action))) {
-        fields(input,["action","id","revision","eventId","message","reviewAfter","password","totpCode"]);
+        fields(input,["action","id","revision","eventId","message","reviewAfter","password"]);
         if(!isUuid(input.id)||!isUuid(input.revision)||!isUuid(input.eventId)||input.message!=="")throw new CaseError(400);
         // SQL also bounds a new review. An exact replay may have passed its date.
         if(typeof input.reviewAfter!=="string"||!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(input.reviewAfter)||!Number.isFinite(Date.parse(input.reviewAfter)))throw new CaseError(400);
         writePending=true;const response=await service.rpc("record_privacy_case_review",{p_actor:owner,p_session:session,p_id:input.id,p_revision:input.revision,p_event:input.eventId,p_action:action,p_review_after:input.reviewAfter}).abortSignal(signal);if(response.error)writePending=false;rpcError(response.error);result=parsePrivacyCase(response.data);
       } else if (admin && ["claim", "reply", "waiting", "close", "reopen"].includes(String(action))) {
-        fields(input, ["action", "id", "revision", "eventId", "message", "password", "totpCode",...(input.externalReplyConfirmed===undefined?[]:["externalReplyConfirmed"]),...(input.externalSentAt===undefined?[]:["externalSentAt"])]);
+        fields(input, ["action", "id", "revision", "eventId", "message", "password",...(input.externalReplyConfirmed===undefined?[]:["externalReplyConfirmed"]),...(input.externalSentAt===undefined?[]:["externalSentAt"])]);
         if (!isUuid(input.id) || !isUuid(input.revision) || !isUuid(input.eventId)) throw new CaseError(400);
         if(input.externalReplyConfirmed!==undefined&&input.externalReplyConfirmed!==true)throw new CaseError(400);const sent=input.externalSentAt===undefined?null:casePastTime(input.externalSentAt);
         const message=caseText(input.message,false);writePending=true;

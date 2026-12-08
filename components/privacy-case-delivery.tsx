@@ -19,7 +19,7 @@ export function PrivacyCaseDelivery({ owner, id }: { owner: string; id: string }
     setBusy(true);
     setMessage("");
     try {
-      const content = await readReviewedCaseDelivery(owner, id, String(data.get("password")), String(data.get("totpCode")), controller.signal);
+      const content = await readReviewedCaseDelivery(owner, id, String(data.get("password")), controller.signal);
       if (controller.signal.aborted) return;
       const bytes = Uint8Array.from(atob(content), character => character.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
@@ -43,7 +43,7 @@ export function PrivacyCaseDelivery({ owner, id }: { owner: string; id: string }
     <form className={styles.form} onSubmit={submit}>
       <p>När handläggaren har meddelat att en PDF är klar kan du hämta den här i en timme.</p>
       <label>Lösenord<input type="password" name="password" autoComplete="current-password" maxLength={1024} disabled={busy} required/></label>
-      <label>Tvåfaktorskod om du har aktiverat den<input name="totpCode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} disabled={busy}/></label>
+
       <button className="secondary-btn" disabled={busy}>Verifiera och hämta PDF</button>
       <p role="status">{busy ? "Kontrollerar behörighet…" : message}</p>
     </form>

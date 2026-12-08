@@ -1,10 +1,10 @@
 -- DevStaging only. Fictional accounts, invoices, and notifications roll back together.
 begin;
-create function pg_temp.invoice_actor(actor uuid, assurance text default 'aal1')
+create function pg_temp.invoice_actor(actor uuid, has_session boolean default false)
 returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', actor::text, true);
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', actor, 'role', 'authenticated', 'aal', assurance)::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', actor, 'role', 'authenticated', 'aal', 'aal1', 'session_id', case when has_session then actor end)::text, true);
 end;
 $$;
 
@@ -24,6 +24,8 @@ begin
     (y,'qa-invoice-'||y||'@example.invalid','{"role":"youth"}','{}'),
     (a,'qa-invoice-'||a||'@example.invalid','{"role":"private"}','{}');
   insert into public.admin_users(user_id) values(a);
+  update auth.users set email_confirmed_at=now() where id=a;
+  insert into auth.sessions(id,user_id,created_at,updated_at) values(a,a,now(),now());
   perform pg_temp.invoice_actor(a);
   update public.company_profiles set company_name='Testföretaget AB',verification_status='verified' where user_id in(c,other_c);
   insert into public.jobs(id,company_user_id,company_name,title,description,address) values
@@ -86,8 +88,8 @@ begin
   begin perform public.record_hire_test_payment(paid_invoice,50000,'TEST-001'); raise exception 'Company settled its invoice'; exception when insufficient_privilege then null; end;
 
   perform pg_temp.invoice_actor(a);
-  begin perform public.list_hire_test_invoices(true); raise exception 'Admin at AAL1'; exception when insufficient_privilege then null; end;
-  perform pg_temp.invoice_actor(a,'aal2');
+  begin perform public.list_hire_test_invoices(true); raise exception 'Admin without a live session accessed data'; exception when insufficient_privilege then null; end;
+  perform pg_temp.invoice_actor(a,true);
   if (select count(*) from jsonb_array_elements(public.list_hire_test_invoices(true)) as item
       where item->>'id' in (invoices->0->>'id',invoices->1->>'id'))<>2 then
     raise exception 'Admin cannot see issued synthetic invoices';
@@ -113,7 +115,7 @@ begin
   perform pg_temp.invoice_actor(y);
   approval := jsonb_set(approval,'{expected_employment,response}','"approved"');
   perform public.recruitment_action('respond',old_free,approval||'{"response":"disputed"}');
-  perform pg_temp.invoice_actor(a,'aal2');
+  perform pg_temp.invoice_actor(a,true);
   begin perform public.record_hire_test_payment(held_invoice,50000,'TEST-002'); raise exception 'Disputed test invoice paid'; exception when invalid_parameter_value then null; end;
   if not exists(select 1 from jsonb_array_elements(public.list_hire_test_invoices(true)) as item where item->>'id'=held_invoice::text and item->>'held_at' is not null) then raise exception 'Dispute did not hold invoice'; end if;
   reset role;

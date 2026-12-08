@@ -1364,6 +1364,8 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="l06"></a>
 ### L06 Verifiera kontots grundläggande fel- och återställningsvägar
 
+- För granskning 2026-12-08. Kontoinställningar och skyddade adminflöden är uppdaterade enligt kontobeslutet. Befintliga kontroller för identitet, behörighet och sessionsstatus ingår i regressionstesten inför släppet.
+
 - Leveransavstämning 2026-11-12: PR #189/#191 tillför isolerad tvåfaktorsverifiering vid kontoändring, radering och export; #199 verifierar faktisk logout/radering inklusive utkast och filer; #200 verifierar återläsning efter osäkert inställningssparande. Se respektive N10-protokoll och `docs/N09_L09_L06_LIVE_CV.md`. Fysisk autentiseringsapp, SMTP-kedja och full webb-/mobilacceptans kvarstår. Status För granskning bevaras.
 
 - Leverans 2026-11-12, Vilgot / Codex, `codex/n10-l06-l13-indicator-preferences-20261111`: kontosparade olästmarkeringar (N10), kontobunden sparning och återläsning efter osäkert svar (L06), egen sluten inställningsprojektion i exporten (L13). Lokala regressioner, TypeScript, lint, bygge och 23 faktiska DevStaging-kontroller passerar. Se `docs/N10_L06_L13_INDICATOR_PREFERENCES.md`. Inloggad browser/fysisk mobil och övriga kortkriterier återstår; inte Klar.

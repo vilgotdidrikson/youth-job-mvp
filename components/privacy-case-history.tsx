@@ -23,8 +23,8 @@ export function PrivacyCaseHistory({ item, owner, admin = false }: { item: Priva
   const read = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!cursor || lock.current || !active.current) return;
     const form = event.currentTarget, data = new FormData(form);
-    const credentials = admin ? { password: String(data.get("password") ?? ""), totpCode: String(data.get("totpCode") ?? "") } : undefined;
-    form.querySelectorAll<HTMLInputElement>('input[name="password"], input[name="totpCode"]').forEach(input => { input.value = ""; });
+    const credentials = admin ? { password: String(data.get("password") ?? "") } : undefined;
+    form.querySelectorAll<HTMLInputElement>('input[name="password"]').forEach(input => { input.value = ""; });
     lock.current = true; setBusy(true); setNote("");
     const controller = new AbortController(); task.current = controller;
     try {
@@ -40,7 +40,7 @@ export function PrivacyCaseHistory({ item, owner, admin = false }: { item: Priva
   };
   return <>
     {cursor && <form className={styles.form} onSubmit={read} aria-label="Äldre ärendehistorik">
-      {admin && <><label>Lösenord för historik<PasswordInput name="password" autoComplete="current-password" required disabled={busy}/></label><label>Tvåfaktorskod för historik<input name="totpCode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy}/></label></>}
+      {admin && <><label>Lösenord för historik<PasswordInput name="password" autoComplete="current-password" required disabled={busy}/></label></>}
       <button className="secondary-btn" disabled={busy}>{busy ? "Läser äldre historik…" : "Visa äldre historik"}</button>
     </form>}
     {note && <p role="status">{note}</p>}

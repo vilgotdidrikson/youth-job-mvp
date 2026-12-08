@@ -8,14 +8,14 @@ import { getSupabaseClient } from "@/lib/supabase";
 function Control({ userId }: { userId: string }) {
   const pending = useRef<AbortController | null>(null);
   const link = useRef<string | null>(null), timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [password, setPassword] = useState(""), [totpCode, setTotpCode] = useState(""), [message, setMessage] = useState("");
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [password, setPassword] = useState(""), [message, setMessage] = useState("");
   const title = useId(), mounted = useRef(true);
   const [checkExisting, setCheckExisting] = useState(false);
-  const close = () => { pending.current?.abort(); setPassword(""); setTotpCode(""); setOpen(false); };
+  const close = () => { pending.current?.abort(); setPassword(""); setOpen(false); };
   const release = () => { if (link.current) URL.revokeObjectURL(link.current); link.current = null; if (timer.current) clearTimeout(timer.current); timer.current = null; };
   useEffect(() => {
     mounted.current = true;
-    const { data } = getSupabaseClient().auth.onAuthStateChange((_event, session) => { if (mounted.current && session?.user.id !== userId) { release(); pending.current?.abort(); setOpen(false); setPassword(""); setTotpCode(""); setMessage(""); setCheckExisting(false); } });
+    const { data } = getSupabaseClient().auth.onAuthStateChange((_event, session) => { if (mounted.current && session?.user.id !== userId) { release(); pending.current?.abort(); setOpen(false); setPassword(""); setMessage(""); setCheckExisting(false); } });
     return () => { mounted.current = false; pending.current?.abort(); data.subscription.unsubscribe(); release(); };
   }, [userId]);
   return <><button type="button" className="secondary-btn" onClick={() => { setMessage(""); setOpen(true); }}>Hämta exportprov</button>
@@ -25,10 +25,10 @@ function Control({ userId }: { userId: string }) {
         const recovering = (event.nativeEvent as SubmitEvent | undefined)?.submitter?.getAttribute("value") === "recover";
         if (checkExisting && !recovering) return;
         const controller = new AbortController(); pending.current = controller; setBusy(true); setMessage("");
-        const values = new FormData(event.currentTarget), entered = String(values.get("password") ?? ""), enteredCode = String(values.get("totpCode") ?? "").trim(); setPassword(""); setTotpCode("");
+        const values = new FormData(event.currentTarget), entered = String(values.get("password") ?? ""); setPassword("");
         const deadline = setTimeout(() => controller.abort(new DOMException("Export timed out", "TimeoutError")), 125000);
         try {
-          const file = await (recovering ? recoverAccountExport : requestAccountExport)(userId, entered, controller.signal, enteredCode || undefined);
+          const file = await (recovering ? recoverAccountExport : requestAccountExport)(userId, entered, controller.signal);
           controller.signal.throwIfAborted();
           if ("status" in file) {
             setCheckExisting(file.status === "building");
@@ -56,7 +56,7 @@ function Control({ userId }: { userId: string }) {
       }}>
         <h2 id={title}>Hämta ett ofullständigt exportprov</h2>
         <p>Det här testpaketet innehåller utvalda uppgifter. <a href="/account/privacy-requests">Begär tillgång till fler uppgifter</a> om du till exempel behöver filer eller underlag som måste granskas manuellt.</p>
-        <fieldset className={styles.fields} disabled={busy}><label>Lösenord<input type="password" name="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required maxLength={1024} disabled={busy}/></label><label>Tvåfaktorskod, om du har autentiseringsapp<input name="totpCode" value={totpCode} onChange={event => setTotpCode(event.target.value)} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}/></label></fieldset>
+        <fieldset className={styles.fields} disabled={busy}><label>Lösenord<input type="password" name="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required maxLength={1024} disabled={busy}/></label></fieldset>
         <p role="status" aria-live="polite">{busy ? "Kontrollerar paketet…" : message}</p>
         <div className={styles.actions}><button className="cta-btn" disabled={busy || checkExisting} type="submit">{busy ? "Arbetar…" : "Skapa och hämta"}</button>
         <button className="secondary-btn" type="submit" value="recover" disabled={busy}>{checkExisting ? "Kontrollera befintligt paket" : "Hämta befintligt paket"}</button>

@@ -24,7 +24,7 @@ async function request(owner: string, payload: object, signal: AbortSignal, admi
   await own(owner, active); active.throwIfAborted();
   try {
     const r = await fetch(delivery ? "/api/account/privacy-case-delivery" : attachments ? "/api/admin/privacy-case-attachments" : admin ? "/api/admin/privacy-cases" : "/api/account/privacy-cases", { method: "POST", cache: "no-store", signal: active, headers: { "Authorization": `Bearer ${data.session.access_token}`, "X-Account-Id": owner, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    if (!r.ok) throw new PrivacyCaseRequestError(r.status === 404 ? "Ärendet kunde inte hittas eller är inte tillgängligt för det här kontot." : r.status === 403 ? "Åtgärden nekades. Kontrollera behörighet och tvåfaktorskod." : r.status === 409 ? "Ärendet har ändrats. Läs aktuell status innan du fortsätter." : r.status === 429 ? "För många försök. Försök igen senare." : r.status === 503 ? "Ärendetjänsten är inte tillgänglig. Använd kontaktvägen på hjälpsidan." : "Begäran kunde inte slutföras.", writes && (r.status >= 500 || r.status===408 || r.headers.get("X-Privacy-Case-Write")==="uncertain" || r.status===400&&r.headers.get("X-Privacy-Case-Write")!=="rejected"), r.status);
+    if (!r.ok) throw new PrivacyCaseRequestError(r.status === 404 ? "Ärendet kunde inte hittas eller är inte tillgängligt för det här kontot." : r.status === 403 ? "Åtgärden nekades. Kontrollera behörighet och lösenord." : r.status === 409 ? "Ärendet har ändrats. Läs aktuell status innan du fortsätter." : r.status === 429 ? "För många försök. Försök igen senare." : r.status === 503 ? "Ärendetjänsten är inte tillgänglig. Använd kontaktvägen på hjälpsidan." : "Begäran kunde inte slutföras.", writes && (r.status >= 500 || r.status===408 || r.headers.get("X-Privacy-Case-Write")==="uncertain" || r.status===400&&r.headers.get("X-Privacy-Case-Write")!=="rejected"), r.status);
     const value: unknown = await r.json(); await own(owner, active); return value;
   } catch (e) {
     if (e instanceof PrivacyCaseRequestError) {if(writes&&e.status===undefined)throw new PrivacyCaseRequestError(e.message,true);throw e;}
@@ -44,8 +44,8 @@ export async function createOwnPrivacyCase(owner: string, id: string, kind: Priv
   try { const result = parsePrivacyCase(await request(owner, { action: "create", id, kind, body }, signal, false, true), owner); if (result.id !== id || result.kind !== kind || result.body !== body.trim()) throw Error("Receipt mismatch"); return result; }
   catch(e) { if(e instanceof PrivacyCaseRequestError) throw e; throw new PrivacyCaseRequestError("Sparningen kunde inte bekräftas. Läs dina ärenden innan du fortsätter.", true); }
 }
-export async function adminPrivacyCases(owner: string, input: AdminCaseInput, password: string, totpCode: string, signal: AbortSignal) {
-  const value = await request(owner, { ...input, password, totpCode }, signal, true, input.action !== "list"&&input.action!=="find");
+export async function adminPrivacyCases(owner: string, input: AdminCaseInput, password: string, signal: AbortSignal) {
+  const value = await request(owner, { ...input, password }, signal, true, input.action !== "list"&&input.action!=="find");
   if(input.action === "list"){const page=parsePrivacyCasePage(value);if(page.cases.some(c=>!matchesCaseQueue(c,input.filter??"all",page.as_of?Date.parse(page.as_of):Date.now())))throw Error("Kön kunde inte verifieras. Läs den igen.");return page;}
   if (input.action === "incident_create") {
     const result = parsePrivacyCase(value);
@@ -78,18 +78,18 @@ function actionReceipt(value:unknown,id:string,eventId:string,action:string,mess
     return result;
   }catch{throw new PrivacyCaseRequestError("Sparningen kunde inte bekräftas. Läs aktuell ärendestatus innan du fortsätter.",true);}
 }
-export async function readPrivacyCaseHistory(owner: string, item: PrivacyCase, cursor: CaseCursor, signal: AbortSignal, credentials?: { password: string; totpCode: string }) {
+export async function readPrivacyCaseHistory(owner: string, item: PrivacyCase, cursor: CaseCursor, signal: AbortSignal, credentials?: { password: string }) {
   const input = { action: "history", id: item.id, revision: item.revision, cursor, ...credentials };
   return parsePrivacyCaseHistory(await request(owner, input, signal, !!credentials, false), item, cursor, credentials?undefined:owner);
 }
 
-export async function adminCaseAttachment(owner: string, input: CaseAttachmentInput, password: string, totpCode: string, signal: AbortSignal) {
-  const result = await request(owner, { ...input, ...(input.action === "publish" ? { confirmed: true } : {}), password, totpCode }, signal, true, input.action === "upload" || input.action === "publish" || input.action === "revoke", true);
+export async function adminCaseAttachment(owner: string, input: CaseAttachmentInput, password: string, signal: AbortSignal) {
+  const result = await request(owner, { ...input, ...(input.action === "publish" ? { confirmed: true } : {}), password }, signal, true, input.action === "upload" || input.action === "publish" || input.action === "revoke", true);
   return parseCaseAttachmentReceipt(result, input);
 }
 
-export async function readReviewedCaseDelivery(owner: string, id: string, password: string, totpCode: string, signal: AbortSignal) {
-  const result = await request(owner, { action: "delivery", id, password, totpCode }, signal, false, false, false, true) as {caseId?: unknown;content?:unknown} | null;
+export async function readReviewedCaseDelivery(owner: string, id: string, password: string, signal: AbortSignal) {
+  const result = await request(owner, { action: "delivery", id, password }, signal, false, false, false, true) as {caseId?: unknown;content?:unknown} | null;
   if (result?.caseId !== id || !isCasePdfBase64(result.content)) throw Error("Leveransen kunde inte verifieras.");
   return result.content;
 }

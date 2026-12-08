@@ -11,7 +11,7 @@ try{
  const first=await api({action:'list',cursor:null});const page=await first.json();ok(first.status===200&&page.available===false&&page.cases.length===0,'deployed own route reads real empty history and configured unavailable intake');ok(first.headers.get('cache-control').includes('no-store'),'deployed history forbids cache');
  const create=await api({action:'create',id:randomUUID(),kind:'access',body:'QA synthetic probe; this must not be accepted without a handler.'});ok(create.status===503,'deployed unattended intake rejects new case');
  const other=await api({action:'list',cursor:null},{headers:{'X-Account-Id':randomUUID()}});ok(other.status===401,'real token cannot claim another account');
- const admin=await api({action:'list',cursor:null,password,totpCode:'123456'},{admin:true});ok(admin.status===403,'ordinary youth cannot read admin queue with invented code');
+ const admin=await api({action:'list',cursor:null,password},{admin:true});ok(admin.status===403,'ordinary youth cannot read admin queue with a valid user password');
  const again=await api({action:'list',cursor:null});const state=await again.json();ok(again.status===200&&state.cases.length===0,'rejected intake and admin attempt create no own case');
  console.log('PASS '+count+' real Auth/deployed API checks. Positive handler/TOTP workflow is not tested.');
 }catch(e){console.error(JSON.stringify({type:e.name,message:e instanceof assert.AssertionError?e.message:undefined}));process.exitCode=1;}

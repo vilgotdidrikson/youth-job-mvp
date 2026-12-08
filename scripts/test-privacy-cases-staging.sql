@@ -1,5 +1,5 @@
--- DevStaging only. Synthetic identities/factors/sessions and all writes roll back.
--- This checks SQL authority/lifecycle, not a real password or authenticator challenge.
+-- DevStaging only. Synthetic identities and sessions and all writes roll back.
+-- This checks SQL authority/lifecycle, not real password reauthentication.
 begin;
 insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data,aud,role,created_at,updated_at) values
  ('a7d94e14-6fd9-478d-9089-c7d3f9672201','qa-privacy-case-owner@example.invalid',now(),'{"role":"youth"}','{}','authenticated','authenticated',now(),now()),
@@ -8,8 +8,6 @@ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_me
  ('a7d94e14-6fd9-478d-9089-c7d3f9672204','qa-privacy-case-admin-only@example.invalid',now(),'{"role":"youth"}','{}','authenticated','authenticated',now(),now());
 insert into public.admin_users(user_id)values('a7d94e14-6fd9-478d-9089-c7d3f9672203'),('a7d94e14-6fd9-478d-9089-c7d3f9672204');
 insert into private.privacy_case_handlers(user_id)values('a7d94e14-6fd9-478d-9089-c7d3f9672203');
-insert into auth.mfa_factors(id,user_id,factor_type,status,secret,created_at,updated_at)values
- ('a7d94e14-6fd9-478d-9089-c7d3f9672210','a7d94e14-6fd9-478d-9089-c7d3f9672203','totp','verified','QA_SYNTHETIC_NOT_AN_AUTH_FACTOR',now(),now());
 insert into auth.sessions(id,user_id,created_at,updated_at,not_after)values('a7d94e14-6fd9-478d-9089-c7d3f9672211','a7d94e14-6fd9-478d-9089-c7d3f9672203',now(),now(),now()+interval '5 minutes');
 insert into auth.sessions(id,user_id,created_at,updated_at,not_after)values('a7d94e14-6fd9-478d-9089-c7d3f9672212','a7d94e14-6fd9-478d-9089-c7d3f9672201',now(),now(),now()+interval '5 minutes'),('a7d94e14-6fd9-478d-9089-c7d3f9672213','a7d94e14-6fd9-478d-9089-c7d3f9672202',now(),now(),now()+interval '5 minutes');
 set local role service_role;

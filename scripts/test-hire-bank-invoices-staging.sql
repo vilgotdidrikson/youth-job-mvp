@@ -1,10 +1,10 @@
 -- DevStaging only. Temporary identities, activation, and issued invoices are rolled back.
 begin;
-create function pg_temp.pilot_actor(u uuid, assurance text default 'aal1')
+create function pg_temp.pilot_actor(u uuid, has_session boolean default false)
 returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub',u::text,true);
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal',assurance)::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal1','session_id',case when has_session then u end)::text,true);
 end;
 $$;
 do $$
@@ -29,7 +29,9 @@ begin
     (tc,'mnw-invoice-company-'||a||'@example.invalid','{"role":"company"}',jsonb_build_object('invoice_pilot_owner',a::text,'invoice_pilot_role','company','hire_invoice_test',true)),
     (ty,'mnw-invoice-youth-'||a||'@example.invalid','{"role":"youth"}',jsonb_build_object('invoice_pilot_owner',a::text,'invoice_pilot_role','youth'));
   insert into public.admin_users(user_id) values(a);
-  perform pg_temp.pilot_actor(a,'aal2');
+  update auth.users set email_confirmed_at=now() where id=a;
+  insert into auth.sessions(id,user_id,created_at,updated_at) values(a,a,now(),now());
+  perform pg_temp.pilot_actor(a,true);
   update public.company_profiles set company_name='Fiktiv köpare',organization_number='559000-0000',verification_status='verified' where user_id=c;
   insert into public.jobs(id,company_user_id,company_name,title,description,address,status)
   values(j,c,'Fiktiv köpare','Fiktiv bankgirotjänst','Test','Testgatan 2','paused');
@@ -58,7 +60,7 @@ begin
     or invoice->>'invoice_email' is distinct from 'info@matchnwork.se' or invoice->>'mail_state' is distinct from 'pending' then
     raise exception 'Pilot candidate approval failed to issue company invoice and queue for the approved test mailbox';
   end if;
-  perform pg_temp.pilot_actor(a,'aal2');
+  perform pg_temp.pilot_actor(a,true);
   if not exists(select 1 from jsonb_array_elements(public.list_hire_test_invoices(true)) item where item->>'id'=test_invoice_id::text)
     or not exists(select 1 from jsonb_array_elements(public.get_recruitment_records()) item
       where item->>'match_id'=link_match::text and item#>>'{employment,response}'='approved') then
@@ -104,9 +106,9 @@ begin
     or invoice->>'invoice_number' not like 'MNW-%' or invoice ? 'recipient'
     or jsonb_array_length(public.list_hire_bank_invoices())<>1 then raise exception 'Issued invoice facts wrong'; end if;
   begin perform public.record_hire_bank_payment(invoice_id,50000,'FAKE-BANK-01'); raise exception 'Company self-verified'; exception when insufficient_privilege then null;end;
-  perform pg_temp.pilot_actor(a,'aal1');
-  begin perform public.list_hire_bank_invoices(true); raise exception 'AAL1 admin accessed data'; exception when insufficient_privilege then null;end;
-  perform pg_temp.pilot_actor(a,'aal2');
+  perform pg_temp.pilot_actor(a,false);
+  begin perform public.list_hire_bank_invoices(true); raise exception 'Admin without a live session accessed data'; exception when insufficient_privilege then null;end;
+  perform pg_temp.pilot_actor(a,true);
   begin perform public.record_hire_bank_payment(invoice_id,49900,'FAKE-BANK-01'); raise exception 'Wrong amount accepted'; exception when invalid_parameter_value then null;end;
   perform public.record_hire_bank_payment(invoice_id,50000,'FAKE-BANK-01');
   perform public.record_hire_bank_payment(invoice_id,50000,'FAKE-BANK-01');
