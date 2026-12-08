@@ -59,14 +59,27 @@ Supabase project serves the prelaunch landing and enforces the boundary by
 default. DevStaging serves the full application for testing. For a local
 prelaunch check, start the server with `MATCHNWORK_LAUNCH_MODE=prelaunch`.
 
-After the production backup, restore rehearsal, approved migrations and
-release checks pass, set the **server-side** variable
-`MATCHNWORK_LAUNCH_MODE=live` in the production deployment to open the full
-app. Live mode replaces the waitlist landing with the app homepage and closes
-new waitlist signups. Requests from an old waitlist form receive HTTP 410.
-The admin export and existing unsubscribe links work in either mode. The switch
-preserves existing entries, and Supabase authorization continues to apply.
-It does not start background jobs.
+To launch with a single merge, finish the production checks first. Verify
+the active agreement versions, sign-in and recovery email, announced tariff
+and invoice delivery, and the jobs required for the released features. Confirm
+the decision on live AI processing against the current impact assessment.
+
+Then set `MATCHNWORK_LAUNCH_MODE=live` in **Production only** on the
+`youth-job-mvp` Vercel project. Do not trigger a deployment while preparing
+the release. The setting is applied to new deployments. Merge release PR #263
+into `master` when you want its production deployment to go live.
+
+Run `node scripts/check-launch-http.mjs production --live` after deployment.
+It checks the app homepage, public routes, job previews, legacy unsubscribe
+page and the www redirect. Check sign-in and the agreed core flows with QA
+accounts separately. If the deployment fails its smoke test, use Vercel
+Instant Rollback to the last verified waitlist deployment and run
+`node scripts/check-launch-http.mjs production` again.
+
+Live mode closes new waitlist signups. Requests from an old waitlist form
+receive HTTP 410. The admin export and existing unsubscribe links work in
+either mode. The setting preserves existing entries and does not start
+background jobs or change the database.
 
 The three prelaunch SQL files in the release candidate use the exact versions
 already recorded in production. Reconcile and rehearse the remaining migration

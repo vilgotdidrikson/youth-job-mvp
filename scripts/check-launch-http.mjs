@@ -13,8 +13,14 @@ export const launchTargets = {
 };
 
 const reviewRoutes = [...launchTargets.dev.routes, "/features", "/pricing", "/jobb"];
+const liveProduction = {
+  ...launchTargets.production,
+  routes: [...reviewRoutes, "/signup", "/avregistrera"],
+  checkJobPreviews: true,
+  checkLiveHome: true,
+};
 
-export async function checkLaunchHttp({ origin, routes, redirectOrigin, checkJobPreviews = false }, { timeoutMs = 12_000 } = {}) {
+export async function checkLaunchHttp({ origin, routes, redirectOrigin, checkJobPreviews = false, checkLiveHome = false }, { timeoutMs = 12_000 } = {}) {
   const probes = routes.map(path => ({ path, from: origin }));
   if (redirectOrigin) probes.push({ path: "/", from: redirectOrigin });
 
@@ -38,7 +44,9 @@ export async function checkLaunchHttp({ origin, routes, redirectOrigin, checkJob
       }
       const html = (response.headers.get("content-type") ?? "").toLowerCase().startsWith("text/html");
       let reason = status !== 200 ? "http" : !html ? "content-type" : null;
-      if (reason === null && checkJobPreviews && path === "/jobb") {
+      if (reason === null && checkLiveHome && path === "/") {
+        if (!(await response.text()).includes('class="landing-page landing-bold"')) reason = "launch-home";
+      } else if (reason === null && checkJobPreviews && path === "/jobb") {
         if (!(await response.text()).includes('data-job-previews="ready"')) reason = "job-previews";
       } else {
         await response.body?.cancel();
@@ -66,16 +74,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const testAlert = args.length === 1 && args[0] === "--test-alert";
   const [flag, deployment, ...extra] = args.filter(arg => arg !== "--notify");
   const review = environment === "review";
+  const live = environment === "production" && flag === "--live" && deployment === undefined;
   const target = review ? launchTargets.dev : Object.hasOwn(launchTargets, environment) ? launchTargets[environment] : null;
   if (!target || extra.length || (review && !deployment) || (testAlert && environment !== "dev")
-    || (!testAlert && flag !== undefined && (flag !== "--deployment" || !deployment))
+    || (!testAlert && !live && flag !== undefined && (flag !== "--deployment" || !deployment))
     || args.filter(arg => arg === "--notify").length > 1) {
     console.error("Usage: node scripts/check-launch-http.mjs dev|production [--deployment https://<deployment>.vercel.app] [--notify]");
     console.error("       node scripts/check-launch-http.mjs dev --test-alert");
     console.error("       node scripts/check-launch-http.mjs review --deployment https://<deployment>.vercel.app");
+    console.error("       node scripts/check-launch-http.mjs production --live [--notify]");
     process.exit(2);
   }
-  let selected = target;
+  let selected = live ? liveProduction : target;
   if (deployment) {
     try {
       selected = { origin: deploymentOrigin(deployment), routes: review ? reviewRoutes : target.routes, checkJobPreviews: review };

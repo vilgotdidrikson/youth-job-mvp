@@ -13,6 +13,11 @@ const server = createServer((request, response) => {
   } else if (request.url === "/jobb") {
     response.writeHead(200, { "content-type": "text/html" });
     response.end(`<!doctype html><section data-job-previews="${release === "candidate" ? "unavailable" : "ready"}"></section>`);
+  } else if (request.url === "/") {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end(release === "waitlist"
+      ? '<!doctype html><main class="pl-page pl-signup-first"></main>'
+      : '<!doctype html><main class="landing-page landing-bold"></main>');
   } else if (request.url === "/redirect") {
     response.writeHead(302, { location: "/unexpected" });
     response.end();
@@ -57,6 +62,13 @@ try {
     [302, false, "http"], [200, false, "content-type"],
   ]);
   assert.equal(redirectedRequests, 0);
+  const liveHome = { origin, routes: ["/"], checkLiveHome: true };
+  assert.equal((await checkLaunchHttp(liveHome))[0].ok, true);
+  release = "waitlist";
+  const [unlaunched] = await checkLaunchHttp(liveHome);
+  assert.equal(unlaunched.status, 200);
+  assert.equal(unlaunched.reason, "launch-home");
+  assert.equal(unlaunched.ok, false);
   assert.equal(deploymentOrigin("https://matchnwork-example-b2.vercel.app"),
     "https://matchnwork-example-b2.vercel.app");
   for (const url of [
@@ -66,6 +78,7 @@ try {
     "https://matchnwork-example-b2.vercel.app:444/",
   ]) assert.throws(() => deploymentOrigin(url));
   console.log("PASS: unexpected redirects, content types and unsupported deployment URLs are rejected.");
+  console.log("PASS: production live checks reject a waitlist homepage even when it returns HTTP 200.");
 } finally {
   await new Promise(resolve => server.close(resolve));
 }
