@@ -1478,6 +1478,7 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 - Implementerat: Releasekandidaten kombinerar `dev` med väntelistan, administrationen, avregistreringen och demon från `master`. Lanseringsläget styrs med `MATCHNWORK_LAUNCH_MODE`. När appen öppnas ersätter den väntelistans startsida och nya anmälningar stängs. Befintliga avregistreringslänkar är fortsatt tillgängliga.
 - Verifierat 2026-12-08: Lokala kontroller av väntelistans validering och exportformat, åtkomstgränsen i båda lägena, demon, kartan och kontrollen för återställning passerade. Separat databaskontroll på Main gav 16 av 16 godkända schemakontroller. Regressionstestet för anmälnings-API:t verifierade att samma giltiga formulär accepteras i vänteläge och avvisas innan databasanrop i öppet läge.
 - Återstår före Klar: Slutkontroll av produktionskonfiguration och aktiva avtalsversioner, beslut om aktivering och röktest på produktionsdomänen efter släppet.
+- Efter publicering kontrolleras att startsidan, registreringen och de publika jobbsidorna går att öppna. Röktestet följs upp i [release-PR #263](https://github.com/vilgotdidrikson/youth-job-mvp/pull/263).
 
 ## Avgränsningar och beslut som återstår
 
