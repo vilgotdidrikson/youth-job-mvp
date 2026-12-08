@@ -33,12 +33,15 @@ const submit=()=>nodes(view.render()).find(n=>n.type==='form').props.onSubmit;
 try{
  const Auth=require('../components/auth-page.tsx').AuthPage({}).props.children.type;
  const Resend=require('../app/resend-confirmation/page.tsx').default;
+ create(Auth,{initialMode:'login'});
+ assert.ok(!nodes(view.render()).some(n=>n.props?.href==='/resend-confirmation'));
+ view.stop();
  const readLink=()=>{for(const [id,timer] of timers){timers.delete(id);timer.fn();}};
  for(const location of [{hash:'#error_code=otp_expired&error_description=private-diagnostic'},{search:'?error=access_denied'}]){
    create(Auth,{},location);readLink();
    assert.match(text(view.render()),/Mejllänken gick inte att bekräfta/);
    assert.doesNotMatch(text(view.render()),/private-diagnostic/);
-   assert.ok(nodes(view.render()).some(n=>n.props?.href==='/resend-confirmation'));
+   assert.ok(!nodes(view.render()).some(n=>n.props?.href==='/resend-confirmation'));
    view.stop();
  }
  signedInUser={id:'qa'};
@@ -58,12 +61,12 @@ try{
  assert.match(text(view.render()),/Skapa konto/);
  reply.resolve({session:null});await Promise.all([one,two]);
  assert.match(text(view.render()),/Kontrollera din e-post/);
- assert.ok(nodes(view.render()).some(n=>n.props?.href==='/resend-confirmation'));
+ assert.ok(!nodes(view.render()).some(n=>n.props?.href==='/resend-confirmation'));
  assert.equal(nodes(view.render()).find(n=>n.props?.name==='password').props.value,'');
  assert.equal(navigations.length,0,'Unconfirmed signup does not navigate');view.stop();
  create(Auth,{initialMode:'signup'});const pending=submit()(event);view.stop();const updates=view.updates;reply.resolve({session:{user:{id:'qa'}}});await pending;assert.equal(view.updates,updates);assert.equal(navigations.length,0,'Detached signup must not navigate');
  create(Auth,{initialMode:'signup'});const confirmed=submit()(event);reply.resolve({session:{user:{id:'qa'}}});await confirmed;assert.deepEqual(navigations,['/youth/onboarding']);view.stop();
- create(Auth,{initialMode:'login'});const login=submit()(event);reply.reject(Object.assign(new Error('Bekräfta din e-postadress innan du loggar in.'),{name:'EmailConfirmationRequiredError'}));await login;assert.match(text(view.render()),/Bekräfta din e-postadress/);assert.ok(nodes(view.render()).some(n=>n.props?.href==='/resend-confirmation'));view.stop();
+ create(Auth,{initialMode:'login'});const login=submit()(event);reply.reject(Object.assign(new Error('Bekräfta din e-postadress innan du loggar in.'),{name:'EmailConfirmationRequiredError'}));await login;assert.match(text(view.render()),/Bekräfta din e-postadress/);assert.ok(!nodes(view.render()).some(n=>n.props?.href==='/resend-confirmation'));view.stop();
  create(Auth,{}, {search:'?redirect=%2Faccount%2Fprivacy-requests'});
  const rightsLogin=submit()(event);reply.resolve({user:{id:'qa'}});await rightsLogin;
  assert.deepEqual(navigations,['/account/privacy-requests'],'Sign-in for a rights request returns directly even before onboarding');view.stop();
