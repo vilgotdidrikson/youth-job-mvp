@@ -31,6 +31,21 @@ const datedSource = structuredCvFromForm({ work_experiences: [{ company: "Test",
 assert.equal(guardCvPrecision(proposal, datedSource).workExperience[0].startDate, "2026-03");
 assert.equal(guardCvPrecision(proposal, datedSource).languages[0].level, "Modersmål");
 
+const sharedSource = structuredCvFromForm({ languages: "Jag pratar svenska och engelska flytande" });
+const englishOnly = { ...proposal, languages: [{ name: "Engelska", level: "Flytande", abilities: [], evidence: "Engelska" }] };
+const shared = guardCvPrecision(englishOnly, sharedSource);
+assert.deepEqual(Object.fromEntries(shared.languages.map(({ name, level }) => [name, level])), { Engelska: "Flytande", Svenska: "Flytande" });
+assert.match(renderStructuredCv(shared), /Svenska - Flytande/);
+assert.match(renderStructuredCv(shared), /Engelska - Flytande/);
+const withheldLevel = { ...englishOnly, languages: [{ name: "Svenska", abilities: [], evidence: "Svenska" }, ...englishOnly.languages] };
+assert.equal(guardCvPrecision(withheldLevel, sharedSource).languages[0].level, "Flytande");
+const distinct = guardCvPrecision(supported, source, [{ answer: "Jag pratar svenska och engelska flytande." }]);
+assert.equal(distinct.languages[1].level, "Grundläggande", "A separately stated conflicting level blocks inference from a group");
+const negated = structuredCvFromForm({ languages: "Jag pratar inte svenska och engelska flytande" });
+assert(guardCvPrecision(englishOnly, negated).languages.every(({ level }) => !level), "Negation before both languages does not support a proficiency");
+const list = guardCvPrecision(englishOnly, source, [{ answer: "Jag talar arabiska, franska och tyska flytande." }]);
+assert.deepEqual(list.languages.filter(({ name }) => name !== "Engelska").map(({ level }) => level), ["Flytande", "Flytande", "Flytande"]);
+
 const text = renderStructuredCv(guarded);
 assert(!hasApprovedCv(null, text, guarded), "AI proposal cannot be saved before approval, including invented role");
 const approval = cvReviewSnapshot(text, guarded);
@@ -69,12 +84,15 @@ const written = await writeCv(source, AbortSignal.timeout(1000));
 assert.equal(written.workExperience[0].startDate, "");
 assert.equal(written.languages[0].level, undefined);
 assert(!hasApprovedCv(null, renderStructuredCv(written), written));
+responseBody.languages = [{ ...empty(CV_WRITING_SCHEMA.properties.languages.items), name: "Engelska", level: "Flytande" }];
+const writtenShared = await writeCv(sharedSource, AbortSignal.timeout(1000));
+assert.deepEqual(Object.fromEntries(writtenShared.languages.map(({ name, level }) => [name, level])), { Engelska: "Flytande", Svenska: "Flytande" });
 Module._load = originalLoad;
 
 for (const path of ["components/youth-cv-hub.tsx", "components/youth-onboarding-flow.tsx"]) {
   const code = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   assert(code.includes("<CvFactReview"), `${path}: explicit facts review must be visible`);
   assert(code.includes("hasApprovedCv"), `${path}: approval must cover text and structured facts`);
-  assert(/if \(!cvFactsApproved\)|if \(!factsApproved/.test(code), `${path}: save handler itself must refuse unapproved data`);
+  assert(/if\s*\(!(?:cvFactsApproved|factsApproved)\)/.test(code), `${path}: save handler itself must refuse unapproved data`);
 }
 console.log("PASS F02: approximate dates, explicit dates, per-language levels, negative answers, question isolation, writer guard, complete fact review, immutable corrections and exact-version approval");

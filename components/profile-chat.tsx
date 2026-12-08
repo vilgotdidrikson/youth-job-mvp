@@ -197,7 +197,7 @@ export function ProfileChat({ owner, initialMode, profile: initialProfile, versi
         <h2>Ditt CV</h2>
         {(cvChanged || Boolean(currentCv && cvText.trim())) && !cvBase.hasUnstructuredCv && !cvBase.uploaded ? <>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", font: "inherit" }}>{cvText}</pre>
-          <CvFactReview manual cv={cv} text={cvText} sourceText={draftKeys.map(key => answers[key]).join("\n")} approved={cvApproval === cvSnapshot} disabled={saving} onApprove={checked => setCvApproval(checked ? cvSnapshot : null)} onChange={next => { keep({ ...stored, cvEdit: { source: cvSource, value: next } }); setCvApproval(null); setSaved(previous => ({ ...previous, cv: false })); }} />
+          <CvFactReview manual cv={cv} text={cvText} approved={cvApproval === cvSnapshot} disabled={saving} onApprove={checked => setCvApproval(checked ? cvSnapshot : null)} onChange={next => { keep({ ...stored, cvEdit: { source: cvSource, value: next } }); setCvApproval(null); setSaved(previous => ({ ...previous, cv: false })); }} />
           <button type="button" className="cta-btn" disabled={!cvText.trim() || cvApproval !== cvSnapshot || saving || saved.cv} onClick={() => void save("cv")}>Spara CV</button>
         </> : <p>{cvBase.hasUnstructuredCv || cvBase.uploaded ? "Du har redan ett CV. Öppna CV-sidan för att granska det." : "Lägg till exempelvis erfarenheter, utbildning eller kunskaper för att skapa ett CV-utkast."} <Link href="/youth/cv?edit=1">Öppna CV-sidan</Link></p>}
         <button type="button" className="secondary-btn" disabled={saving} onClick={() => setReviewing(false)}>Ändra svaren</button>

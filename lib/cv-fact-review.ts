@@ -1,3 +1,4 @@
+import { sharedCvLanguageLevels } from "./cv-language-levels";
 import { renderStructuredCv, structuredCvToLegacy, type StructuredCvData } from "./structured-cv";
 
 // Shared with a future mobile client. Approval is for this exact text AND facts,
@@ -81,7 +82,8 @@ export function cvSourceText(source: StructuredCvData, conversation: unknown[] =
 // still require the explicit review above. Questions never count as evidence.
 export function guardCvPrecision(cv: StructuredCvData, source: StructuredCvData, conversation: unknown[] = []): StructuredCvData {
   const answers = conversation.flatMap((turn) => turn && typeof turn === "object" && "answer" in turn && typeof turn.answer === "string" ? [turn.answer] : []);
-  const evidence = [...stringsIn(source), ...answers].map(normalize);
+  const sourcePhrases = [...stringsIn(source), ...answers];
+  const evidence = sourcePhrases.map(normalize);
   const next = structuredClone(cv);
   for (const item of [...next.workExperience, ...next.education, ...next.certifications, ...next.otherExperience]) {
     const record = item as unknown as Record<string, unknown>;
@@ -90,7 +92,17 @@ export function guardCvPrecision(cv: StructuredCvData, source: StructuredCvData,
       if (typeof value === "string" && value && !evidence.some((text) => text.includes(normalize(value)))) record[key] = "";
     }
   }
+  const explicitShared = sharedCvLanguageLevels(sourcePhrases, next.languages.map(language => language.name));
+  const sharedByName = new Map(explicitShared.map(language => [normalize(language.name), language]));
+  const names = next.languages.map(language => normalize(language.name)).filter(Boolean);
   for (const language of next.languages) {
+    const shared = sharedByName.get(normalize(language.name));
+    if (shared) {
+      language.level = shared.level;
+      language.evidence = shared.evidence;
+      sharedByName.delete(normalize(language.name));
+      continue;
+    }
     if (!language.level) continue;
     const name = normalize(language.name), level = normalize(language.level);
     // Require an explicit name/level pair in the same local phrase. Do not
@@ -98,13 +110,16 @@ export function guardCvPrecision(cv: StructuredCvData, source: StructuredCvData,
     const supported = evidence.some((text) => text.split(/[.;\n]/).some((phrase) => {
       const index = phrase.indexOf(name);
       if (index < 0) return false;
+      const firstLanguage = Math.min(...names.map(other => phrase.indexOf(other)).filter(position => position >= 0));
+      if (/\b(inte|ej|aldrig)\b/.test(phrase.slice(0, firstLanguage))) return false;
       const suffix = phrase.slice(index + name.length);
-      const nextName = next.languages.map((other) => normalize(other.name)).filter((other) => other !== name).map((other) => suffix.indexOf(other)).filter((position) => position >= 0);
+      const nextName = names.filter((other) => other !== name).map((other) => suffix.indexOf(other)).filter((position) => position >= 0);
       const local = suffix.slice(0, nextName.length ? Math.min(...nextName) : 80);
       return (!/\b(inte|ej|aldrig)\b/.test(local) && local.includes(level)) || normalize(phrase) === `${level} ${name}` || normalize(phrase) === name && source.languages.some((original) => normalize(original.name) === name && original.level === language.level);
     }));
     if (!supported) language.level = undefined;
   }
+  next.languages.push(...sharedByName.values());
   return next;
 }
 

@@ -39,8 +39,10 @@ function CvPathPicker({ choosingMethod }: { choosingMethod: boolean }) {
         <span><strong>{title}</strong><small>{description}</small></span>
       </label>)}
     </fieldset>
-    {!choosingMethod && <Link className={styles.buildLater} href="/swipe">Bygg senare</Link>}
-    <div className={styles.pathContinue}>{selected && <button type="submit" className="cta-btn" aria-label="Fortsätt"><UiIcon name="arrow" width="22" /></button>}</div>
+    <div className={styles.pathActions}>
+      {!choosingMethod && <Link className={styles.buildLater} href="/swipe">Bygg senare</Link>}
+      {selected && <button type="submit" className={styles.pathNext} aria-label="Fortsätt"><UiIcon name="arrow" width="22" height="22" /></button>}
+    </div>
   </form>;
 }
 

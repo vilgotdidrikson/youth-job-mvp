@@ -1,0 +1,9 @@
+.review { display:grid;gap:.75rem;min-width:0;margin-block:1rem;padding:1.25rem;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-surface);color:var(--color-text); }
+.review h2 { margin:0;font-size:var(--text-lg); }
+.review p { margin:0;color:var(--color-text-muted);line-height:1.6; }
+.review details { padding:.375rem .75rem;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface); }
+.review summary { min-height:44px;padding-block:.625rem;box-sizing:border-box;font-weight:var(--weight-medium);cursor:pointer; }
+.review details[open] { padding-bottom:.875rem; }
+.review summary:focus-visible { outline:2px solid var(--color-brand);outline-offset:3px; }
+.approval { display:flex;align-items:flex-start;gap:.625rem;padding-block:.625rem;line-height:1.5;cursor:pointer; }
+.approval input { flex:none;width:20px;height:20px;margin:.125rem 0 0;accent-color:var(--color-brand); }
