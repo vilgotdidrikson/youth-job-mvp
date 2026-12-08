@@ -62,18 +62,18 @@ prelaunch check, start the server with `MATCHNWORK_LAUNCH_MODE=prelaunch`.
 After the production backup, restore rehearsal, approved migrations and
 release checks pass, set the **server-side** variable
 `MATCHNWORK_LAUNCH_MODE=live` in the production deployment to open the full
-app. Without that value, moving the app code into a production deployment keeps
-the prelaunch site closed to full-app traffic. The admin export and existing
-unsubscribe links work in either mode. Supabase authorization is independent of
-the launch switch. This switch controls HTTP routing and serves the correct
-landing page. It does not change the database or start background jobs.
+app. Live mode replaces the waitlist landing with the app homepage and closes
+new waitlist signups. Requests from an old waitlist form receive HTTP 410.
+The admin export and existing unsubscribe links work in either mode. The switch
+preserves existing entries, and Supabase authorization continues to apply.
+It does not start background jobs.
 
 The three prelaunch SQL files in the release candidate use the exact versions
 already recorded in production. Reconcile and rehearse the remaining migration
 sequence separately before applying it to production. See the backup and
 rehearsal in PR #262.
 
-Tests: `node --experimental-strip-types scripts/test-prelaunch.mjs` and `node --experimental-strip-types scripts/test-prelaunch-boundary.mjs`. These cover the actual Next.js matcher/proxy, direct legacy routes, RSC/prefetch headers, old APIs and the allowlist.
+Tests: `node --experimental-strip-types scripts/test-prelaunch.mjs` and `node --experimental-strip-types scripts/test-prelaunch-boundary.mjs`. These cover the actual Next.js matcher/proxy, direct legacy routes, RSC/prefetch headers, old APIs and the allowlist. The signup handler is tested before and after the launch switch with a simulated database.
 
 ## Delivery history
 

@@ -8,11 +8,19 @@ import nextTesting from 'next/experimental/testing/server.js';
 const { unstable_doesMiddlewareMatch: unstable_doesProxyMatch } = nextTesting;
 import * as routes from '../lib/prelaunch-routes.ts';
 import * as launch from '../lib/launch-mode.ts';
+import * as prelaunch from '../lib/prelaunch.ts';
 const localRequire = createRequire(import.meta.url);
-const compiled = ts.transpileModule(fs.readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
-const proxyModule = { exports: {} };
-new Function('require', 'module', 'exports', compiled)(name => name === './lib/prelaunch-routes' ? routes : name === './lib/launch-mode' ? launch : localRequire(name), proxyModule, proxyModule.exports);
-const { proxy, config } = proxyModule.exports;
+function loadTestModule(path, dependencies) {
+  const options = { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 };
+  const compiled = ts.transpileModule(fs.readFileSync(new URL(path, import.meta.url), 'utf8'), { compilerOptions: options }).outputText;
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', compiled)(name => dependencies[name] ?? localRequire(name), module, module.exports);
+  return module.exports;
+}
+const { proxy, config } = loadTestModule('../proxy.ts', {
+  './lib/prelaunch-routes': routes,
+  './lib/launch-mode': launch,
+});
 delete process.env.MATCHNWORK_LAUNCH_MODE;
 delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 const home = proxy(new NextRequest('https://matchnwork.se/?from=launch'));
@@ -49,3 +57,27 @@ assert.equal(proxy(new NextRequest('https://matchnwork.se/prelaunch')).headers.g
 process.env.MATCHNWORK_LAUNCH_MODE = 'prelaunch';
 assert.equal(proxy(new NextRequest(`${preview}/login`)).status, 307);
 console.log('Next.js proxy passed launch mode, legacy pages, APIs and Next navigation checks.');
+
+let signupCalls = 0;
+const { POST: signup } = loadTestModule('../app/api/prelaunch/route.ts', {
+  '@/lib/prelaunch': prelaunch,
+  '@/lib/launch-mode': launch,
+  '@/lib/prelaunch-server': { prelaunchDb: () => ({ rpc: async () => {
+    signupCalls++;
+    return { data: true, error: null };
+  } }) },
+});
+process.env.SUPABASE_SECRET_KEY = 'prelaunch-test-key';
+const signupRequest = () => new Request('https://matchnwork.se/api/prelaunch', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ role: 'youth', name: 'Fiktiv Testperson', email: 'qa@example.invalid', consent: true }),
+});
+assert.equal((await signup(signupRequest())).status, 200);
+assert.equal(signupCalls, 1);
+process.env.MATCHNWORK_LAUNCH_MODE = 'live';
+const closed = await signup(signupRequest());
+assert.equal(closed.status, 410);
+assert.equal(closed.headers.get('cache-control'), 'no-store');
+assert.equal(signupCalls, 1);
+console.log('Prelaunch accepts signup before launch and closes the endpoint without writing in live mode.');
