@@ -21,6 +21,7 @@ import { CandidateAssessmentPanel } from "@/components/candidate-assessment-pane
 import { CandidateVerifiedJobBadge } from "@/components/verified-job-badge";
 import { RecruitmentSummary } from "@/components/recruitment-summary";
 import { WorkplacePreference } from "@/components/workplace-preference";
+import { StatusBadge, type BadgeStatus } from "@/components/status-badge";
 import type { JobPost, CandidateFeedItem, SwipeDecision } from "@/lib/types";
 import styles from "./company-job-candidates.module.css";
 
@@ -76,73 +77,100 @@ function JobApplications({ userId, job, candidateId }: { userId: string; job: Jo
   const openingUploadedCv = cvState?.key === selectedKey && cvState.source === state && cvState.state.status === "loading";
   const uploadedCvError = cvState?.key === selectedKey && cvState.source === state && cvState.state.status === "error" ? cvState.state.message : "";
   const closeCv = () => { cvReader.current?.stop(); setCvState(undefined); setCvEpoch(value => value + 1); };
-  const clearCandidate = () => { router.replace(companyJobCandidatesHref(job.id), { scroll: false }); };
-  const chooseCandidate = (id: string) => { router.replace(companyJobCandidatesHref(job.id, id), { scroll: false }); };
+  // On mobile the list and the candidate are separate screens, so opening one adds a history entry
+  // and the browser's Back returns to the list. Desktop shows both and keeps replacing the address.
+  const openedFromList = useRef(false);
+  const chooseCandidate = (id?: string, fromList = false) => {
+    const href = companyJobCandidatesHref(job.id, id);
+    const separateScreens = fromList && id && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches;
+    if (separateScreens) { openedFromList.current = true; window.history.pushState(null, "", href); }
+    else window.history.replaceState(null, "", href);
+  };
+  const backToList = () => {
+    closeCv();
+    if (openedFromList.current) { openedFromList.current = false; window.history.back(); }
+    else chooseCandidate();
+  };
+  const [section, setSection] = useState<"assessment" | "profile" | "cv" | "answers">("assessment");
   const handleApplicantDecision = async (candidate: CandidateFeedItem, decision: SwipeDecision) => {
     if (writeLock.current || candidate.job.id !== job.id || candidate.job.company_user_id !== userId) return;
     writeLock.current = true; setCandidateActionKey(`${job.id}:${candidate.youthUserId}`); setActionError("");
     try {
       const result = await reviewCandidate(job.id, candidate.youthUserId, decision);
       if (!alive.current) return;
-      if (decision === "interested" && result?.conversation_id) setMatchedConversationId(result.conversation_id);
-      clearCandidate(); await reload();
+      if (decision === "interested" && result?.conversation_id) {
+        setMatchedConversationId(result.conversation_id);
+        router.push(`/chats?conversation=${encodeURIComponent(result.conversation_id)}`);
+        return;
+      }
+      chooseCandidate(); await reload();
     } catch (error) { if (alive.current) setActionError(error instanceof Error ? error.message : "Beslutet kunde inte sparas."); }
     finally { writeLock.current = false; if (alive.current) setCandidateActionKey(null); }
   };
-  return <section className={`company-applicants ${styles.workspace}`} aria-label="Ansökningar till vald annons">
-    <Link className={styles.back} href={COMPANY_ROUTES.candidates}><UiIcon name="chevron-left" width="18" />Byt annons</Link>
-    <header className={styles.heading}><h1>{job.title}</h1><p>{state.status === "ready" ? applicationCountLabel(candidateFeed.length) : "Ansökningar"}</p></header>
-    {matchedConversationId && <p role="status" className={styles.match}>Ni kan nu chatta. <Link href={`/chats?conversation=${encodeURIComponent(matchedConversationId)}`}>Öppna chatten</Link></p>}
+  const candidateName = (candidate: CandidateFeedItem) => candidate.profile?.full_name || "Anonym kandidat";
+  const initials = (candidate: CandidateFeedItem) => (candidate.profile?.full_name?.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("") || "?").toUpperCase();
+  const meta = (candidate: CandidateFeedItem) => [candidate.profile?.age ? `${candidate.profile.age} år` : "", candidate.profile?.city].filter(Boolean).join(" · ");
+  const status = (candidate: CandidateFeedItem): BadgeStatus => candidate.reviewDecision === "interested" ? "matched" : candidate.reviewDecision ? "closed" : "new";
+  const detailOpen = Boolean(candidateId && selectedCandidate);
+  const position = selectedCandidate ? filteredCandidates.findIndex(row => row.youthUserId === selectedCandidate.youthUserId) + 1 : 0;
+  const sections = [{ value: "assessment", label: "Underlag" }, { value: "profile", label: "Profil" }, { value: "cv", label: "CV" }, { value: "answers", label: "Svar" }] as const;
+  return <section className={`company-applicants ${styles.workspace}`} aria-label="Ansökningar till vald annons" data-detail={detailOpen ? "open" : "closed"}>
+    <header className={styles.heading}>
+      <div><h1>Ansökningar</h1><p><span>{job.title}{state.status === "ready" ? ` · ${applicationCountLabel(candidateFeed.length)}` : ""}</span><Link className={styles.switchJob} href={COMPANY_ROUTES.candidates}>Byt annons<UiIcon name="chevron-right" width="16" height="16" /></Link></p></div>
+      {state.status === "ready" && candidateFeed.length > 0 && <TabList id="company-applications" label="Visa ansökningar" className="company-application-tabs" items={[{ value: "pending", label: <>Att granska <span>{pendingCandidates.length}</span></> }, { value: "all", label: <>Alla <span>{candidateFeed.length}</span></> }]} value={candidateFilter} onChange={(filter) => {setCandidateFilter(filter);chooseCandidate();closeCv();}} />}
+    </header>
+    {matchedConversationId && <p role="status" className={styles.match}><UiIcon name="check" width="18" height="18" />Ni kan nu chatta. <Link href={`/chats?conversation=${encodeURIComponent(matchedConversationId)}`}>Öppna chatten</Link></p>}
     <RecruitmentSummary company jobId={job.id} />
-    {actionError && <p role="alert">{actionError}</p>}
-    {state.status === "loading" ? <p role="status">Hämtar ansökningar…</p> : state.status === "error" ? <section className={styles.empty}><p role="alert">{state.message}</p><button className="secondary-btn" type="button" onClick={() => void reload()}>Försök igen</button></section> : <>
-          <TabList id="company-applications" label="Visa ansökningar" className="company-application-tabs" items={[{ value: "pending", label: <>Att granska <span>{pendingCandidates.length}</span></> }, { value: "all", label: <>Alla ansökningar <span>{candidateFeed.length}</span></> }]} value={candidateFilter} onChange={(filter) => {setCandidateFilter(filter);clearCandidate();closeCv();}} />
-          {candidateFilter === "pending" && !pendingCandidates.length && candidateFeed.length > 0 ? <section className="card company-applicants-empty" {...tabPanelProps("company-applications", candidateFilter)}><UiIcon name="check" width="30" /><h2>Alla ansökningar är granskade</h2><p>Tidigare kandidater och deras kompletteringar finns kvar under Alla ansökningar.</p><button type="button" className="secondary-btn" onClick={() => setCandidateFilter("all")}>Visa alla ansökningar</button></section> : candidateFeed.length === 0 ? (
-            <div className="card company-applicants-empty" {...tabPanelProps("company-applications", candidateFilter)}><h2>Inga ansökningar ännu</h2><p>När någon söker den här annonsen visas ansökan här.</p></div>
+    {actionError && <p role="alert" className={styles.alert}>{actionError}</p>}
+    {state.status === "loading" ? <div className={styles.loading} role="status"><span /><span /><span /><p>Hämtar ansökningar…</p></div> : state.status === "error" ? <section className={styles.empty}><p role="alert">{state.message}</p><button className="secondary-btn" type="button" onClick={() => void reload()}>Försök igen</button></section> : <>
+          {candidateFilter === "pending" && !pendingCandidates.length && candidateFeed.length > 0 ? <section className={styles.empty} {...tabPanelProps("company-applications", candidateFilter)}><span className={styles.emptyIcon}><UiIcon name="check" width="28" height="28" /></span><h2>Alla ansökningar är granskade</h2><p>Tidigare kandidater och deras kompletteringar finns kvar under Alla ansökningar.</p><button type="button" className="secondary-btn" onClick={() => setCandidateFilter("all")}>Visa alla ansökningar</button></section> : candidateFeed.length === 0 ? (
+            <div className={styles.empty} {...tabPanelProps("company-applications", candidateFilter)}><span className={styles.emptyIcon}><UiIcon name="users" width="28" height="28" /></span><h2>Inga ansökningar ännu</h2><p>När någon söker den här annonsen visas ansökan här.</p></div>
           ) : (
-            <div className="company-applicants-layout" {...tabPanelProps("company-applications", candidateFilter)}>
-              <div className="company-applicant-sidebar"><label className="company-candidate-search">Sök bland ansökningar<input className="input-field" type="search" value={candidateSearch} onChange={(event) => {setCandidateSearch(event.target.value);clearCandidate();closeCv();}} placeholder="Sök på namn…" /></label><div className="company-applicant-list">
+            <div className={styles.layout} {...tabPanelProps("company-applications", candidateFilter)}>
+              <div className={styles.listColumn}><label className={styles.search}><span>Sök bland ansökningar</span><UiIcon name="search" width="20" height="20" /><input type="search" value={candidateSearch} onChange={(event) => {setCandidateSearch(event.target.value);chooseCandidate();closeCv();}} placeholder="Sök på namn…" /></label><div className={styles.list}>
                 {filteredCandidates.map((candidate) => {
-                  const profile = candidate.profile;
                   const isSelected = selectedCandidate?.youthUserId === candidate.youthUserId && selectedCandidate?.job.id === candidate.job.id;
-                  return <button key={`${candidate.youthUserId}-${candidate.job.id}`} type="button" className={`company-applicant-row${isSelected ? " is-selected" : ""}`} aria-pressed={isSelected} onClick={() => { chooseCandidate(candidate.youthUserId); closeCv(); }}>
-                    <span className="company-applicant-avatar">{(profile?.full_name?.trim().charAt(0) || "?").toUpperCase()}</span>
-                    <span><strong>{profile?.full_name || "Anonym kandidat"}</strong>{candidate.reviewDecision && <em className="company-application-reviewed">{candidate.reviewDecision === "interested" ? "Intresse visat" : "Avslutad"}</em>}</span>
-                    <span aria-hidden="true">›</span>
+                  return <button key={`${candidate.youthUserId}-${candidate.job.id}`} type="button" className={`company-applicant-row ${styles.row}`} aria-pressed={isSelected} onClick={() => { chooseCandidate(candidate.youthUserId, true); closeCv(); setSection("assessment"); }}>
+                    <span className={styles.avatar} aria-hidden="true">{initials(candidate)}</span>
+                    <span className={styles.rowMain}><strong>{candidateName(candidate)}</strong>{meta(candidate) && <small>{meta(candidate)}</small>}</span>
+                    <StatusBadge status={status(candidate)} />
                   </button>;
                 })}
-              </div>{candidateSearch.trim() && !filteredCandidates.length && <p className="company-search-empty" role="status">Inga ansökningar matchar din sökning.</p>}</div>
-              {!selectedCandidate && <section className="card company-applicants-empty"><h2>{selectedCandidateId ? "Ansökan är inte tillgänglig" : "Ingen kandidat att visa"}</h2><p>{selectedCandidateId ? "Välj en annan kandidat i listan för att fortsätta." : "Prova ett annat namn för att hitta en ansökan."}</p></section>}
-              {selectedCandidate && <article className="company-candidate-profile card">
-                <header><div className="company-candidate-profile-avatar">{(selectedCandidate.profile?.full_name?.trim().charAt(0) || "?").toUpperCase()}</div><div><p>Kandidat</p><h2>{selectedCandidate.profile?.full_name || "Anonym kandidat"}</h2><CandidateVerifiedJobBadge key={`${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} youthUserId={selectedCandidate.youthUserId} jobId={selectedCandidate.job.id}/><span>{[selectedCandidate.profile?.age ? `${selectedCandidate.profile.age} år` : "", selectedCandidate.profile?.city].filter(Boolean).join(" · ") || "Plats ej angiven"}</span></div></header>
-                <section aria-label="Kandidatens CV"><button type="button" className="cta-btn company-candidate-cv-button" onClick={() => void cvReader.current?.load(selectedCandidate)} disabled={openingUploadedCv}>{openingUploadedCv ? "Hämtar CV..." : "Öppna CV"}</button>{uploadedCvError && <p role="alert" className="company-candidate-cv-error">{uploadedCvError}</p>}</section>
-                <ApplicationVideo key={`${job.id}:${selectedCandidate.youthUserId}`} jobId={job.id} candidateId={selectedCandidate.youthUserId} />
-                <CompanyApplicationQuestions jobId={job.id} youthId={selectedCandidate.youthUserId} canAsk={job.status === "active" && job.is_active !== false && job.publication_status === "published" && selectedCandidate.application?.status === "submitted" && selectedCandidate.reviewDecision !== "skip"} />
-                <WorkplacePreference key={`workplace:${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} job={selectedCandidate.job} youthId={selectedCandidate.youthUserId} readOnly/>
-                <CandidateRecruitmentProfile key={`${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} jobId={selectedCandidate.job.id} youthId={selectedCandidate.youthUserId}/><CandidateAssessmentPanel key={`${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} jobId={selectedCandidate.job.id} youthUserId={selectedCandidate.youthUserId} application={selectedCandidate.application} />
-                {selectedCandidate.reviewDecision ? <section className="company-reviewed-application"><UiIcon name={selectedCandidate.reviewDecision === "interested" ? "check" : "info"} width="22" /><div><strong>{selectedCandidate.reviewDecision === "interested" ? "Ni har visat intresse" : "Ansökan är avslutad"}</strong><p>Ansökan och kompletteringarna finns kvar här som underlag.</p></div>{selectedCandidate.reviewDecision === "interested" && <Link href={selectedConversation ? `/chats?conversation=${selectedConversation.id}` : "/chats"} className="secondary-btn">Öppna chatten <UiIcon name="arrow" width="16" /></Link>}</section> : (() => {
+              </div>{candidateSearch.trim() && !filteredCandidates.length && <p className={styles.searchEmpty} role="status">Inga ansökningar matchar din sökning.</p>}</div>
+              {!selectedCandidate && <section className={`${styles.empty} ${styles.detailEmpty}`}><h2>{selectedCandidateId ? "Ansökan är inte tillgänglig" : "Ingen kandidat att visa"}</h2><p>{selectedCandidateId ? "Välj en annan kandidat i listan för att fortsätta." : "Prova ett annat namn för att hitta en ansökan."}</p></section>}
+              {selectedCandidate && <article className={`company-candidate-profile ${styles.detail}`} data-section={section} aria-label={`Ansökan från ${candidateName(selectedCandidate)}`}>
+                <nav key={`bar:${selectedKey}`} className={styles.mobileBar} aria-label="Ansökan"><button type="button" className={styles.backButton} onClick={backToList} aria-label="Tillbaka till ansökningarna"><UiIcon name="chevron-left" width="20" height="20" /></button><strong>Ansökan</strong>{position > 0 && <span>{position} av {filteredCandidates.length}</span>}</nav>
+                <header key={`head:${selectedKey}`} className={styles.profileHead}><div className={styles.profileAvatar} aria-hidden="true">{initials(selectedCandidate)}</div><div><h2>{candidateName(selectedCandidate)} <StatusBadge status={status(selectedCandidate)} /></h2><CandidateVerifiedJobBadge key={`${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} youthUserId={selectedCandidate.youthUserId} jobId={selectedCandidate.job.id}/><span>{meta(selectedCandidate) || "Plats ej angiven"}</span></div></header>
+                <div key={`sections:${selectedKey}`} className={styles.sectionSwitch} role="group" aria-label="Visa del av ansökan">{sections.map(item => <button key={item.value} type="button" aria-pressed={section === item.value} onClick={() => setSection(item.value)}>{item.value === "assessment" && <UiIcon name="sparkle" width="16" height="16" />}{item.label}</button>)}</div>
+                <section key={`cv:${selectedKey}`} className={styles.slice} data-part="cv" aria-label="Kandidatens CV"><button type="button" className="secondary-btn company-candidate-cv-button" onClick={() => void cvReader.current?.load(selectedCandidate)} disabled={openingUploadedCv}>{openingUploadedCv ? "Hämtar CV..." : "Öppna CV"}</button>{uploadedCvError && <p role="alert" className="company-candidate-cv-error">{uploadedCvError}</p>}</section>
+                <div key={`video:${job.id}:${selectedCandidate.youthUserId}`} className={styles.slice} data-part="profile"><ApplicationVideo jobId={job.id} candidateId={selectedCandidate.youthUserId} /></div>
+                <div key={`questions:${selectedKey}`} className={styles.slice} data-part="answers"><CompanyApplicationQuestions jobId={job.id} youthId={selectedCandidate.youthUserId} canAsk={job.status === "active" && job.is_active !== false && job.publication_status === "published" && selectedCandidate.application?.status === "submitted" && selectedCandidate.reviewDecision !== "skip"} /></div>
+                <div key={`workplace:${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} className={styles.slice} data-part="profile"><WorkplacePreference job={selectedCandidate.job} youthId={selectedCandidate.youthUserId} readOnly/></div>
+                <div key={`disclosure:${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} className={`${styles.slice} ${styles.sliceLast}`} data-part="profile"><CandidateRecruitmentProfile jobId={selectedCandidate.job.id} youthId={selectedCandidate.youthUserId}/></div>
+                <div key={`assessment:${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`} className={styles.assessment} data-part="assessment"><CandidateAssessmentPanel jobId={selectedCandidate.job.id} youthUserId={selectedCandidate.youthUserId} application={selectedCandidate.application} /></div>
+                {selectedCandidate.reviewDecision ? <section key={`reviewed:${selectedKey}`} className={`company-reviewed-application ${styles.reviewed}`}><UiIcon name={selectedCandidate.reviewDecision === "interested" ? "check" : "info"} width="22" /><div><strong>{selectedCandidate.reviewDecision === "interested" ? "Ni har visat intresse" : "Ansökan är avslutad"}</strong><p>Ansökan och kompletteringarna finns kvar här som underlag.</p></div>{selectedCandidate.reviewDecision === "interested" && <Link href={selectedConversation ? `/chats?conversation=${selectedConversation.id}` : "/chats"} className="secondary-btn">Öppna chatten <UiIcon name="arrow" width="16" /></Link>}</section> : (() => {
                   const actionKey = `${selectedCandidate.job.id}:${selectedCandidate.youthUserId}`;
                   const isDeciding = candidateActionKey === actionKey;
-                  return <section aria-label="Beslut om ansökan" className="company-candidate-decision">
-                    <button
-                      type="button"
-                      className="secondary-btn"
-                      disabled={candidateActionKey !== null}
-                      onClick={() => {
-                        if (window.confirm(`Neka ${selectedCandidate.profile?.full_name || "den här kandidaten"} för ${selectedCandidate.job.title}?`)) {
-                          void handleApplicantDecision(selectedCandidate, "skip");
-                        }
-                      }}
-                    >
-                      {isDeciding ? "Sparar..." : "Neka"}
-                    </button>
+                  return <section key={`decision:${selectedKey}`} aria-label="Beslut om ansökan" className={`company-candidate-decision ${styles.decision}`}>
                     <button
                       type="button"
                       className="cta-btn"
                       disabled={candidateActionKey !== null}
                       onClick={() => void handleApplicantDecision(selectedCandidate, "interested")}
                     >
-                      {isDeciding ? "Sparar..." : "Acceptera"}
+                      {isDeciding ? "Sparar..." : <><UiIcon name="check" width="20" height="20" /><span>Intresserad<span className={styles.longLabel}> – öppna chatt</span></span></>}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      disabled={candidateActionKey !== null}
+                      onClick={() => {
+                        if (window.confirm(`Markera ${selectedCandidate.profile?.full_name || "den här kandidaten"} som inte aktuell för ${selectedCandidate.job.title}?`)) {
+                          void handleApplicantDecision(selectedCandidate, "skip");
+                        }
+                      }}
+                    >
+                      {isDeciding ? "Sparar..." : <><UiIcon name="close" width="20" height="20" />Inte aktuell</>}
                     </button>
                   </section>;
                 })()}

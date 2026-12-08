@@ -34,7 +34,11 @@ export const LEARNING_SUGGESTIONS = ["Kundservice", "Ta mer ansvar", "Jobba i te
 
 /** Suggestions from the design files; the content is still to be confirmed (SPEC, open decision 2). */
 export const LICENCE_SUGGESTIONS = ["B-körkort", "AM-körkort", "HLR-utbildning", "Truckkort"] as const;
-export const TOOL_SUGGESTIONS = ["Kassasystem", "Canva", "Excel", "Word", "Google Docs", "Instagram"] as const;
+
+export const TOOL_SUGGESTIONS = [
+  "Kassasystem", "Kundbemötande", "Servering", "Matberedning", "Livsmedelshygien",
+  "Varuplock", "Lagerarbete", "Städning och lokalvård", "Barnpassning", "Leda grupper",
+] as const;
 
 const key = (value: string) => value.trim().toLocaleLowerCase("sv-SE");
 

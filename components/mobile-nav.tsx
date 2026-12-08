@@ -45,7 +45,7 @@ export function MobileNav() {
   if(profile.role === "youth") return <YouthNavigation pathname={pathname}/>;
   const items: {href:string; label:string; icon:IconName; view?:string}[] = profile.role === "company" ? [
     {href:COMPANY_ROUTES.listings, label:"Annonser", icon:"briefcase",view:"annonser"},
-    {href:COMPANY_ROUTES.candidates,label:"Kandidater",icon:"discover",view:"kandidater"},
+    {href:COMPANY_ROUTES.candidates,label:"Kandidater",icon:"users",view:"kandidater"},
     {href:"/chats",label:"Meddelanden",icon:"chat"},
     {href:"/notifications",label:"Notiser",icon:"bell"},
     {href:"/profile",label:"Profil",icon:"profile"},

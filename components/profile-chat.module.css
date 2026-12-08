@@ -1,0 +1,37 @@
+/* U3 CV med AI (docs/design frames Ungdom-03): segment, AI messages in rose, composer. Tokens only. */
+.segmented { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-md); background: var(--color-rose); }
+.segmented button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); color: var(--color-text-muted); background: transparent; font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
+.segmented button[aria-pressed="true"] { color: var(--color-brand); background: var(--color-surface); box-shadow: var(--shadow-sm); }
+.chat, .formFields { display: grid; gap: 14px; }
+.ai { display: grid; gap: 8px; max-width: 92%; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); border-top-left-radius: 6px; background: var(--color-rose); }
+.ai p { margin: 0; line-height: 1.55; }
+.aiHead { display: flex; align-items: center; gap: 8px; color: var(--color-brand-on-rose); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.question { font-size: var(--text-md); font-weight: var(--weight-medium); }
+.hint { color: var(--color-text-muted); font-size: var(--text-sm); }
+.composer { display: grid; gap: 6px; }
+.composer textarea { width: 100%; min-height: 120px; padding: 14px 15px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-md); line-height: 1.6; resize: vertical; }
+.composer textarea:focus { border-color: var(--color-brand); box-shadow: var(--shadow-focus); outline: none; }
+.textButton { justify-self: start; min-height: 44px; padding: 0; border: 0; color: var(--color-brand); background: none; font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
+.textButton:hover { text-decoration: underline; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions > * { flex: 1; }
+.draft { padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.draft summary { min-height: 44px; display: flex; align-items: center; color: var(--color-text); font-weight: var(--weight-medium); cursor: pointer; }
+@media (max-width: 720px) { .ai { max-width: 100%; } }
+
+.interview { display: grid; min-width: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); overflow: hidden; }
+.chatTop { display: flex; align-items: center; gap: .75rem; padding: 1rem; border-bottom: 1px solid var(--color-border); }
+.chatTop span { display: grid; place-items: center; border-radius: var(--radius-md); background: var(--color-rose); color: var(--color-brand-on-rose); width: 40px; height: 40px; }
+.transcript { display: grid; align-content: start; gap: .75rem; min-height: 12rem; max-height: min(45vh, 26rem); overflow: auto; padding: 1rem; }
+.turn { display: grid; gap: .65rem; }
+.transcript p { width: fit-content; max-width: 90%; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.youth { justify-self: end; padding: .8rem 1rem; border-radius: var(--radius-lg); border-bottom-right-radius: 6px; background: var(--color-brand); color: var(--color-on-brand); }
+.chatFooter { padding: .8rem 1rem; border-top: 1px solid var(--color-border); }
+.sendRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .6rem; }
+.sendRow textarea { min-width: 0; min-height: 48px; padding: .75rem; font: inherit; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); resize: vertical; }
+.sendRow textarea:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.sendRow button { min-width: 48px; min-height: 48px; padding: 0; }
+.chatTools { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.chatTools .generate { margin-inline-start: auto; }
+.textButton:disabled { opacity: .6; cursor: default; text-decoration: none; }
+.chatTools a { display: inline-flex; align-items: center; text-decoration: none; }

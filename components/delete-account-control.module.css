@@ -1,4 +1,4 @@
-.dialog { width: min(520px,calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; overflow: auto; padding: 24px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.dialog:global(.mnw-modal-dialog) { width: min(520px,calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-sizing: border-box; overflow: auto; padding: 24px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); margin: auto; box-shadow: var(--shadow-dialog); }
 .dialog h2 { margin: 0 0 16px; font-size: var(--text-xl); }
 .dialog p { line-height: 1.6; }
 .fields { display: grid; gap: 16px; min-width: 0; margin: 20px 0; padding: 0; border: 0; }
@@ -11,4 +11,4 @@
 .actions button { min-height: 44px; }
 .danger { padding: 10px 16px; border: 1px solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-danger); color: var(--color-white); font: inherit; cursor: pointer; }
 .danger:disabled { opacity: .6; cursor: default; }
-@media(max-width:480px) { .dialog { padding: 20px; } .actions button { width: 100%; } }
+@media(max-width:480px) { .dialog:global(.mnw-modal-dialog) { padding: 20px; } .actions button { width: 100%; } }

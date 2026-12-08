@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CvFactReview } from "./cv-fact-review";
 import styles from "./recruitment-profile.module.css";
+import chat from "./profile-chat.module.css";
+import { UiIcon } from "./ui-icon";
 import { getYouthProfile } from "@/lib/onboarding";
 import { getSupabaseClient } from "@/lib/supabase";
 import { createCvSave, ownedCvHeaders } from "@/lib/cv-save-workflow";
@@ -173,20 +175,19 @@ export function ProfileChat({ owner, initialMode, profile: initialProfile, versi
   return <main className={styles.page}>
     <header className={styles.heading}><h1>Bygg din jobbprofil</h1><p>Utkastet sparas på den här enheten. Du väljer vad som ska ingå och godkänner innan något sparas i profilen.</p></header>
     <section className={styles.form}>
-      <nav aria-label="Välj hur du bygger din profil">
-        <button type="button" className={mode === "chat" ? "cta-btn" : "secondary-btn"} aria-pressed={mode === "chat"} disabled={saving} onClick={() => { keep({ ...stored, mode: "chat" }); setReviewing(false); }}>Bygg med AI-chatt</button>{" "}
-        <button type="button" className={mode === "form" ? "cta-btn" : "secondary-btn"} aria-pressed={mode === "form"} disabled={saving} onClick={() => { keep({ ...stored, mode: "form" }); setReviewing(false); }}>Fyll i själv</button>
+      <nav aria-label="Välj hur du bygger din profil" className={chat.segmented}>
+        <button type="button" aria-pressed={mode === "chat" && !reviewing} disabled={saving} onClick={() => { keep({ ...stored, mode: "chat" }); setReviewing(false); }}><UiIcon name="sparkle" width="16" height="16" />AI-chatt</button>
+        <button type="button" aria-pressed={mode === "form" && !reviewing} disabled={saving} onClick={() => { keep({ ...stored, mode: "form" }); setReviewing(false); }}>Fyll i själv</button>
+        <button type="button" aria-pressed={reviewing} disabled={saving} onClick={() => setReviewing(true)}>Granska</button>
       </nav>
-      {!reviewing && (mode === "form" ? <>{profileChatKeys.map(input)}<button type="button" className="cta-btn" onClick={() => setReviewing(true)}>Granska utkastet</button></> : <>
-        <p aria-live="polite"><strong>{question}</strong></p>
-        {hint && <p>{hint}</p>}
-        <textarea key={field} aria-label={question} rows={4} maxLength={profileChatTextLimit} value={answers[field] ?? ""} onChange={event => change(field, event.target.value)} />
-        {help[field] && <p role="status">{help[field] === question ? localFollowup : help[field]}</p>}
-        <button type="button" className="secondary-btn" disabled={helpBusy} onClick={() => void followup(field)}>{helpBusy ? "Hämtar fråga…" : help[field] ? "Dölj följdfråga" : "Ställ en följdfråga"}</button>
-        <footer><button type="button" className="secondary-btn" disabled={!current} onClick={() => keep({ ...stored, step: profileChatKeys[current - 1] })}>Föregående</button><button type="button" className="cta-btn" onClick={next}>{answers[field]?.trim() ? "Nästa fråga" : "Hoppa över"}</button></footer>
-        <button type="button" className="secondary-btn" onClick={() => setReviewing(true)}>Granska utkastet</button>
-      </>)}
-      {mode === "chat" && <details><summary>Det här har vi fått med hittills</summary>{draftKeys.length ? draftKeys.map(input) : <p>Inga nya svar ännu.</p>}</details>}
+      {!reviewing && (mode === "form" ? <div className={chat.formFields}>{profileChatKeys.map(input)}<button type="button" className="cta-btn" onClick={() => setReviewing(true)}>Granska utkastet</button></div> : <div className={chat.chat}>
+        <div className={chat.ai}><p aria-live="polite" className={chat.question}>{question}</p>{hint && <p className={chat.hint}>{hint}</p>}</div>
+        {help[field] && <div className={chat.ai}><p className={chat.aiHead}><UiIcon name="sparkle" width="16" height="16" />Följdfråga</p><p role="status">{help[field] === question ? localFollowup : help[field]}</p></div>}
+        <div className={chat.composer}><textarea key={field} aria-label={question} rows={4} maxLength={profileChatTextLimit} value={answers[field] ?? ""} onChange={event => change(field, event.target.value)} placeholder="Skriv ditt svar…" />
+        <button type="button" className={chat.textButton} disabled={helpBusy} onClick={() => void followup(field)}>{helpBusy ? "Hämtar fråga…" : help[field] ? "Dölj följdfråga" : "Ställ en följdfråga"}</button></div>
+        <footer className={chat.actions}><button type="button" className="secondary-btn" disabled={!current} onClick={() => keep({ ...stored, step: profileChatKeys[current - 1] })}>Föregående</button><button type="button" className="cta-btn" onClick={next}>{answers[field]?.trim() ? "Nästa fråga" : "Hoppa över"}</button></footer>
+      </div>)}
+      {mode === "chat" && !reviewing && <details className={chat.draft}><summary>Det här har vi fått med hittills</summary>{draftKeys.length ? draftKeys.map(input) : <p>Inga nya svar ännu.</p>}</details>}
       {reviewing && <>
         <h2>Din jobbprofil</h2>
         {validationError && <p role="alert">{validationError}</p>}
@@ -196,14 +197,14 @@ export function ProfileChat({ owner, initialMode, profile: initialProfile, versi
         <h2>Ditt CV</h2>
         {(cvChanged || Boolean(currentCv && cvText.trim())) && !cvBase.hasUnstructuredCv && !cvBase.uploaded ? <>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", font: "inherit" }}>{cvText}</pre>
-          <CvFactReview manual cv={cv} text={cvText} sourceText={draftKeys.map(key => answers[key]).join("\n")} approved={cvApproval === cvSnapshot} disabled={saving} onApprove={checked => setCvApproval(checked ? cvSnapshot : null)} onChange={next => { keep({ ...stored, cvEdit: { source: cvSource, value: next } }); setCvApproval(null); setSaved(previous => ({ ...previous, cv: false })); }} />
+          <CvFactReview manual cv={cv} text={cvText} approved={cvApproval === cvSnapshot} disabled={saving} onApprove={checked => setCvApproval(checked ? cvSnapshot : null)} onChange={next => { keep({ ...stored, cvEdit: { source: cvSource, value: next } }); setCvApproval(null); setSaved(previous => ({ ...previous, cv: false })); }} />
           <button type="button" className="cta-btn" disabled={!cvText.trim() || cvApproval !== cvSnapshot || saving || saved.cv} onClick={() => void save("cv")}>Spara CV</button>
         </> : <p>{cvBase.hasUnstructuredCv || cvBase.uploaded ? "Du har redan ett CV. Öppna CV-sidan för att granska det." : "Lägg till exempelvis erfarenheter, utbildning eller kunskaper för att skapa ett CV-utkast."} <Link href="/youth/cv?edit=1">Öppna CV-sidan</Link></p>}
         <button type="button" className="secondary-btn" disabled={saving} onClick={() => setReviewing(false)}>Ändra svaren</button>
       </>}
       {failure && <p role="alert">{failure}</p>}
       {message && <p role="status">{message}</p>}
-      <footer><Link className="secondary-btn" href="/profile/build">Pausa och gå tillbaka</Link>{draftKeys.length > 0 && <button type="button" className="secondary-btn" disabled={saving} onClick={() => { keep({ mode, answers: {} }); setProfileApproval(""); setCvApproval(null); setSaved({ profile: false, cv: false }); setReviewing(false); setHelp({}); setMessage("Utkastet rensades."); }}>Rensa utkast</button>}</footer>
+      <footer className={chat.actions}><Link className="secondary-btn" href="/profile/build">Pausa och gå tillbaka</Link>{draftKeys.length > 0 && <button type="button" className="secondary-btn" disabled={saving} onClick={() => { keep({ mode, answers: {} }); setProfileApproval(""); setCvApproval(null); setSaved({ profile: false, cv: false }); setReviewing(false); setHelp({}); setMessage("Utkastet rensades."); }}>Rensa utkast</button>}</footer>
     </section>
   </main>;
 }

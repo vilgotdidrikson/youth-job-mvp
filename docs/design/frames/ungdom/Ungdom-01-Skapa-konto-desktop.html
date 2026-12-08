@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Skapa konto – desktop</title>
+<!-- Designreferens för MatchnWork. Statisk mockup: implementera i befintliga Next.js-komponenter, kopiera inte markup rakt av. -->
+<link rel="stylesheet" href="../../assets/mnw.css">
+<style>body{margin:0;background:#fffafb} .frame{width:1440px;margin:0 auto}</style>
+</head>
+<body>
+<div class="frame">
+<div class="mnw desk">
+
+<div style="min-height:900px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:radial-gradient(ellipse at 95% 5%, var(--rose), transparent 45%), var(--canvas)">
+<div class="stack" style="padding:48px clamp(32px,6vw,96px);gap:40px;justify-content:space-between">
+<a class="mnw-topnav__brand" href="#" style="margin:0"><img src="../../assets/matchnwork-logo.png" width="36" height="36" alt="" style="border-radius:9px">MatchnWork</a>
+<div class="stack" style="gap:24px;max-width:520px">
+<span class="eyebrow">Jobbappen för unga</span>
+<h1 style="font:500 72px/.95 var(--font-sans);letter-spacing:-.055em">Ditt första jobb <span class="em">börjar här.</span></h1>
+<p style="font-size:18px;line-height:1.6" class="muted">Swipea jobb nära dig, få hjälp med CV:t och chatta direkt med företagen när ni matchat.</p>
+<div class="list" style="gap:14px;margin-top:8px">
+<div class="row sm"><span class="mnw-avatar mnw-avatar--rose" style="width:36px;height:36px;border-radius:11px;color:var(--brand)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span>AI hjälper dig skriva CV, även utan erfarenhet</div>
+<div class="row sm"><span class="mnw-avatar mnw-avatar--rose" style="width:36px;height:36px;border-radius:11px;color:var(--brand)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg></span>Matchning åt båda håll, inga ansökningar i ett svart hål</div>
+<div class="row sm"><span class="mnw-avatar mnw-avatar--rose" style="width:36px;height:36px;border-radius:11px;color:var(--brand)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"></path><path d="M9 12l2.2 2.2L15.5 10"></path></svg></span>Verifierade företag och trygg chatt</div>
+</div></div>
+<p class="xs muted">© 2026 MatchnWork · <a class="lnk" href="#">Integritet</a> · <a class="lnk" href="#">Hjälp och kontakt</a></p>
+</div>
+<div style="display:grid;place-items:center;padding:48px 32px">
+<div class="mnw-card stack" style="width:100%;max-width:480px;padding:36px;gap:20px;border-radius:28px;box-shadow:var(--shadow-md)">
+<div class="stack" style="gap:6px"><h2 class="h2">Skapa ditt konto</h2><p class="sm muted">Gratis. Det tar under en minut.</p></div>
+<fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px">
+<legend class="mnw-label" style="margin-bottom:8px">Jag vill</legend>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<label style="display:grid;gap:4px;padding:14px;border:1px solid var(--brand);border-radius:14px;background:var(--rose);cursor:pointer"><span class="row" style="gap:8px;color:var(--brand-on-rose);font-weight:550;font-size:15px"><input type="radio" name="r" checked style="accent-color:#b84164;margin:0">Hitta jobb</span><span class="xs muted">För dig 15–24 år</span></label>
+<label style="display:grid;gap:4px;padding:14px;border:1px solid var(--border-control);border-radius:14px;background:var(--surface);cursor:pointer"><span class="row" style="gap:8px;font-weight:550;font-size:15px"><input type="radio" name="r" style="accent-color:#b84164;margin:0">Anställa</span><span class="xs muted">För företag</span></label>
+</div></fieldset>
+<div class="mnw-field"><label class="mnw-label" for="em">E-post</label><input class="mnw-input" id="em" type="email" placeholder="namn@exempel.se"></div>
+<div class="mnw-field"><label class="mnw-label" for="pw">Lösenord</label><div style="position:relative"><input class="mnw-input" id="pw" type="password" value="hemligt123"><button aria-label="Visa lösenord" style="position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;color:var(--text-muted)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></button></div><span class="mnw-hint">Minst 8 tecken.</span></div>
+<label class="row" style="gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--text-muted)"><span class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span>Jag har läst hur MatchnWork <a class="lnk" href="#">hanterar mina uppgifter</a>. Är du under 16 behöver en vårdnadshavare godkänna.</span></label>
+<button class="mnw-btn mnw-btn--primary mnw-btn--block">Skapa konto <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+<p class="sm muted" style="text-align:center">Har du redan ett konto? <a class="lnk" href="#">Logga in</a></p>
+</div></div></div>
+</div>
+</div>
+</body>
+</html>

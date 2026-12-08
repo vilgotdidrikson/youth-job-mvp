@@ -21,6 +21,7 @@ import { ReportDialog } from "@/components/report-dialog";
 import { JobCompanyCard } from "@/components/job-company-card";
 import { localIsoDate, practicalFacts } from "@/lib/job-practical";
 import { UiIcon } from "@/components/ui-icon";
+import { JobIllustration } from "@/components/job-illustration";
 import styles from "./job-detail.module.css";
 
 const listItems = (value: string) => value.split(/[,\n]+/).map(item => item.trim()).filter(Boolean);
@@ -114,24 +115,44 @@ export default function JobDetailPage() {
   // Saved interest is not sent; never offer "Jag är intresserad" again as if nothing happened.
   const savedInterest = hasDraft && !alreadyApplied && !needsCompletion && acceptsApplications && !cvLoading ? savedInterestAction(cvCompleted) : null;
   const actionNote = withdrawn ? "Din ansökan är återkallad och skickas inte igen automatiskt." : savedInterest ? savedInterest.note : !cvCompleted && !alreadyApplied ? "Ditt intresse sparas tills CV:t är klart." : "Ansökan skickas direkt. Följ den under Ansökningar.";
-  const action = withdrawn ? <Link href="/applications" className={styles.primary}>Ansökan återkallad</Link> : alreadyApplied ? <p className={styles.status}><UiIcon name="check"/>Ditt intresse är skickat</p> : needsCompletion ? <Link href="/applications" className={styles.primary}>Komplettera din ansökan <UiIcon name="arrow"/></Link> : savedInterest?.kind === "complete_cv" ? <Link href={`/youth/cv?job=${encodeURIComponent(job.id)}&title=${encodeURIComponent(job.title)}`} className={styles.primary}>{savedInterest.label} <UiIcon name="arrow"/></Link> : savedInterest ? <button type="button" className={styles.primary} disabled={busy || loadedJobId !== params.jobId} onClick={() => void startApplication()}>{busy ? "Skickar…" : savedInterest.label}</button> : acceptsApplications ? <button type="button" className={styles.primary} disabled={busy || cvLoading || loadedJobId !== params.jobId} onClick={() => void startApplication()}><UiIcon name="heart"/>{busy ? "Sparar…" : "Jag är intresserad"}</button> : <p className={styles.status}>Nya ansökningar är stängda</p>;
+  const action = withdrawn ? <Link href="/applications" className={styles.primary}>Ansökan återkallad</Link> : alreadyApplied ? <p className={styles.status}><UiIcon name="check"/>Ditt intresse är skickat</p> : needsCompletion ? <Link href="/applications" className={styles.primary}>Komplettera din ansökan <UiIcon name="arrow"/></Link> : savedInterest?.kind === "complete_cv" ? <Link href={`/youth/cv?job=${encodeURIComponent(job.id)}&title=${encodeURIComponent(job.title)}`} className={styles.primary}>{savedInterest.label} <UiIcon name="arrow"/></Link> : savedInterest ? <button type="button" className={styles.primary} disabled={busy || loadedJobId !== params.jobId} onClick={() => void startApplication()}>{busy ? "Skickar…" : savedInterest.label}</button> : acceptsApplications ? <button type="button" className={styles.primary} disabled={busy || cvLoading || loadedJobId !== params.jobId} onClick={() => void startApplication()}><UiIcon name="heart"/>{busy ? "Sparar…" : "Intresserad"}</button> : <p className={styles.status}>Nya ansökningar är stängda</p>;
+  const facts = practicalFacts(job.practical_details ?? {}, localIsoDate());
+  const fact = (label: string) => facts.find(item => item.label === label)?.value;
+  const tiles = [
+    { icon: "pin" as const, label: "Plats", value: jobCities(job) || "Meddelas av arbetsgivaren" },
+    { icon: "activity" as const, label: "Tider", value: fact("Omfattning") || job.employment_type || "Enligt överenskommelse" },
+    { icon: "briefcase" as const, label: "Lön", value: job.salary_per_hour || "Enligt överenskommelse" },
+    { icon: "check" as const, label: "Start", value: fact("Start") || "Enligt överenskommelse" },
+  ];
+  const details = [
+    { label: "Anställning", value: job.employment_type },
+    { label: "Adress", value: address },
+    ...facts.filter(item => item.label !== "Start" && item.label !== "Omfattning"),
+    { label: "Kategori", value: job.category },
+  ].filter(item => item.value);
+  const saveButton = <button type="button" className={styles.secondary} disabled={busy || loadedJobId !== params.jobId} aria-pressed={saved} onClick={() => void toggleSaved()}><UiIcon name="bookmark" fill={saved ? "currentColor" : "none"}/>{saved ? "Sparat" : "Spara till senare"}</button>;
   return <main className={styles.page}>
-    <Link href={back.href} className={styles.back}><UiIcon name="arrow"/>{back.label}</Link>
+    <Link href={back.href} className={styles.back}><UiIcon name="chevron-left" width="18" height="18"/>{back.label}</Link>
+    <div className={styles.hero}>{image ? <Image src={image} alt="" fill sizes="(max-width: 720px) 100vw, 1060px" priority className={styles.heroImage}/> : <JobIllustration id={job.id}/>}{profile?.role === "youth" && <button type="button" className={styles.heroSave} disabled={busy || loadedJobId !== params.jobId} aria-label={saved ? "Ta bort sparat jobb" : "Spara jobbet"} aria-pressed={saved} onClick={() => void toggleSaved()}><UiIcon name="bookmark" fill={saved ? "currentColor" : "none"}/></button>}</div>
     <div className={styles.layout}><article className={styles.article}>
-      <div className={styles.hero}>{image ? <Image src={image} alt="" fill sizes="(max-width: 720px) 100vw, 700px" priority className={styles.heroImage}/> : <div className={styles.fallback}><UiIcon name="briefcase" width="52" height="52"/></div>}<div className={styles.shade}/><p>{job.company_name || "Arbetsgivare"}</p>{profile?.role === "youth" && <button type="button" className={styles.heroSave} disabled={busy || loadedJobId !== params.jobId} aria-label={saved ? "Ta bort sparat jobb" : "Spara jobbet"} aria-pressed={saved} onClick={() => void toggleSaved()}><UiIcon name="bookmark" fill={saved ? "currentColor" : "none"}/></button>}</div>
-      <header className={styles.heading}><h1>{job.title}</h1><p>{[jobCities(job), job.employment_type].filter(Boolean).join(" · ")}</p>{!acceptsApplications && <p className={styles.notice} role="status">{job.status === "closed" ? "Den här annonsen är stängd." : "Den här annonsen är tillfälligt pausad."}</p>}</header>
-      {user && <JobCompanyCard key={job.id} jobId={job.id} fallbackName={job.company_name} />}
+      <header className={styles.heading}><p>{job.company_name || "Arbetsgivare"}</p><h1>{job.title}</h1>{!acceptsApplications && <p className={styles.notice} role="status">{job.status === "closed" ? "Den här annonsen är stängd." : "Den här annonsen är tillfälligt pausad."}</p>}</header>
+      <dl className={styles.tiles}>{tiles.map(tile => <div key={tile.label}><dt><UiIcon name={tile.icon} width="16" height="16"/>{tile.label}</dt><dd>{tile.value}</dd></div>)}</dl>
       <section className={styles.textSection}><h2>Om jobbet</h2><p>{job.description || "Ingen beskrivning angiven."}</p></section>
-      {requirements.length > 0 && <section className={styles.textSection}><h2>Det här behöver du</h2><ul>{requirements.map((item,index) => <li key={index}><UiIcon name="check"/><span>{item}</span></li>)}</ul></section>}
-      {benefits.length > 0 && <section className={styles.textSection}><h2>Det här får du</h2><ul>{benefits.map((item,index) => <li key={index}><UiIcon name="check"/><span>{item}</span></li>)}</ul></section>}
-      {profile?.role === "youth" && (alreadyApplied || hasDraft || needsCompletion) && <WorkplacePreference key={job.id} job={job} youthId={user!.id}/>}
-      {profile?.role === "youth" && <CandidateRecruitmentNotice key={job.id} jobId={job.id} />}
-      {profile?.role === "youth" && <p>Ansökan delar ditt CV och praktiska uppgifter. <Link href={`/applications/preview?job=${encodeURIComponent(job.id)}`}>Förhandsvisa och välj vad du delar</Link>. <Link href="/privacy#profile-data">Så används uppgifterna i matchningen</Link>.</p>}
-      {profile?.role === "youth" && cvCompleted && acceptsApplications && !alreadyApplied && !withdrawn && !needsCompletion && <ApplicationAiPreference checked={aiKey === requestKey} disabled={busy} onChange={checked => setAiKey(checked ? requestKey : "")} />}
-      {profile?.role === "youth" && <div className={styles.report}><ReportDialog targetType="job" targetId={job.id} label="Anmäl annons"/></div>}
-    </article><aside className={styles.aside}><section className={styles.panel}><h2 className={styles.eyebrow}>Snabb överblick</h2><dl className={styles.facts}><div><dt>Lön</dt><dd>{job.salary_per_hour || "Enligt överenskommelse"}</dd></div><div><dt>Arbetstid</dt><dd>{job.employment_type || "Enligt överenskommelse"}</dd></div>{practicalFacts(job.practical_details ?? {}, localIsoDate()).map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}<div><dt>Plats</dt><dd>{address || "Meddelas av arbetsgivaren"}</dd></div>{job.category && <div><dt>Kategori</dt><dd>{job.category}</dd></div>}</dl>{profile?.role === "youth" && <div className={styles.desktopAction}>{action}<p className={styles.actionNote}>{actionNote}</p><button type="button" className={styles.secondary} disabled={busy || loadedJobId !== params.jobId} onClick={() => void toggleSaved()}><UiIcon name="bookmark"/>{saved ? "Jobbet är sparat" : "Spara jobbet"}</button></div>}</section></aside></div>
+      {requirements.length > 0 && <section className={styles.card}><h2>Vi söker dig som</h2><ul>{requirements.map((item,index) => <li key={index}><UiIcon name="check"/><span>{item}</span></li>)}</ul></section>}
+      {benefits.length > 0 && <section className={`${styles.card} ${styles.benefits}`}><h2>Det här får du</h2><ul>{benefits.map((item,index) => <li key={index}><UiIcon name="heart"/><span>{item}</span></li>)}</ul></section>}
+      {details.length > 0 && <section className={styles.card}><h2>Mer om tjänsten</h2><dl className={styles.facts}>{details.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl></section>}
+      {user && <JobCompanyCard key={job.id} jobId={job.id} fallbackName={job.company_name} />}
+      {profile?.role === "youth" && (alreadyApplied || hasDraft || needsCompletion) && <WorkplacePreference key={`workplace:${job.id}`} job={job} youthId={user!.id}/>}
+      {profile?.role === "youth" && <CandidateRecruitmentNotice key={`notice:${job.id}`} jobId={job.id} />}
+      {profile?.role === "youth" && <div className={styles.report}><ReportDialog targetType="job" targetId={job.id} label="Anmäl annons" triggerClassName={styles.secondary}/></div>}
+    </article>{profile?.role === "youth" && <aside className={styles.aside}><section className={styles.panel}>
+      <div className={styles.desktopAction}>{action}{saveButton}</div>
+      <p className={styles.actionNote}>{actionNote}</p>
+      <div className={styles.share}><p>Ansökan delar ditt CV och praktiska uppgifter. <Link href={`/applications/preview?job=${encodeURIComponent(job.id)}`}>Förhandsvisa och välj vad du delar</Link></p>
+      {cvCompleted && acceptsApplications && !alreadyApplied && !withdrawn && !needsCompletion && <ApplicationAiPreference checked={aiKey === requestKey} disabled={busy} onChange={checked => setAiKey(checked ? requestKey : "")} />}</div>
+    </section></aside>}</div>
     {actionError && <p role="alert" className={styles.error}>{actionError}</p>}
-    {profile?.role === "youth" && <footer className={styles.mobileAction}>{action}<p>{actionNote}</p></footer>}
+    {profile?.role === "youth" && <footer className={styles.mobileAction}>{action}<button type="button" className={styles.mobileSave} disabled={busy || loadedJobId !== params.jobId} aria-label={saved ? "Ta bort sparat jobb" : "Spara jobbet"} aria-pressed={saved} onClick={() => void toggleSaved()}><UiIcon name="bookmark" fill={saved ? "currentColor" : "none"}/></button></footer>}
     <dialog ref={cvDialog} className={styles.modal} onCancel={() => setShowCvPrompt(false)} aria-labelledby="detail-cv-title"><section className={styles.panel}><span className={styles.modalIcon}><UiIcon name="briefcase"/></span><h2 id="detail-cv-title">Ditt intresse är sparat</h2><p>Gör klart ditt CV så kan du gå vidare med ansökan.</p><Link className={styles.primary} href={`/youth/cv?job=${encodeURIComponent(job.id)}&title=${encodeURIComponent(job.title)}`}>Fortsätt med CV:t <UiIcon name="arrow"/></Link><button type="button" className={styles.secondary} onClick={() => setShowCvPrompt(false)}>Tillbaka till annonsen</button></section></dialog>
   </main>;
 }

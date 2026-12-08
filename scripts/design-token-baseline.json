@@ -1,10 +1,9 @@
 {
-  "hex": 20,
-  "fontSizes": 139,
-  "radii": 56,
+  "hex": 3,
+  "fontSizes": 133,
+  "radii": 54,
   "fontWeights": 10,
   "hexPerFile": {
-    "app/globals.css": 17,
     "app/product-design.css": 3
   }
 }

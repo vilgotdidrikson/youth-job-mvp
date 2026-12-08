@@ -49,6 +49,11 @@ const component = compile('components/candidate-assessment-panel.tsx', {
   '@/lib/api-client': { authenticatedHeaders: async () => ({}) },
   '@/lib/assessment-progress': progress,
   './candidate-assessment-history': { CandidateAssessmentHistory: () => null },
+  './status-badge': { StatusBadge: () => null },
+  './ui-icon': { UiIcon: () => null },
+  './tab-list': { TabList: () => null },
+  '@/lib/tab-keyboard': { tabPanelProps: () => ({}) },
+  './candidate-assessment-panel.module.css': new Proxy({}, { get: (_, key) => key }),
   '@/lib/supabase': { getSupabaseClient: () => ({ rpc: () => ({ abortSignal: async () => ({ data: { status: 'pending' } }) }) }) },
   '@/lib/application-completions': { getApplicationFollowups: async () => { if (deferFollowups) return new Promise(resolve => pendingFollowups.push(resolve)); if (followupFails) throw new Error('followups unavailable'); return []; } },
   '@/lib/visible-refresh': { subscribeVisibleRefresh: () => () => {} },
@@ -71,7 +76,7 @@ assert.equal(nodes(render()).filter(node => node.props?.role === 'alert').length
 pendingResponse = new Response(JSON.stringify({ error: 'Tillfälligt fel' }), { status: 503 });
 await button().props.onClick(); await settle();
 assert.equal(button().props.children, 'Försök igen');
-assert.ok(nodes(render()).some(node => node.type === 'summary' && node.props.children === 'Sammanfattande matchgrad och täckning'), 'Previous assessment survives update errors');
+assert.ok(nodes(render()).some(node => node.props?.label === 'Visa underlag'), 'Previous assessment survives update errors');
 assert.ok(nodes(render()).some(node => node.props?.role === 'alert'));
 pendingResponse = new Response(JSON.stringify({ assessment: result }), { status: 200 });
 await button().props.onClick(); await settle();

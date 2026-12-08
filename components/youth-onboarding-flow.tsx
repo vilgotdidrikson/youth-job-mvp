@@ -23,7 +23,7 @@ import { ADDRESS_SUGGESTIONS, CITY_SUGGESTIONS, COMPANY_NAME_SUGGESTIONS, JOB_TI
 import type { YouthDocument, YouthDocumentType } from "@/lib/types";
 import { renderStructuredCv, structuredCvFromForm, structuredCvToLegacy, type StructuredCvData } from "@/lib/structured-cv";
 import { CvFactReview } from "./cv-fact-review";
-import { cvReviewSnapshot, cvSourceText, hasApprovedCv } from "@/lib/cv-fact-review";
+import { cvReviewSnapshot, hasApprovedCv } from "@/lib/cv-fact-review";
 
 const STRENGTH_TIPS = [
   "Ansvarstagande",
@@ -478,7 +478,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
   const [cvText, setCvText] = useState("");
   const [structuredCv, setStructuredCv] = useState<StructuredCvData | null>(null);
   const [approvedCvSnapshot, setApprovedCvSnapshot] = useState<string | null>(null);
-  const [cvReviewSource, setCvReviewSource] = useState("");
   const reviewCv = structuredCv ?? structuredCvFromForm({ ...answers, work_experiences: workExperiences, educations, certificate_entries: certificates, other_entries: otherEntries });
   const cvFactsApproved = hasApprovedCv(approvedCvSnapshot, cvText, reviewCv);
   const [documents, setDocuments] = useState<YouthDocument[]>([]);
@@ -561,7 +560,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               showCvStep?: boolean;
               cvText?: string;
               structuredCv?: StructuredCvData;
-              cvReviewSource?: string;
             } | null;
             if (draft?.answers && typeof draft.step === "number" && draft.step >= FIRST_CV_STEP && draft.step < STEPS.length) {
               setAnswers((previous) => ({ ...previous, ...draft.answers }));
@@ -578,7 +576,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               setShowCvStep(Boolean(draft.showCvStep));
               setCvText(draft.cvText ?? "");
               setStructuredCv(draft.structuredCv ?? null);
-              setCvReviewSource(draft.cvReviewSource ?? "");
               restoredDraft = true;
             }
           } catch {
@@ -615,9 +612,8 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
       showCvStep,
       cvText,
       structuredCv,
-      cvReviewSource,
     }));
-  }, [accountDetailsLoaded, answers, certificates, cvBuilder, cvDraftStorageKey, cvText, structuredCv, cvReviewSource, educations, flow, otherEntries, savedCertificates, savedEducations, savedWorkExperiences, selectedLanguages, selectedStrengths, showCvStep, step, voiceFinalize, workExperiences]);
+  }, [accountDetailsLoaded, answers, certificates, cvBuilder, cvDraftStorageKey, cvText, structuredCv, educations, flow, otherEntries, savedCertificates, savedEducations, savedWorkExperiences, selectedLanguages, selectedStrengths, showCvStep, step, voiceFinalize, workExperiences]);
 
   useEffect(() => {
     if (!cameraOpen || !cameraStreamRef.current || !cameraVideoRef.current) return;
@@ -725,7 +721,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
           className={formStyles.reviewText}
         />
 
-        <CvFactReview text={cvText} onSync={(cv) => { setApprovedCvSnapshot(null); setCvReviewSource(cvText); setStructuredCv(cv); }} cv={reviewCv} sourceText={cvReviewSource || cvSourceText(structuredCvFromForm({ ...answers, work_experiences: workExperiences, educations, certificate_entries: certificates, other_entries: otherEntries }))}
+        <CvFactReview text={cvText} onSync={(cv) => { setApprovedCvSnapshot(null); setStructuredCv(cv); }} cv={reviewCv}
           approved={cvFactsApproved} disabled={saving}
           onApprove={(approved) => setApprovedCvSnapshot(approved ? cvReviewSnapshot(cvText, reviewCv) : null)}
           onChange={(cv) => { setApprovedCvSnapshot(null); setStructuredCv(cv); setCvText(renderStructuredCv(cv)); }} />
@@ -1160,7 +1156,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
       other_entries: otherEntries.map(({ title, type, value }) => ({ title, type, value })),
     };
     setApprovedCvSnapshot(null);
-    setCvReviewSource(cvSourceText(voiceFinalize && structuredCv ? structuredCv : structuredCvFromForm(cvPayload), voiceConversation));
     try {
       const res = await fetch("/api/youth/cv/generate", {
         method: "POST",
@@ -1497,7 +1492,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
       <div className={formStyles.progress}>
         <div className={formStyles.progressHeader}>
           <span className={formStyles.progressCount}>
-            {flowStep} / {flowTotal}
+            Steg {flowStep} av {flowTotal}
           </span>
           {((isAccountDetailsFlow && !accountDetailsSaved && step > 0) || (!voiceFinalize && !isAccountDetailsFlow && (step > FIRST_CV_STEP || cvBuilder))) && (
             <button
@@ -1511,7 +1506,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               title={step === FIRST_CV_STEP ? "Tillbaka till CV-val" : "Tillbaka"}
               className={formStyles.progressBack}
             >
-              {step === FIRST_CV_STEP ? "←" : "← Tillbaka"}
+              <UiIcon name="chevron-left" width="18" height="18" />Tillbaka
             </button>
           )}
         </div>
@@ -1780,7 +1775,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               {[...new Set([...(selectionField === "strengths" ? STRENGTH_TIPS : LANGUAGE_TIPS.map((item) => item.label)), ...(selectionField === "strengths" ? selectedStrengths : selectedLanguages)])].map((value) => {
                 const selected = (selectionField === "strengths" ? selectedStrengths : selectedLanguages).includes(value);
                 const flag = selectionField === "languages" ? getLanguageFlag(value) : undefined;
-                return <button key={value} type="button" onClick={() => toggleSelectedValue(selectionField, value)} className={[onboardingStyles.selectionChip, (selected) ? onboardingStyles.selectionChipActive : ""].join(" ")}>{flag && <span aria-hidden="true">{flag}</span>}{value}</button>;
+                return <button key={value} type="button" onClick={() => toggleSelectedValue(selectionField, value)} aria-pressed={Boolean(selected)} className={[onboardingStyles.selectionChip, (selected) ? onboardingStyles.selectionChipActive : ""].join(" ")}>{selected && <UiIcon name="check" width="16" height="16" />}{flag && <span aria-hidden="true">{flag}</span>}{value}</button>;
               })}
             </div>
           </div>
@@ -1851,7 +1846,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
           disabled={saving}
 
         >
-          {saving ? "Genererar CV..." : isLast ? "Se mitt CV \u2192" : "N\u00e4sta"}
+          {saving ? "Genererar CV..." : isLast ? "Se mitt CV" : "Fortsätt"}<UiIcon name="arrow" width="18" height="18" />
         </button>
 
         {current.optional && !isLast && (

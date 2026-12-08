@@ -25,6 +25,7 @@ export async function signUp(
   email: string,
   password: string,
   role: Role,
+  applicationAiConsent = false,
 ): Promise<{ user: User; session: Session | null }> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase.auth.signUp({
@@ -33,7 +34,8 @@ export async function signUp(
     options: {
       // The auth.users trigger validates this allowlisted value and creates the
       // immutable application profile in the same database transaction.
-      data: { role },
+      // application_ai_consent: the optional AI choice, see lib/application-ai-choice.ts.
+      data: role === "youth" && applicationAiConsent ? { role, application_ai_consent: true } : { role },
       emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/login` : undefined,
     },
   });

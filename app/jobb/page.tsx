@@ -40,8 +40,8 @@ export default async function PublicJobsPage() {
             </li>
           ))}</ul>}
         <div className={styles.actions}>
-          <Link href="/signup" className="cta-btn">Skapa konto för att söka</Link>
-          <Link href="/login" className="secondary-btn">Logga in</Link>
+          <Link href="/signup" className="landing-bold-primary">Skapa konto för att söka</Link>
+          <Link href="/login" className="landing-bold-login">Logga in</Link>
         </div>
       </section>
       <MarketingFooter />

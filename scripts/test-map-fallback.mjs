@@ -133,6 +133,7 @@ const mod={exports:{}};new Function('module','exports','require','document','req
  if(name.endsWith('.css'))return{};
  if(name==='@/components/job-map')return{JobMap:'job-map'};
  if(name==='@/components/ui-icon')return{UiIcon:'icon'};
+ if(name==='@/components/job-illustration')return{JobIllustration:'job-illustration'};
  if(name==='@/hooks/use-require-auth')return{useRequireAuth:()=>auth};
  if(name==='@/components/auth-gate-message')return{};
  if(name==='@/components/page-loading')return{PageLoading:'page-loading'};

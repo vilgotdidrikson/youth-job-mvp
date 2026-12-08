@@ -99,25 +99,31 @@ function clusterNearbyJobs(jobs: LocatedJob[]): JobCluster[] {
   }));
 }
 
-// Warm, low-contrast palette applied on top of Mapbox's light basemap so the
-// canvas recedes and the job pins carry the colour. Matches the paper/ink feel
-// of the reference startup map without depending on a hosted custom style.
-const MAP_PALETTE = {
-  land: "#F7F4ED",
-  landSecondary: "#F1ECE1",
-  water: "#DFE6E6",
-  waterLabel: "#93A4A6",
-  park: "#E9EBDD",
-  building: "#EDE7DA",
-  road: "#FFFFFF",
-  roadCasing: "#E8E1D3",
-  boundary: "#DDD5C6",
-  label: "#6B6259",
-  labelHalo: "#F7F4ED",
-};
+// Low-contrast palette from the design tokens (app/styles/theme.css), applied on top of Mapbox's light
+// basemap so the canvas recedes and the job pins carry the colour. Mapbox needs literal colours, so the
+// tokens are read at runtime; the fallbacks are the same token values.
+const PALETTE_TOKENS = {
+  land: ["--color-divider", "#f6e4ea"],
+  landSecondary: ["--color-surface-soft", "#fff0f4"],
+  water: ["--color-rose-track", "#f4dce5"],
+  waterLabel: ["--color-text-subtle", "#a57b88"],
+  park: ["--color-rose", "#fce9ef"],
+  building: ["--color-border", "#f0d9e0"],
+  road: ["--color-surface", "#ffffff"],
+  roadCasing: ["--color-border", "#f0d9e0"],
+  boundary: ["--color-brand-soft", "#f7c2ce"],
+  label: ["--color-text-muted", "#7f616d"],
+  labelHalo: ["--color-canvas", "#fffafb"],
+} as const;
+type MapPalette = Record<keyof typeof PALETTE_TOKENS, string>;
+function readMapPalette(): MapPalette {
+  const styles = typeof getComputedStyle === "function" && typeof document !== "undefined" && document.documentElement ? getComputedStyle(document.documentElement) : null;
+  return Object.fromEntries(Object.entries(PALETTE_TOKENS).map(([key, [token, fallback]]) => [key, styles?.getPropertyValue(token).trim() || fallback])) as MapPalette;
+}
 
 function applyWarmMapTheme(map: mapboxgl.Map) {
   const style = map.getStyle();
+  const MAP_PALETTE = readMapPalette();
 
   // Mapbox Standard styles expose no editable layers — their basemap is an
   // import that is tuned through config properties instead. "faded" is the

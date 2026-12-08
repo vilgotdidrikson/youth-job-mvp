@@ -35,6 +35,7 @@ function LoginPageContent({ initialMode = "login" }: { initialMode?: Mode }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<Role>("youth");
+  const [aiConsent, setAiConsent] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -107,7 +108,7 @@ function LoginPageContent({ initialMode = "login" }: { initialMode?: Mode }) {
 
     try {
       if (mode === "signup") {
-        const result = await signUp(submittedEmail, submittedPassword, role);
+        const result = await signUp(submittedEmail, submittedPassword, role, role === "youth" && aiConsent);
         if (!active.current) return;
         if (result.session) {
           isRedirectingAfterSignup.current = true;
@@ -167,12 +168,13 @@ function LoginPageContent({ initialMode = "login" }: { initialMode?: Mode }) {
   const isSignup = mode === "signup";
   return (
     <main className="auth-page"><Link href="/" className="auth-brand" aria-label="MatchnWork startsida"><BrandLogo/></Link>
-      <section className={`auth-layout auth-layout-form-only ${!isSignup ? "auth-layout-login" : ""}`}>
+      <section className="auth-layout auth-split">
+        <aside className="auth-hero" aria-hidden="true"><p className="auth-hero-title">Ditt första jobb <span>börjar här.</span></p><p className="auth-hero-lead">Swipea jobb nära dig, få hjälp med CV:t och chatta direkt med företagen när ni matchat.</p><ul><li><span><UiIcon name="sparkle" width="18" height="18" /></span>AI hjälper dig skriva CV, även utan erfarenhet</li><li><span><UiIcon name="heart" width="18" height="18" /></span>Matchning åt båda håll</li><li><span><UiIcon name="shield" width="18" height="18" /></span>Verifierade företag och trygg chatt</li></ul></aside>
         <div className="auth-form-stack">
           <button type="button" className="auth-back auth-back-above" onClick={() => router.push("/")} aria-label="Tillbaka till startsidan"><span aria-hidden="true"><UiIcon name="chevron-left" width="18" height="18" /></span><span>Tillbaka</span></button>
-          <form className={`auth-card ${!isSignup ? "auth-card-login" : ""}`} onSubmit={handleSubmit}>
-          <div className="auth-card-heading"><h1>{isSignup ? "Skapa konto" : "Logga in"}</h1><p>{isSignup ? "Fyll i dina uppgifter nedan." : "Ange dina uppgifter för att fortsätta."}</p></div>
-          {isSignup && <fieldset className="auth-role"><legend>Jag är...</legend><div>{([["youth", "Arbetssökande"], ["company", "Företag"]] as const).map(([value, label]) => <label key={value} className={role === value ? "auth-role-selected" : ""}><input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />{label}</label>)}</div></fieldset>}
+          <form className="auth-card" onSubmit={handleSubmit}>
+          <div className="auth-card-heading"><h1>{isSignup ? "Skapa konto" : "Logga in"}</h1></div>
+          {isSignup && <fieldset className="auth-role"><legend>Jag är...</legend><div>{([["youth", "Hitta jobb", "Arbetssökande"], ["company", "Anställa", "Företag"]] as const).map(([value, label, detail]) => <label key={value} className={role === value ? "auth-role-selected" : ""}><input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} /><span className="auth-role-dot" aria-hidden="true" /><span className="auth-role-text"><strong>{label}</strong><small>{detail}</small></span></label>)}</div></fieldset>}
           {linkError && <div className="auth-message auth-error">
             <p role="alert">Mejllänken gick inte att bekräfta. Den kan ha gått ut eller redan ha använts.</p>
             {user ? <button type="button" className="auth-switch" onClick={() => setLinkError(false)}>Fortsätt med din inloggning</button>
@@ -184,6 +186,10 @@ function LoginPageContent({ initialMode = "login" }: { initialMode?: Mode }) {
             {!isSignup && <Link href="/forgot-password" className="auth-switch auth-recovery-link">Glömt lösenord?</Link>}
             {isSignup && <label>Bekräfta lösenord<PasswordInput name="confirmPassword" className="auth-input" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" required minLength={8} /></label>}
           </div>
+          {isSignup && role === "youth" && <div className="auth-ai-choice">
+            <label><input type="checkbox" checked={aiConsent} disabled={loading} onChange={(event) => setAiConsent(event.target.checked)} aria-describedby="signup-ai-hint" /><span>Jag godkänner att AI analyserar mitt CV, mina profiluppgifter och de svar jag delar när jag söker jobb.</span></label>
+            <p id="signup-ai-hint">AI-analys är frivillig och kan underlätta arbetsgivarens rekrytering, eftersom de får en sammanfattning av hur din ansökan matchar jobbet. Du kan söka jobb även utan och ändra valet i dina inställningar. <Link href="/privacy#followups">Så används uppgifterna</Link>.</p>
+          </div>}
           {error && <p className="auth-message auth-error" role="alert">{error}</p>}
           {message && <p className="auth-message auth-success" role="status">{message}</p>}
           {!isSignup && <p className="auth-message"><Link href="/resend-confirmation" className="auth-switch">Skicka ny bekräftelselänk</Link></p>}

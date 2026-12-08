@@ -121,3 +121,42 @@ Chromium (Playwright, headless, WebGL via SwiftShader) mot https://youth-job-mvp
 - Fysisk mobil och Safari: L08.
 - Profilflödeskortet (2026-10-14).
 - D05 är inte infört i dev.
+
+## Uppföljning 2026-11-25
+
+| Kort | Åtgärd och prov |
+| --- | --- |
+| N25 | Kandidatval skriver både annons och kandidat till URL:en via samma historikmekanism som företagsvyn använder. Komponentprovet klickar på kandidat två och verifierar URL, markerad rad och CV-/beslutsomfång. |
+| N06 | Textsökning och tillämpade filter skrivs till URL:en utan ny hämtning av jobbflödet. Kort, karta och sparat behåller sökvalen. Komponentprov verifierar söktext, filter och återläsning från URL vid ny montering, rensning utan att ta bort jobblänk och fortsatt paginering efter tjugo val. |
+| N20 | Formulär och chatt återanvänder samma språkparser. Två språk på samma rad separeras och båda når CV-granskning och sparning. Testet täcker även separat godkännande och bevarad egen nivåtext. |
+| N02 | DevStaging använder PT409 vid konflikt efter statusändring. SQL-provet för återkallande kontrollerar rätt kod och att en gammal bekräftelse lämnar den skickade ansökan intakt. |
+| N14 | Arbetsplatsprovet skapar fiktiva testkonton i transaktionen och skickar ansökan via ordinarie delningsförhandsvisning. Verifierat i DevStaging, inklusive serverns ögonblicksbild och nekad åtkomst. |
+| N17 | Kategoritestet stubbade CSS-modulen som formulärfältet använder. Hela det lokala kategoriprovet passerade därefter. |
+
+De riktade komponentproven, TypeScript, riktad ESLint och produktionsbygget
+passerade. DevStaging-proven kördes med rollback för rekryteringskedjan,
+frågor, återkallande, arbetsplatser, publika jobb, ansökningsrättelser, AI-val,
+avtal, videoåtkomst, ansökningsvideo, integritetsärenden samt pris och
+testfakturering. Lokala prov täckte även faktura-PDF och SMTP-transport,
+matchningsregressioner och klient-/UI-delar av personuppgiftsärenden.
+
+Kandidatbyte, filter vid omladdning/Tillbaka och flerspråkigt profilsparande
+behöver omprovas i inloggad webb. Fysisk mobil/Safari, kamera och verkliga
+utskick ingick inte. De publika och administrativa driftinställningarna i
+produktion berördes inte. Punktstatus ändras när respektive klart-kriterium
+har verifierats.
+
+## Releasegranskning 2026-12-02
+
+Vilgot har godkänt avstämningen av de granskade punkterna med undantag för de fyra underkända fallen nedan. Fysisk testning och separat test av personuppgiftsärenden har genomförts enligt Vilgots besked. N23 är granskat och ligger utanför den här releasen. Det inloggade klickprovet för N23 tillhör en eventuell senare aktivering.
+
+I dev verifierades bekräftelse- och återställningsmejl, testfaktura med PDF på 500 kr i den avsedda inkorgen och avstämning via Stripe Sandbox. I DevStaging passerade behörighetsprovet för skyddade ärenden. Ett tillfälligt schema raderade fiktiv utgången ansökan och chatttext och bevarade aktiv ansökan och original-CV. Testschema och testdata rensades. Den ordinarie gallringens aktivering hanteras under L12.
+
+| Kort | Underkänt på dev | Rättning och omprov |
+| --- | --- | --- |
+| [D02](ATGARDSPLAN.md#d02) | Kandidatens chattsvar syntes inte hos företaget. | DevStaging visade att båda deltagarrollerna kunde läsa samma sparade meddelande. Den öppna chatten hämtar nu historiken både vid återkomst och som reserv till realtime. Konversationen finns i webbadressen efter byte i inkorgen. Omprov: skicka i båda riktningarna mellan två inloggade sessioner och kontrollera efter omladdning. |
+| [F12](ATGARDSPLAN.md#f12), [N24](ATGARDSPLAN.md#n24) | Företaget såg samma kompletteringssvar i två sektioner. | Frågor och svar visas i företagets matchningspanel. Kandidatens egen delningsvy visar fortfarande det delade underlaget. Omprov: svara på en kompletteringsfråga och räkna förekomster i företagsvyn. |
+| [N05](ATGARDSPLAN.md#n05) | Annonsförhandsvisningen visade 30–10 tim/vecka. | Ogiltigt intervall utelämnas från annonsfakta. Valda veckodagar visas fortsatt. Omprov: jämför 30–10 med 10–30 i förhandsvisningen. |
+| [F15](ATGARDSPLAN.md#f15) | Ungdomsonboarding accepterade postnumret 123. | Ogiltigt format stoppar sparningen och ger ett felmeddelande. Både 12345 och 123 45 är giltiga format. Omprov: kontrollera att det felaktiga värdet stoppas och att de två giltiga formaten fungerar. |
+
+Rättningarna och arbetsplanen ligger i `codex/l17-release-review-fixes-20261202`. De fyra fallen ligger kvar för inloggat omprov i driftsatt dev.

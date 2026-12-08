@@ -26,3 +26,33 @@
 .savedAnswer p {color:var(--color-text);white-space:pre-wrap;overflow-wrap:anywhere;}
 .savedAnswer div {display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;}
 .savedAnswer div button:not(:global(.secondary-btn)) {min-height:44px;border:0;background:transparent;color:var(--color-brand);padding:8px 0;font:inherit;font-size:var(--text-sm);text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+/* U3: the two ways to build the profile as equal choice tiles. */
+.buildModes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px;}
+.buildModes a {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;row-gap:2px;align-items:center;min-height:76px;padding:16px 20px;border:1px solid var(--color-border);border-radius:var(--radius-lg);color:var(--color-text);background:var(--color-surface);text-decoration:none;transition:border-color .15s,background .15s;}
+.buildModes a:first-child {border-color:var(--color-brand);background:var(--color-surface-rose);}
+.buildModes a:hover {border-color:var(--color-brand);}
+.buildModes a:focus-visible {outline:2px solid var(--color-brand);outline-offset:3px;}
+.buildModes span {display:grid;grid-row:1 / 3;place-items:center;width:40px;height:40px;border-radius:var(--radius-md);color:var(--color-brand);background:var(--color-rose);}
+.buildModes a:first-child span {color:var(--color-on-brand);background:var(--color-brand);}
+.buildModes strong {font-size:var(--text-md);font-weight:var(--weight-medium);}
+.buildModes small {color:var(--color-text-muted);font-size:var(--text-sm);}
+@media(max-width:560px){.buildModes {grid-template-columns:1fr;}}
+@media(prefers-reduced-motion:reduce){.buildModes a {transition:none;}}
+
+.pathPicker { min-width:0; }
+.cvPaths { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:0;padding:0;border:0;min-width:0; }
+.cvPaths label { display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"icon copy radio";align-items:center;gap:.75rem;padding:1rem;min-height:84px;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:var(--color-surface);cursor:pointer; }
+.cvPaths label:hover,.cvPaths label:has(:checked) { border-color:var(--color-brand);background:var(--color-surface-rose); }
+.cvPaths label:has(:focus-visible) { outline:2px solid var(--color-brand);outline-offset:3px; }
+.cvPaths label > span:last-child { grid-area:copy;display:grid;gap:.25rem; }
+.cvPaths input { grid-area:radio;width:18px;height:18px;margin:0;accent-color:var(--color-brand); }
+.pathIcon { grid-area:icon;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--radius-md);color:var(--color-brand);background:var(--color-rose); }
+.cvPaths strong { font-weight:var(--weight-semibold); }
+.cvPaths small { color:var(--color-text-muted);font-size:var(--text-sm); }
+.pathActions { display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;min-height:48px;margin-top:1rem; }
+.buildLater { grid-column:2;grid-row:1;justify-self:center;display:inline-flex;align-items:center;min-height:44px;padding-inline:.625rem;color:var(--color-brand);font-weight:var(--weight-medium);text-decoration:none; }
+.buildLater:hover { text-decoration:underline; }
+.pathNext { grid-column:3;grid-row:1;display:grid;place-items:center;box-sizing:border-box;width:48px;height:48px;padding:0;border:0;border-radius:var(--radius-pill);background:var(--color-brand);color:var(--color-on-brand);cursor:pointer; }
+.pathNext svg { display:block; }
+.pathNext:hover { background:var(--color-brand-hover); }
+@media(max-width:560px) { .cvPaths { grid-template-columns:1fr; } }

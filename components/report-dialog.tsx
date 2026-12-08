@@ -17,10 +17,12 @@ function ReportForm({
   targetType,
   targetId,
   label = "Anmäl",
+  triggerClassName = "secondary-btn",
 }: {
   targetType: ReportTargetType;
   targetId: string;
   label?: string;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason>("inappropriate");
@@ -57,7 +59,7 @@ function ReportForm({
 
   return (
     <>
-      <button type="button" className="secondary-btn" onClick={() => { setOpen(true); setSent(false); }}>
+      <button type="button" className={triggerClassName} onClick={() => { setOpen(true); setSent(false); }}>
         {label}
       </button>
       {open && (
@@ -97,6 +99,6 @@ function ReportForm({
   );
 }
 
-export function ReportDialog(props: {targetType: ReportTargetType; targetId: string; label?: string}) {
+export function ReportDialog(props: {targetType: ReportTargetType; targetId: string; label?: string; triggerClassName?: string}) {
   return <ReportForm key={JSON.stringify([props.targetType, props.targetId])} {...props} />;
 }

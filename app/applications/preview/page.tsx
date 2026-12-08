@@ -6,9 +6,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { AuthGateMessage } from "@/components/auth-gate-message";
-import { ApplicationAiPreference } from "@/components/application-ai-preference";
+import { ApplicationAiPreference, ApplicationAiWithdrawal } from "@/components/application-ai-preference";
 import { ApplicationDisclosureView } from "@/components/application-disclosure-view";
 import { DisclosureLoadState } from "@/components/disclosure-load-state";
+import { UiIcon } from "@/components/ui-icon";
 import type { DisclosurePreview } from "@/lib/application-disclosure";
 import { applicationDisclosureSaveRequest, verifyApplicationCorrectionReceipt } from "@/lib/application-correction";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -113,26 +114,50 @@ function DisclosurePreviewContent({ jobId, youthId }: { jobId: string; youthId: 
     load(checked ? [...new Set([...current, key])] : current.filter(item => item !== key));
   };
   return <main className={styles.page}>
-    <Link href={sent ? "/applications" : `/jobb/${encodeURIComponent(jobId)}`}>Tillbaka</Link>
-    <header className={styles.heading}><h1>Det här delar du med företaget</h1><p>CV och praktiska uppgifter ingår. Välj relevanta extra uppgifter för just det här jobbet. Privata utkast och samtal delas inte. Saknad video eller okänd matchning stoppar inte ansökan.</p></header>
-    {sent && <div><p className={styles.note}>När du delar rättat underlag får företaget en notis. Tidigare AI-bedömningar hör till den äldre versionen. Dina andra ansökningar ändras inte.</p><div className={styles.correctionLinks}><Link href="/profile">Rätta min profil eller mitt CV</Link><Link href="/account/privacy-requests">Begär hjälp med en rättelse</Link></div></div>}
+    <Link className={styles.back} href={sent ? "/applications" : `/jobb/${encodeURIComponent(jobId)}`}><UiIcon name="chevron-left" width="18" />{sent ? "Till mina ansökningar" : "Tillbaka till annonsen"}</Link>
+    <header className={styles.heading}>
+      <h1>Det här delar du med företaget</h1>
+      <p>CV och praktiska uppgifter ingår. Du väljer vilka extra profiluppgifter som delas. Privata utkast och samtal delas inte med företaget.</p>
+    </header>
     {state.status === "loading" && <p role="status">Uppdaterar förhandsvisningen…</p>}
     {state.status === "error" && <DisclosureLoadState error={state.message} retry={() => void reader.current?.load(selection.current)} />}
     {saveError && <div className={`${styles.error} ${surfaces.root}`}><p role="alert">{saveError}</p><button type="button" className={surfaces.cvButton} disabled={saving} onClick={() => load(selection.current)}>Hämta aktuellt underlag</button></div>}
-    <JobRequirementsInsight jobId={jobId} />
+    {preview.is_saved && <section className={styles.saved}>
+      <div>
+        <h2>Sparad delning</h2>
+        <p>Underlaget nedan är det som företaget får. Profiländringar delas först när du väljer att uppdatera underlaget.</p>
+      </div>
+      <button type="button" className="secondary-btn" disabled={saving || state.status === "loading"} onClick={() => load([])}>Uppdatera från min profil<UiIcon name="arrow" width="18" /></button>
+    </section>}
     <ApplicationDisclosureView packet={preview.packet} youthPreview />
     {!sent && <CandidateRecruitmentNotice key={jobId} jobId={jobId} />}
     {!sent && <ApplicationAiPreference checked={aiConsent} onChange={setAiConsent} disabled={saving} />}
-    <div className={surfaces.root}>
-      {preview.is_saved ? <section className={surfaces.panel}><h2>Sparad delning</h2><p>Detta är samma underlag som företaget får för den här ansökan. Profiländringar delas först när du väljer att uppdatera underlaget.</p><button type="button" className={surfaces.cvButton} disabled={saving} onClick={() => load([])}>Uppdatera från min profil och välj uppgifter</button></section>
-        : <fieldset className={styles.options} disabled={saving} aria-busy={state.status === "loading"}><legend>Extra uppgifter att dela</legend>{preview.options.length ? preview.options.map(option => <label key={option.key} className={styles.option}>
-          <input type="checkbox" checked={selectedKeys.includes(option.key)} onChange={event => toggleOption(option.key, event.target.checked)} />
-          <span><strong>{option.label}</strong><span>{option.text}</span></span>
-        </label>) : <p>Inga ytterligare profiluppgifter finns att välja.</p>}</fieldset>}
-      <details className={styles.sources}><summary>Vilka källuppgifter används i matchningen?</summary><p>Matchningen använder ditt granskade CV, sparade profilfakta och delade ansökningssvar. Om du har angett postnummer används också ett ungefärligt avstånd mellan din postort och arbetsorten, aldrig din adress. Rensning sker före AI-anrop. Företaget får inte hela jobbprofilen: belägg får bara visas från det delade underlaget ovan. Detta visar källuppgifter, inget individuellt AI-betyg.</p><pre>{applicationSourceInput(preview.matching_input)}</pre></details>
-    </div>
+    {!preview.is_saved && <fieldset className={styles.options} disabled={saving} aria-busy={state.status === "loading"}>
+      <legend>Extra uppgifter att dela</legend>
+      {preview.options.length ? preview.options.map(option => <label key={option.key} className={styles.option}>
+        <input type="checkbox" checked={selectedKeys.includes(option.key)} onChange={event => toggleOption(option.key, event.target.checked)} />
+        <span><strong>{option.label}</strong><span>{option.text}</span></span>
+      </label>) : <p>Inga ytterligare profiluppgifter finns att välja.</p>}
+    </fieldset>}
+    <section className={styles.disclosures} aria-label="Annons och AI-analys">
+      <JobRequirementsInsight jobId={jobId} />
+      {sent && <ApplicationAiWithdrawal jobId={jobId} />}
+      <details>
+        <summary>Vilka källuppgifter används i matchningen?</summary>
+        <div>
+          <p>Matchningen utgår från ditt granskade CV, sparade profilfakta och delade svar. Om du har angett postnummer används ett ungefärligt avstånd mellan postorten och arbetsorten. Din adress ingår inte. Källuppgifterna rensas före AI-anrop.</p>
+          <p>Företaget ser underlaget du delar ovan. Här ser du dina källuppgifter utan individuellt AI-betyg.</p>
+          <pre>{applicationSourceInput(preview.matching_input)}</pre>
+        </div>
+      </details>
+    </section>
+    {sent && <section className={styles.corrections}>
+      <h2>Rätta uppgifter</h2>
+      <p>Företaget får en notis om du delar ett rättat underlag. Tidigare AI-bedömningar hör till den äldre versionen och dina andra ansökningar påverkas inte.</p>
+      <div className={styles.correctionLinks}><Link href="/profile">Rätta min profil eller mitt CV</Link><Link href="/account/privacy-requests">Begär hjälp med en rättelse</Link></div>
+    </section>}
     {!sent && <p className={styles.note}>Om du väljer AI-bedömning kan ett AI-underlag hjälpa företaget att läsa ansökan. Företaget fattar rekryteringsbeslutet. <Link href="/privacy#profile-data">Så används dina uppgifter</Link>.</p>}
-    <p className={styles.note}>Uppladdade CV delas som originalfiler. Öppna filen ovan och kontrollera kontaktuppgifter eller bostadsadress innan du skickar. En borttagen gammal CV-fil kan bli otillgänglig; en ny fil delas först när du uppdaterar underlaget.</p>
+    {preview.packet.cv.documents.length > 0 && <p className={styles.note}>Kontrollera kontaktuppgifter i originalfilen. En borttagen fil kan bli otillgänglig och en ny fil delas först när du uppdaterar underlaget.</p>}
     <footer className={styles.actions}><button type="button" className="cta-btn" disabled={saving || state.status !== "ready"} aria-busy={saving} onClick={() => void save()}>{saving ? "Sparar…" : sent ? (preview.is_saved ? "Till mina ansökningar" : "Spara uppdaterad delning") : "Dela underlaget och skicka ansökan"}</button></footer>
   </main>;
 }

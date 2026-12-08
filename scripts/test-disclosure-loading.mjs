@@ -32,6 +32,7 @@ class View {
 const hooks={...realReact,
  useState(initial){const v=active,i=v.index++;if(!(i in v.slots))v.slots[i]=typeof initial==='function'?initial():initial;return [v.slots[i],value=>{v.slots[i]=typeof value==='function'?value(v.slots[i]):value;}];},
  useRef(initial){const v=active,i=v.index++;return v.slots[i]??={current:initial};},
+ useId(){return 'qa-disclosure-id';},
  useEffect(fn,deps){const v=active,i=v.index++,old=v.effects[i];if(!old||deps.some((d,n)=>!Object.is(d,old.deps[n])))v.effects[i]={fn,deps,pending:true,cleanup:old?.cleanup};},
 };
 let sdkOverride=null;
@@ -65,6 +66,15 @@ try {
  const Page=require('../app/applications/preview/page.tsx').default;
  const nodes=root=>!root||typeof root!=='object'?[]:[root,...(Array.isArray(root)?root:[root.props?.children]).flat(Infinity).flatMap(n=>nodes(n))];
  const packet={job_id:job,youth_user_id:user,cv:{text:'QA',documents:[]}};
+ const {ApplicationDisclosureView}=require('../components/application-disclosure-view.tsx');
+ const answeredPacket={...packet,identity:{full_name:'QA',age:null},practical:{availability:{}},profile_items:[],
+   answers:{standard:'QA standard answer'},followup_answers:[{question:'QA follow-up',answer:'QA follow-up answer'}]};
+ for(const youthPreview of [true,false]){
+  const disclosure=new View({type:ApplicationDisclosureView,props:{packet:answeredPacket,youthPreview}});
+  const content=nodes(disclosure.render());
+  assert.equal(content.filter(n=>n.props?.children==='QA follow-up answer').length,youthPreview?1:0);
+  assert.equal(content.filter(n=>n.props?.children==='QA standard answer').length,youthPreview?1:0);
+ }
  let wrapper=CandidateRecruitmentProfile({jobId:job,youthId:user});
  assert.notEqual(wrapper.key,CandidateRecruitmentProfile({jobId:job,youthId:'other'}).key);
  assert.notEqual(wrapper.key,CandidateRecruitmentProfile({jobId:'other',youthId:user}).key);
