@@ -53,6 +53,10 @@ try {
   assert.equal(calls[0].request.store, false);
   assert.doesNotMatch(calls[0].request.input, /diagnos|qa@example\.invalid/);
 
+  upstream = { facts: [{ field: "languages", quote: "engelska flytande" }], next_topic: "merits", question: "Har du något intyg som du vill ha med?" };
+  const shared = await send({ topic: "languages", remaining: ["merits"], answer: "Jag pratar svenska och engelska flytande" });
+  assert.equal((await shared.json()).facts.languages, "Jag pratar svenska och engelska flytande", "Chat retains the whole shared-level phrase when the model extracts only the last language");
+
   upstream = { facts: [{ field: "school", quote: "Östra Reals Gymnasium" }], next_topic: "merits", question: "Har du något intyg som du vill ha med?" };
   const school = await send({ topic: "education", answer: "Östra Reals Gymnasium", remaining: ["merits"] });
   assert.equal((await school.json()).facts.school, "Östra Reals Gymnasium");

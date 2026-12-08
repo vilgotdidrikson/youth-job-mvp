@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { authenticatedHeaders } from "@/lib/api-client";
 import { CV_SELECTION_SECTIONS, renderStructuredCv, setCvItemIncluded, type StructuredCvData } from "@/lib/structured-cv";
+import styles from "./cv-fact-review.module.css";
 import { cvFactFields, updateCvFact, cvReviewSnapshot, isCvTextAligned, CV_FACT_LABELS } from "@/lib/cv-fact-review";
 
-export function CvFactReview({ cv, sourceText, approved, onApprove, onChange, disabled = false, text, onSync, manual = false }: {
-  manual?: boolean; cv: StructuredCvData; sourceText: string; approved: boolean; onApprove: (approved: boolean) => void;
+export function CvFactReview({ cv, approved, onApprove, onChange, disabled = false, text, onSync, manual = false }: {
+  manual?: boolean; cv: StructuredCvData; approved: boolean; onApprove: (approved: boolean) => void;
   onChange: (cv: StructuredCvData) => void; disabled?: boolean; text?: string; onSync?: (cv: StructuredCvData) => void;
 }) {
   const [syncing, setSyncing] = useState(false);
@@ -39,10 +40,9 @@ export function CvFactReview({ cv, sourceText, approved, onApprove, onChange, di
     return { section, index, heading: typeof heading === "string" ? heading : `${CV_FACT_LABELS[section]} ${index + 1}` };
   }));
   const fields = cvFactFields(cv).filter((field) => field.value.trim() || ["role", "startDate", "endDate", "level", "duration"].includes(field.path.at(-1) ?? ""));
-  return <section className="card" style={{ padding: "1rem", margin: "1rem 0", display: "grid", gap: ".8rem" }} aria-label="Granska CV-fakta">
-    <h2 style={{ margin: 0, fontSize: "1.1rem" }}>Kontrollera dina uppgifter</h2>
-    <p style={{ margin: 0 }}>{manual ? "Kontrollera att uppgifterna stämmer. De sparas i din profil och används vid matchning." : "AI kan misstolka dina svar. Kolla särskilt datum, roller och språknivåer. Uppgifterna sparas i din profil och används vid matchning."}</p>
-    {text !== undefined && <p style={{margin:0}}>{text.trim().split(/\s+/).filter(Boolean).length} ord. Sikta på ett tydligt CV på ungefär en sida, upp till två när innehållet behövs. Texten kapas inte automatiskt; du kan korta och välja själv.</p>}
+  return <section className={styles.review} aria-label="Granska CV-fakta">
+    <h2>Kontrollera dina uppgifter</h2>
+    <p>{manual ? "Granska CV:t innan du sparar det." : "Kontrollera särskilt datum, roller och språknivåer i CV:t."}</p>
     {!aligned && <div role="status"><p>Du har ändrat CV-texten. Uppdatera uppgifterna innan du godkänner.</p>
       <button type="button" className="secondary-btn" disabled={manual || disabled || syncing || !text?.trim()} onClick={() => void syncFacts()}>{syncing ? "Uppdaterar uppgifterna…" : "Uppdatera uppgifterna från texten"}</button>
     </div>}
@@ -61,9 +61,8 @@ export function CvFactReview({ cv, sourceText, approved, onApprove, onChange, di
         </div>)}
       </fieldset>
     </details>}
-    <details><summary>Dina ursprungliga svar</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", font: "inherit", fontSize: ".85rem" }}>{sourceText}</pre></details>
-    <details open><summary>Dina uppgifter ({fields.length})</summary>
-      <p style={{ margin: ".6rem 0 0", fontSize: ".85rem" }}>Rättar du ett fält skrivs CV-texten om utifrån uppgifterna.</p>
+    {fields.length > 0 && <details><summary>Redigera CV-uppgifter</summary>
+      <p>Ändringar här uppdaterar CV-texten.</p>
       <div style={{ display: "grid", gap: ".65rem", marginTop: ".8rem" }}>{fields.map(({ path, label, value }) => <label key={path.join(".")} style={{ display: "grid", gap: ".25rem", fontSize: ".85rem" }}>
         <span>{label}</span>
         {path.at(-1) === "level" ? <select aria-label={label} disabled={locked} value={value} onChange={(event) => onChange(updateCvFact(cv, path, event.target.value))}>
@@ -72,11 +71,10 @@ export function CvFactReview({ cv, sourceText, approved, onApprove, onChange, di
           {["technical", "digital", "language", "other"].map((category) => <option key={category} value={category}>{({ technical: "Teknisk", digital: "Digital", language: "Språk", other: "Övrigt" })[category]}</option>)}
         </select> : <textarea aria-label={label} disabled={locked} value={value} rows={value.length > 100 ? 3 : 1} onChange={(event) => onChange(updateCvFact(cv, path, event.target.value))} style={{ width: "100%", boxSizing: "border-box", font: "inherit", padding: ".5rem", border: "1px solid var(--color-border)", borderRadius: 8 }} />}
       </label>)}</div>
-    </details>
-    <label style={{ display: "flex", alignItems: "flex-start", gap: ".6rem" }}>
-      <input type="checkbox" checked={approved && aligned} disabled={locked} onChange={(event) => onApprove(event.target.checked)} style={{ marginTop: ".25rem", flexShrink: 0 }} />
+    </details>}
+    <label className={styles.approval}>
+      <input type="checkbox" checked={approved && aligned} disabled={locked} onChange={(event) => onApprove(event.target.checked)} />
       <span>Jag har granskat CV:t och uppgifterna och godkänner att de sparas och används för matchning.</span>
     </label>
-    {!approved && <p style={{ margin: 0, fontSize: ".85rem" }}>Godkänn för att spara. Varje ändring kräver nytt godkännande.</p>}
   </section>;
 }

@@ -145,7 +145,7 @@
 .skeleton p { padding-inline: 20px; }
 
 /* Filter dialog (job-search-dialog.tsx). */
-.filterDialog { width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 26px; border: 1px solid var(--color-border); border-radius: var(--radius-xl); color: var(--color-text); background: var(--color-surface); box-shadow: var(--shadow-dialog); }
+.filterDialog:global(.mnw-modal-dialog) { width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 26px; border: 1px solid var(--color-border); border-radius: var(--radius-xl); color: var(--color-text); background: var(--color-surface); box-shadow: var(--shadow-dialog); }
 .filterDialog::backdrop { background: color-mix(in srgb, var(--color-plum-900) 40%, transparent); }
 .dialogHeader { display: flex; align-items: center; justify-content: space-between; }
 .dialogHeader h2 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); }

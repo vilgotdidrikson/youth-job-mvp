@@ -23,7 +23,7 @@ import { ADDRESS_SUGGESTIONS, CITY_SUGGESTIONS, COMPANY_NAME_SUGGESTIONS, JOB_TI
 import type { YouthDocument, YouthDocumentType } from "@/lib/types";
 import { renderStructuredCv, structuredCvFromForm, structuredCvToLegacy, type StructuredCvData } from "@/lib/structured-cv";
 import { CvFactReview } from "./cv-fact-review";
-import { cvReviewSnapshot, cvSourceText, hasApprovedCv } from "@/lib/cv-fact-review";
+import { cvReviewSnapshot, hasApprovedCv } from "@/lib/cv-fact-review";
 
 const STRENGTH_TIPS = [
   "Ansvarstagande",
@@ -478,7 +478,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
   const [cvText, setCvText] = useState("");
   const [structuredCv, setStructuredCv] = useState<StructuredCvData | null>(null);
   const [approvedCvSnapshot, setApprovedCvSnapshot] = useState<string | null>(null);
-  const [cvReviewSource, setCvReviewSource] = useState("");
   const reviewCv = structuredCv ?? structuredCvFromForm({ ...answers, work_experiences: workExperiences, educations, certificate_entries: certificates, other_entries: otherEntries });
   const cvFactsApproved = hasApprovedCv(approvedCvSnapshot, cvText, reviewCv);
   const [documents, setDocuments] = useState<YouthDocument[]>([]);
@@ -561,7 +560,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               showCvStep?: boolean;
               cvText?: string;
               structuredCv?: StructuredCvData;
-              cvReviewSource?: string;
             } | null;
             if (draft?.answers && typeof draft.step === "number" && draft.step >= FIRST_CV_STEP && draft.step < STEPS.length) {
               setAnswers((previous) => ({ ...previous, ...draft.answers }));
@@ -578,7 +576,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
               setShowCvStep(Boolean(draft.showCvStep));
               setCvText(draft.cvText ?? "");
               setStructuredCv(draft.structuredCv ?? null);
-              setCvReviewSource(draft.cvReviewSource ?? "");
               restoredDraft = true;
             }
           } catch {
@@ -615,9 +612,8 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
       showCvStep,
       cvText,
       structuredCv,
-      cvReviewSource,
     }));
-  }, [accountDetailsLoaded, answers, certificates, cvBuilder, cvDraftStorageKey, cvText, structuredCv, cvReviewSource, educations, flow, otherEntries, savedCertificates, savedEducations, savedWorkExperiences, selectedLanguages, selectedStrengths, showCvStep, step, voiceFinalize, workExperiences]);
+  }, [accountDetailsLoaded, answers, certificates, cvBuilder, cvDraftStorageKey, cvText, structuredCv, educations, flow, otherEntries, savedCertificates, savedEducations, savedWorkExperiences, selectedLanguages, selectedStrengths, showCvStep, step, voiceFinalize, workExperiences]);
 
   useEffect(() => {
     if (!cameraOpen || !cameraStreamRef.current || !cameraVideoRef.current) return;
@@ -725,7 +721,7 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
           className={formStyles.reviewText}
         />
 
-        <CvFactReview text={cvText} onSync={(cv) => { setApprovedCvSnapshot(null); setCvReviewSource(cvText); setStructuredCv(cv); }} cv={reviewCv} sourceText={cvReviewSource || cvSourceText(structuredCvFromForm({ ...answers, work_experiences: workExperiences, educations, certificate_entries: certificates, other_entries: otherEntries }))}
+        <CvFactReview text={cvText} onSync={(cv) => { setApprovedCvSnapshot(null); setStructuredCv(cv); }} cv={reviewCv}
           approved={cvFactsApproved} disabled={saving}
           onApprove={(approved) => setApprovedCvSnapshot(approved ? cvReviewSnapshot(cvText, reviewCv) : null)}
           onChange={(cv) => { setApprovedCvSnapshot(null); setStructuredCv(cv); setCvText(renderStructuredCv(cv)); }} />
@@ -1160,7 +1156,6 @@ export function YouthOnboardingFlow({ flow, cvBuilder = false, voiceFinalize = f
       other_entries: otherEntries.map(({ title, type, value }) => ({ title, type, value })),
     };
     setApprovedCvSnapshot(null);
-    setCvReviewSource(cvSourceText(voiceFinalize && structuredCv ? structuredCv : structuredCvFromForm(cvPayload), voiceConversation));
     try {
       const res = await fetch("/api/youth/cv/generate", {
         method: "POST",
