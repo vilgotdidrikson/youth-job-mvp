@@ -107,7 +107,7 @@ export function CvInterview({ owner, draft, history, input, onInput, onUpdate, o
     <div className={styles.chatFooter}>
       {prompt && <form onSubmit={event => { event.preventDefault(); void send(false); }}>
         <div className={styles.sendRow}>
-          <textarea ref={inputRef} value={input} rows={2} maxLength={cvInterviewAnswerLimit} readOnly={waiting || busy}
+          <textarea ref={inputRef} value={waiting ? "" : input} rows={2} maxLength={cvInterviewAnswerLimit} readOnly={waiting || busy}
             onChange={event => onInput(event.target.value)} onKeyDown={event => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();

@@ -1284,6 +1284,8 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="l02"></a>
 ### L02 SMTP och tillförlitliga e-postutskick
 
+- Uppföljning 2026-12-08: Vilgot / Codex, `codex/l02-n20-auth-cv-polish-20261208`. Inloggningen visar inte längre länken för att skicka ny bekräftelse. Funktionen nås via Hjälp och kontakt. Chromium vid 390 px verifierade vägen från inloggningen till hjälpen och det befintliga formuläret. Komponentproven för kontobekräftelse passerade utan utskick.
+
 - Samlad leverans för granskning 2026-11-19: Vilgot / Codex, `codex/f26-l02-review-readiness-20261119`, reservation `4f65a6c`. Kontomejl och L03:s redan införda beständiga fakturamejlkö är samordnade i [docs/L02.md](L02.md). Reproducerat ohanterat kastat RPC-fel före mejlroutens felgräns; databas-/SMTP-konstruktion omfattas nu av ett tomt 503-svar. Tio nya faktiska routefall, riktig lokal SMTP/PDF och auth-/kontoregressioner passerar. TypeScript, riktad ESLint, diff-check och standardproduktionsbygge (69 sidor) passerar; befintlig metadataBase-varning kvarstår. Ingen migration, nytt externt utskick eller hosted konfigurationsändring. Kvar för acceptans: verklig registreringsbekräftelse, full lösenordsåterställning/adressbyteskedja, hosted konfigurationskontroll och upprepat godkänt fakturamejlprov enligt fyra konkreta testfall i L02.md. Kodleverans för granskning, inte ny verifierad drift eller Klar.
 
 - Fortsättning reserverad före kodarbete 2026-11-19: Vilgot / Codex, `codex/f26-l02-review-readiness-20261119`, från aktuell dev `92b8069`. Samlad kodgranskning av kontomejl och L03:s införda beständiga fakturamejlkö, kvarvarande felhantering och acceptansprotokoll före För granskning. Öppna PR:er kontrollerade: endast äldre #40 mot master, ingen överlappande arbets-PR. Samordnas med F26; inga verkliga mejlutskick, SMTP-inställningar eller migrationer körs i denna etapp.
@@ -1642,6 +1644,8 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n20"></a>
 ### N20 Bygg hela jobbprofilen med chatt eller formulär
 
+- Uppföljning 2026-12-08: Vilgot / Codex, `codex/l02-n20-auth-cv-polish-20261208`. CV-chattens skrivfält visas tomt så fort svaret skickas. Bubblan visar svaret medan assistenten arbetar. Vid fel återkommer texten i skrivfältet för nytt försök. Chromium vid 390 och 1360 px verifierade vänteläge, fel och lyckat försök med simulerade svar. Produktionsbygge och CV-intervjuns regressioner passerade.
+
 - [x] Klar
 - Prioritet: P2
 - Global ordning: 13.5
@@ -1938,6 +1942,8 @@ Dokumentationsleverans: `codex/l13-l14-gdpr-plan-20261019`. L13/L14 är nya krav
 
 <a id="l15"></a>
 ### L15 Avtal och rättsligt underlag för behandling på sidan
+
+- Uppföljning 2026-12-08: Vilgot uppger att teamet med upprepade prov gick igenom samtliga flöden de bedömde som möjliga riskkällor och inte såg några problem. Ett exempel var personnummer i CV-skapandet. Teamets rapporterade observationer har lagts till i konsekvensbedömningen v0.4. Produktionskontroller och bedömning per berörd behandling hanteras enligt det underlaget.
 
 - DPIA-underlag 2026-11-09: MatchnWork_konsekvensbedomning_v01.docx är förifyllt med omfattning, behovsbedömning, dataflöden, nödvändighet/alternativ och åtta riskområden R1–R8 med åtgärder och verifieringskrav. Riskvärdena är preliminär intern prioritering; kvarstående risk är inte fastställd. Målgruppssynpunkter, ansvariga, volymer, rättsliga grunder, minderårigflöde, AI-klassificering, kontobevis, verifierade skydd och ansvarigt slutbeslut återstår. Kontroller: primärkällor och produktbeslut, renderad DPIA sex sidor och leverantörsunderlag sju sidor visuellt granskade. Ingen produktkod, modellkörning eller funktionstest ingår. Dokumentationsbranch codex/l14-l15-dpia-documents-20261109; befintliga ägare, reservationer och statusar behålls.
 
