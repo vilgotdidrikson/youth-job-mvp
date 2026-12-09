@@ -176,8 +176,10 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 ### DA-18/D02 · Högre chattvy på dator – 2026-12-09
 
-- Status: Pågår. Ansvarig: Vilgot / Codex. Branch: `codex/da18-desktop-chat-height-20261209` från dev `62cf219`.
+- Status: För granskning. Ansvarig: Vilgot / Codex. Branch: [`codex/da18-desktop-chat-height-20261209`](https://github.com/vilgotdidrikson/youth-job-mvp/compare/dev...codex/da18-desktop-chat-height-20261209) från dev `62cf219`.
 - Omfattning: Mer höjd för konversationen på dator, särskilt på lägre laptopskärmar. Öppna PR:er kontrollerade före byggstart.
+- Ändrat: Chattrubriken ligger i inkorgen, konversationen använder den tillgängliga skärmhöjden och den öppna rekryteringspanelen får ett eget höjdtak på dator.
+- Verifierat: Chromium före och efter med fiktiv API-data. Vid 1280 × 720 px växte konversationen från 530 till 598 px och meddelandeytan från 121 till 250 px med rekryteringsdetaljerna öppna. Skrivfältet syns vid 1280 × 600, 1280 × 720 och 1440 × 900. Mobilvyn och Tillbaka till inkorgen kontrollerades vid 375 px. Chattregressioner och riktad ESLint passerade.
 
 ### Reviderad produktinriktning – beställt 2026-10-18
 
