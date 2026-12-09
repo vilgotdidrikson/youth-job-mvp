@@ -5,12 +5,6 @@
   margin-block: 0.75rem;
 }
 
-.form label:has(input:not([type="checkbox"])) {
-  display: grid;
-  gap: 0.25rem;
-  width: 100%;
-}
-
 .text {
   margin-block: 0.75rem;
   overflow-wrap: anywhere;
@@ -44,6 +38,29 @@
 .registration .form {
   margin: 0;
   gap: 1rem;
+}
+
+.registration .form > label:has(:is(input:not([type="checkbox"]), select, textarea)) {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.registration .form :is(input:not([type="checkbox"]), textarea, select) {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.registration .form :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 .registration .form > label:has(input[type="checkbox"]) {
