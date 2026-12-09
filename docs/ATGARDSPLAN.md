@@ -1333,6 +1333,8 @@ Reserverat 2026-10-22: DA-02 enligt `docs/DESIGN_AUDIT_2026-10-22_1.md` (standar
 <a id="n26"></a>
 ### N26 Stripe Checkout och avstämning för testfakturor
 
+- För granskning 2026-12-09. Förberett kortbetalning för utfärdade fakturor med separat livekonfiguration och signerad avstämning. Behörighet, belopp, återförsök och dubbla aviseringar provades med fiktiva uppgifter. Skarp konfiguration och aktivering följs upp i [L03](L03.md#stripe-checkout-i-produktion).
+
 - [x] Klar
 - Prioritet: P2
 - Global ordning: 15.1, samordnas med L03.

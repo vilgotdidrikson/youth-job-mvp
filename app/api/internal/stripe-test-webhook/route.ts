@@ -1,4 +1,4 @@
-import { handleStripeTestWebhook } from "@/lib/server/stripe-test-checkout";
+import { handleStripeWebhook } from "@/lib/server/stripe-checkout";
 
 export const runtime = "nodejs";
-export const POST = handleStripeTestWebhook;
+export const POST = (request: Request) => handleStripeWebhook(request, "test");

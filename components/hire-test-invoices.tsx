@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getHireTestOffer, invoiceAmount, listHireInvoices, recordHireInvoicePayment, type HireBankInvoice, type HireTestInvoice } from "@/lib/hire-test-invoices";
 import { isInvoicePilotDev } from "@/lib/invoice-pilot";
 import styles from "./company-billing-settings.module.css";
-import { stripeCheckoutUrl, stripeTestCheckoutVisible } from "@/lib/stripe-test-checkout";
+import { stripeCheckoutUrl, stripeLiveCheckoutVisible, stripeTestCheckoutVisible } from "@/lib/stripe-checkout";
 import { getSupabaseClient } from "@/lib/supabase";
 
 type Invoice = HireTestInvoice | HireBankInvoice;
@@ -46,7 +46,8 @@ function InvoiceRow({ invoice, admin, onPaid, stripeUser }: { invoice: Invoice; 
     const current = await auth.getSession();
     const session = current.data.session;
     if (!stripeUser || current.error || session?.user.id !== stripeUser) throw new Error("Logga in igen för att fortsätta.");
-    const response = await fetch(`/api/company/stripe-test-checkout?invoice=${encodeURIComponent(invoice.id)}`, {
+    const mode = bank ? "live" : "test";
+    const response = await fetch(`/api/company/stripe-${mode}-checkout?invoice=${encodeURIComponent(invoice.id)}`, {
       method: "POST", cache: "no-store", credentials: "omit", redirect: "error",
       headers: { Authorization: `Bearer ${session.access_token}` }, signal: AbortSignal.timeout(25000),
     });
@@ -55,7 +56,7 @@ function InvoiceRow({ invoice, admin, onPaid, stripeUser }: { invoice: Invoice; 
     const latest = await auth.getSession();
     if (latest.error || latest.data.session?.user.id !== stripeUser) throw new Error("Kontot har ändrats. Öppna fakturan igen.");
     if (result?.paid === true) { onPaid(); return; }
-    const url = stripeCheckoutUrl(result?.url);
+    const url = stripeCheckoutUrl(result?.url, undefined, mode);
     if (!url) throw new Error("Stripe kunde inte öppnas.");
     window.location.assign(url);
   });
@@ -77,7 +78,10 @@ function InvoiceRow({ invoice, admin, onPaid, stripeUser }: { invoice: Invoice; 
     {invoice.invoice_email && <p>Fakturaadress för mejl <strong>{invoice.invoice_email}</strong></p>}
     {invoice.mail_state && <p>Mejlet · {deliveryLabels[invoice.mail_state]}</p>}
     <button className="secondary-btn" type="button" disabled={busy} onClick={() => void run(() => download(invoice))}>{bank ? "Ladda ner faktura (PDF)" : "Ladda ner testfaktura (PDF)"}</button>
-    {stripeUser && !bank && !invoice.held_at && !invoice.paid_at && <button className="cta-btn" type="button" onClick={checkout} disabled={busy}>Testbetala med Stripe</button>}
+    {stripeUser && !invoice.held_at && !invoice.paid_at && <>
+      {bank && <p>Har du redan betalat via bankgiro, invänta avstämning.</p>}
+      <button className="cta-btn" type="button" onClick={checkout} disabled={busy}>{bank ? "Betala med kort" : "Testbetala med Stripe"}</button>
+    </>}
     {admin && !invoice.held_at && !invoice.paid_at && <form onSubmit={settle}>
       <div className={styles.fields}>
         <label className={styles.field}>{bank ? "Inbetalt belopp (kr)" : "Simulerat belopp (kr)"}<input name="amount" type="number" min="1" max="1000" step="1" required disabled={busy}/></label>
@@ -132,6 +136,7 @@ function HireInvoices({ admin = false, live, showEmpty = false, stripeUser }: { 
 
 export function HireTestInvoices({ admin, companyView = false, userId }: { admin?: boolean; companyView?: boolean; userId?: string }) {
   const dev = isInvoicePilotDev();
-  const stripeUser = companyView && stripeTestCheckoutVisible() ? userId : undefined;
-  return <><HireInvoices admin={admin} live={false} showEmpty={companyView && dev} stripeUser={stripeUser}/><HireInvoices admin={admin} live showEmpty={companyView && !dev}/></>;
+  const testUser = companyView && !admin && stripeTestCheckoutVisible() ? userId : undefined;
+  const liveUser = companyView && !admin && stripeLiveCheckoutVisible() ? userId : undefined;
+  return <><HireInvoices admin={admin} live={false} showEmpty={companyView && dev} stripeUser={testUser}/><HireInvoices admin={admin} live showEmpty={companyView && !dev} stripeUser={liveUser}/></>;
 }
