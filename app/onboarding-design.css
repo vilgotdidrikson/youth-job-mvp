@@ -54,3 +54,6 @@
   .mnw-onboarding-card .cta-btn { flex:1; }
 }
 @media (prefers-reduced-motion:reduce) { .mnw-onboarding-progress span { transition:none; } }
+
+.mnw-onboarding-terms-layout { grid-template-columns: minmax(0, 588px); }
+.mnw-onboarding-terms-layout input[type="checkbox"] { min-height: 0; padding: 0; }

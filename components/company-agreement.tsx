@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
+import { RegistrationDocument } from "@/components/registration-document";
 import styles from "./company-agreement.module.css";
 
 type Agreement = {
   version: string;
   agreement: string;
   annex: string;
-  currentVersion: string;
   acceptedAt: string | null;
   endedAt: string | null;
   representative: string | null;
@@ -17,7 +17,6 @@ type Agreement = {
   acceptedOrganizationNumber: string | null;
   companyName: string | null;
   organizationNumber: string | null;
-  history: string[];
 };
 
 function downloadAgreement(document: Agreement) {
@@ -36,7 +35,6 @@ function downloadAgreement(document: Agreement) {
 
 export function CompanyAgreement({ onAccepted }: { onAccepted: () => void }) {
   const [agreement, setAgreement] = useState<Agreement | null>(null);
-  const [version, setVersion] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -47,12 +45,11 @@ export function CompanyAgreement({ onAccepted }: { onAccepted: () => void }) {
 
   useEffect(() => {
     const request = new AbortController();
-    getSupabaseClient().rpc("get_my_company_agreement", version ? { p_version: version } : {})
+    getSupabaseClient().rpc("get_my_company_agreement")
       .abortSignal(request.signal).then(({ data, error }) => {
         if (request.signal.aborted) return;
         setLoading(false);
-        if (error?.code === "PGRST202") return;
-        if (error) {
+        if (error || !data) {
           setError("Företagsavtalet kunde inte hämtas. Försök igen.");
           return;
         }
@@ -63,14 +60,14 @@ export function CompanyAgreement({ onAccepted }: { onAccepted: () => void }) {
         setError("Företagsavtalet kunde inte hämtas. Försök igen.");
       });
     return () => request.abort();
-  }, [version, retry]);
+  }, [retry]);
 
-  function load(selected?: string) {
+  function reload() {
     setChecked(false);
     setAuthorized(false);
     setError("");
     setLoading(true);
-    setVersion(selected ?? null);
+    setAgreement(null);
     setRetry(count => count + 1);
   }
 
@@ -90,7 +87,7 @@ export function CompanyAgreement({ onAccepted }: { onAccepted: () => void }) {
         p_authority: authorized,
       });
       if (error?.code === "40001") {
-        load();
+        reload();
         setError("En ny avtalsversion gäller. Läs den innan du godkänner.");
         return;
       }
@@ -98,7 +95,6 @@ export function CompanyAgreement({ onAccepted }: { onAccepted: () => void }) {
         throw new Error();
       }
       setAgreement(data as Agreement);
-      onAccepted();
     } catch {
       setError("Godkännandet kunde inte bekräftas. Kontrollera att e-postadressen är verifierad och företagsuppgifterna är ifyllda.");
     } finally {
@@ -107,32 +103,27 @@ export function CompanyAgreement({ onAccepted }: { onAccepted: () => void }) {
     }
   }
 
-  if (!agreement && !error) return null;
-  const needsAcceptance = agreement && agreement.version === agreement.currentVersion && !agreement.acceptedAt;
-  return <section className={`card ${styles.panel}`} aria-label="Företagsavtal">
-    <h2>Företagsavtal</h2>
-    {error && <p role="alert">{error} <button type="button" className="secondary-btn" onClick={() => load(version ?? undefined)}>Läs om avtalet</button></p>}
-    {loading && <p role="status">Hämtar avtal…</p>}
+  return <div className={styles.registration}>
+    <h1>Företagsavtal</h1>
+    {error && <p role="alert">{error} <button type="button" className="secondary-btn" onClick={reload}>Hämta avtalet igen</button></p>}
+    {loading && <p role="status">Hämtar avtalet…</p>}
     {agreement && !loading && <>
-      <p>{agreement.acceptedCompanyName ?? agreement.companyName} · {agreement.acceptedOrganizationNumber ?? agreement.organizationNumber}</p>
-      <details open={needsAcceptance || undefined}>
-        <summary>Avtal och dataskyddsbilaga · {agreement.version}</summary>
+      <p>{agreement.companyName} · {agreement.organizationNumber}</p>
+      <RegistrationDocument title="Företagsavtalet och dataskyddsbilagan" version={agreement.version}>
         <div className={styles.text}>{agreement.agreement}</div>
         <div className={styles.text}>{agreement.annex}</div>
-      </details>
-      <button type="button" className="secondary-btn" onClick={() => downloadAgreement(agreement)}>Spara avtalskopia</button>
-      {agreement.acceptedAt && <p role="status">Godkänt {new Date(agreement.acceptedAt).toLocaleDateString("sv-SE")} av {agreement.representative}{agreement.endedAt ? " · Avtalet har avslutats" : ""}</p>}
-      {needsAcceptance && <form key={agreement.version} className={styles.form} onSubmit={accept}>
+      </RegistrationDocument>
+      {agreement.acceptedAt && !agreement.endedAt && agreement.acceptedOrganizationNumber === agreement.organizationNumber?.replaceAll("-", "") ? <>
+        <p role="status">Godkänt {new Date(agreement.acceptedAt).toLocaleDateString("sv-SE")} av {agreement.representative}.</p>
+        <button type="button" className="secondary-btn" onClick={() => downloadAgreement(agreement)}>Spara avtalskopia</button>
+        <button type="button" className="cta-btn" onClick={onAccepted}>Fortsätt</button>
+      </> : <form key={agreement.version} className={styles.form} onSubmit={accept}>
         <label>Företrädarens namn<input name="representative" autoComplete="name" required maxLength={120} disabled={saving} /></label>
         <label>Företrädarens roll<input name="role" autoComplete="organization-title" required maxLength={120} disabled={saving} /></label>
-        <label><input type="checkbox" checked={checked} disabled={saving} onChange={event => setChecked(event.target.checked)} /> Jag godkänner företagsavtalet och dataskyddsbilagan.</label>
-        <label><input type="checkbox" checked={authorized} disabled={saving} onChange={event => setAuthorized(event.target.checked)} /> Jag har behörighet att företräda företaget.</label>
-        <button className="cta-btn" disabled={!checked || !authorized || saving}>{saving ? "Sparar…" : "Godkänn och skicka för granskning"}</button>
+        <label><input type="checkbox" checked={checked} required disabled={saving} onChange={event => setChecked(event.target.checked)} /> Jag godkänner företagsavtalet och dataskyddsbilagan.</label>
+        <label><input type="checkbox" checked={authorized} required disabled={saving} onChange={event => setAuthorized(event.target.checked)} /> Jag har behörighet att företräda företaget.</label>
+        <button className="cta-btn" disabled={!checked || !authorized || saving}>{saving ? "Sparar…" : "Godkänn avtalet"}</button>
       </form>}
-      {version && <button type="button" className="secondary-btn" onClick={() => load()}>Visa gällande avtal</button>}
-      {!version && agreement.history.filter(item => item !== agreement.version).map(item =>
-        <button key={item} type="button" className="secondary-btn" onClick={() => load(item)}>Visa tidigare godkänd version {item}</button>
-      )}
     </>}
-  </section>;
+  </div>;
 }
