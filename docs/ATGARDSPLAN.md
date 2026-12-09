@@ -159,6 +159,11 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 - Verifierat: Produktionsbygge, TypeScript, riktad ESLint, profil-, jobb-, modererings- och tillgänglighetsprov, designtokens och lokalt HTTP-prov av startsidans länk och `/jobb`.
 - Återstår: Visuell granskning av knapparna och tangentbordsprov av övergången från år till månad i svensk datumordning.
 
+### Lanseringsfixar för Upptäck, kandidatvyn, annonsbyggaren och matchningen – 2026-12-09
+
+- Status: Pågår. Ansvarig: Vilgot / Codex. Branch: `codex/da18-f26-release-polish-20261209` från dev `7d377c6`.
+- Omfattning: Tomt jobbflöde, annonsväljare och design i kandidatvyn, samlade annonskrav, språk utan obligatorisk nivå, matchningsunderlag från CV och jobbprofil samt automatiska kompletteringsfrågor. Samordnar DA-18, N25, F05/F26, N19 och N24. Öppna PR:er kontrollerade före byggstart.
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).
