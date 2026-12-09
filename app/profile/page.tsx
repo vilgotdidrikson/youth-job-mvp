@@ -401,7 +401,7 @@ const { user, profile, loading, logout, status, error: sessionError } = useRequi
 
       </section>}
       {profileTab === "cv" && <div {...tabPanelProps("company-profile", "cv")}><CompanyMatchProfileForm userId={user.id} /></div>}
-      {profileTab === "invoices" && <div className="company-profile-settings" {...tabPanelProps("company-profile", "invoices")}><HireTestInvoices key={user.id} userId={user.id} companyView/><CompanyBillingSettings userId={user.id}/></div>}
+      {profileTab === "invoices" && <div className="company-profile-settings" {...tabPanelProps("company-profile", "invoices")}><HireTestInvoices key={user.id} userId={user.id} companyView employment={query.get("employment") ?? undefined}/><CompanyBillingSettings userId={user.id}/></div>}
       {profileTab === "settings" && <div className="company-profile-settings" {...tabPanelProps("company-profile", "settings")}><section className="card company-profile-account"><h2>Ditt konto</h2><p>{user.email}</p><SupportLinks/><Link href={COMPANY_ROUTES.invoices}>Hantera fakturor och fakturauppgifter</Link></section>{accountSecurityCard}<BlockedContacts key={user.id} userId={user.id} /><section className="card company-profile-session"><h2>Kontoinställningar</h2><button type="button" className="secondary-btn" disabled={loggingOut} onClick={() => void handleLogout()}>{loggingOut ? "Loggar ut…" : "Logga ut"}</button><ExportAccountControl userId={user.id}/><DeleteAccountControl userId={user.id} email={user.email} role={profile.role} className="company-profile-delete"/></section></div>}
     </main>;
   }

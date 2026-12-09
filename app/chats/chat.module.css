@@ -38,8 +38,6 @@
 .options > div { position:absolute;right:0;top:100%;z-index:5;display:grid;gap:8px;min-width:200px;padding:12px;border:1px solid var(--color-border);border-radius:14px;background:var(--color-surface);box-shadow:0 12px 30px rgba(var(--color-text-rgb),.07); }
 .options button { padding:10px;min-height:44px;border:0;border-radius:8px;color:var(--color-text);background:var(--color-canvas);text-align:left;font-size:.76rem; }
 .jobLink { display:block;color:var(--accent);padding:10px;text-decoration:none;font-size:.76rem; }
-.nextSteps { flex-shrink:0;border-bottom:1px solid var(--color-divider);background:var(--color-surface);max-height:35dvh;overflow:auto; }
-.nextSteps > summary { min-height:44px;padding:12px 20px;color:var(--color-brand);font-size:var(--text-sm);font-weight:var(--weight-medium);cursor:pointer; }
 .messages { flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:20px 24px;overflow-y:auto;overscroll-behavior:contain;background:var(--color-surface); }
 .messageGroup { display:flex;flex-direction:column;gap:8px; }
 .date { align-self:center;margin:8px 0;padding:4px 10px;border:1px solid var(--color-border);border-radius:var(--radius-pill);background:var(--color-surface);color:var(--color-text-muted);font-size:var(--text-xs); }
@@ -92,12 +90,11 @@
  .conversationHeader { display:grid;grid-template-columns:44px 38px minmax(0,1fr) 44px;grid-template-areas:"back avatar identity options" ". . status .";padding:calc(12px + env(safe-area-inset-top)) 14px 12px;gap:4px 8px; }.conversationHeader .avatar { grid-area:avatar;width:38px;height:38px; }
  .conversationHeader > div { grid-area:identity; }.conversationHeader .matchStatus { grid-area:status;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }.conversationHeader .options { grid-area:options; }
  .mobileBack { grid-area:back;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--color-text-muted); }.mobileBack svg { transform:rotate(180deg);width:18px; }
- .nextSteps > summary { padding:12px 20px; }.messages { padding:16px;min-height:0; }.nextSteps { max-height:min(35dvh,calc(var(--chat-visible-height,100dvh) * .3)); }.bubble { max-width:86%; }
+ .messages { padding:16px;min-height:0; }.nextSteps { max-height:min(35dvh,calc(var(--chat-visible-height,100dvh) * .3)); }.bubble { max-width:86%; }
  .composer { padding:8px 12px 12px; }
 }
 @media (min-width:721px) {
  .heading h1 { font-size:var(--text-xl); }
- .nextSteps { max-height:min(32%, 260px); }
 }
 @media (max-height:600px) and (min-width:721px) {
  .page { --chat-top:98px; --chat-bottom:12px; }
