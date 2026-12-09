@@ -244,8 +244,13 @@ function ChatsWorkspace({ user, profile }: { user: { id: string }; profile: { ro
     : <><Link href="/swipe" className={styles.primary}>Upptäck jobb <UiIcon name="arrow"/></Link><Link href="/applications" className={styles.secondary}>Se dina ansökningar</Link></>;
 
   return <main ref={pageRef} className={`${styles.page} ${selected ? styles.hasConversation : ""}`}>
-    <header className={styles.heading}><div className={styles.headingRow}><h1>Meddelanden</h1><NotificationLink/></div></header>
-    <div className={styles.workspace}><aside className={styles.inbox} aria-label="Inkorg"><div className={styles.inboxHeader}><h2 className="sr-only">Inkorg, {conversations.length} samtal</h2><label className={styles.search}><span className="sr-only">Sök bland chattar</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Sök namn eller jobb"/></label></div>
+    <div className={styles.workspace}>
+      <aside className={styles.inbox} aria-label="Inkorg">
+        <header className={styles.inboxHeader}>
+          <div className={styles.heading}><h1>Meddelanden</h1><NotificationLink/></div>
+          <h2 className="sr-only">Inkorg, {conversations.length} samtal</h2>
+          <label className={styles.search}><span className="sr-only">Sök bland chattar</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Sök namn eller jobb"/></label>
+        </header>
       {error && listState !== "error" && <div className={styles.listNote}><p role="alert">{error}</p><button type="button" className={styles.secondary} onClick={() => void loadConversations()}>Försök igen</button></div>}
       {listState === "loading" ? <p className={styles.listNote} role="status">Hämtar matchningar…</p> : listState === "error" ? <div className={styles.listNote}><p role="alert">{error}</p><button className={styles.secondary} onClick={() => void loadConversations()}>Försök igen</button></div> : visible.length === 0 ? <div className={`${styles.listNote} ${search ? "" : styles.inboxEmpty}`}><UiIcon name="chat"/><h3>{search ? "Ingen chatt hittades" : "Dina matchningar landar här"}</h3><p>{search ? "Prova ett annat namn eller jobb." : "När båda visar intresse kan ni börja prata."}</p>{!search && <div className={styles.listActions}>{emptyNextStep}</div>}</div> : <div className={styles.contacts}>{visible.map(item => <button key={item.conv.id} className={`${styles.contact} ${selectedId === item.conv.id ? styles.contactActive : ""}`} type="button" aria-pressed={selectedId === item.conv.id} onClick={event => { inboxOpener.current = event.currentTarget; select(item.conv.id); }}><span className={styles.avatar}>{initials(item.otherName)}</span><span className={styles.contactText}><strong>{item.otherName}</strong><span>{item.jobTitle || "Din matchning"}</span><StatusBadge status={badgeStatus(item.status)} label={statusLabels[item.status] || item.status}/></span></button>)}</div>}
     </aside><section className={styles.conversation} aria-label={selected ? `Samtal med ${selected.otherName}` : "Konversation"}>{selected ? <>
