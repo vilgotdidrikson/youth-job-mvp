@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
 import { createLatestRead, type ReadState } from "@/lib/latest-read";
 import { readAssessmentHistory, type AssessmentHistoryEntry } from "@/lib/assessment-history";
+import { assessmentEvidenceCopy } from "@/lib/assessment-evidence-copy";
 import styles from "./candidate-assessment-history.module.css";
 
 const STATUS = { fulfilled: "Stöd i underlaget", unfulfilled: "Uttrycklig motsägelse", unknown: "Uppgift saknas" };
@@ -35,8 +36,7 @@ function HistoryContent({ jobId, youthId }: { jobId: string; youthId: string }) 
     {state.status === "error" && <><p className={styles.error} role="alert">{state.message}</p><button type="button" className="secondary-btn" onClick={() => { if (!loading.current) void reader.current?.load(); }}>Försök igen</button></>}
     {state.status === "ready" && (state.value.length ? state.value.map(item => <details key={item.id} className={styles.entry}>
       <summary>Kriterieversion {item.version} · <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("sv-SE")}</time></summary>
-      <p>{item.explanation}</p>
-      <ul>{item.criteria.map(criterion => <li key={criterion.id} data-status={criterion.status}><strong>{criterion.label}</strong><span>{STATUS[criterion.status]}</span>{criterion.evidence && <blockquote>{criterion.evidence}</blockquote>}</li>)}</ul>
+      <ul>{item.criteria.map(criterion => <li key={criterion.id} data-status={criterion.status}><strong>{criterion.label}</strong><span>{STATUS[criterion.status]}</span>{criterion.evidence && <blockquote>{assessmentEvidenceCopy(criterion.evidence)}</blockquote>}</li>)}</ul>
     </details>) : <p>Inga sparade bedömningar ännu.</p>)}
   </div>;
 }

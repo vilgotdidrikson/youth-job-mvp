@@ -54,3 +54,8 @@
 }
 
 .root .header p { font-size: var(--text-md); font-weight: var(--weight-regular); color: var(--color-text-muted); }
+
+.profileOnly { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items: start; }
+.profileOnly .panel { padding: 14px 16px; background: var(--color-surface-soft); box-shadow: none; }
+.profileOnly dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; }
+.profileOnly dd { margin: 0; }

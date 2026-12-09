@@ -39,15 +39,15 @@ const outer=new View({type:CandidateAssessmentHistory,props:{jobId:'job-a',youth
 assert.equal(nodes(outer.render()).some(n=>n.type?.name==='HistoryContent'),false);assert.equal(pending.length,0,'Closed history performs no query');
 outer.render().props.onToggle({currentTarget:{open:true}});
 const content=nodes(outer.render()).find(n=>n.type?.name==='HistoryContent');let view=new View(content);view.render();view.effectsNow();assert.match(text(view.render()),/Hämtar/);
-pending.at(-1).resolve({data:[row],error:null});await settle();assert.match(text(view.render()),/Fiktivt underlag/);
+pending.at(-1).resolve({data:[row],error:null});await settle();assert.match(text(view.render()),/Helgarbete/);
 // New completed assessment gets a new content instance; old results disappear.
 outer.element.props.revision='new-version';assert.notEqual(content.key,nodes(outer.render()).find(n=>n.type?.name==='HistoryContent').key);
 outer.element.props.jobId='other';assert.notEqual(content.key,nodes(outer.render()).find(n=>n.type?.name==='HistoryContent').key);outer.element.props.jobId='job-a';
 outer.render().props.onToggle({currentTarget:{open:false}});assert.equal(nodes(outer.render()).some(n=>n.type?.name==='HistoryContent'),false);view.stop();
 view=new View(content);view.render();view.effectsNow();pending.at(-1).resolve({error:{message:'Denied'},data:null});await settle();assert.match(text(view.render()),/kunde inte hämtas/);
 const retry=nodes(view.render()).find(n=>n.type==='button');const before=pending.length;retry.props.onClick();retry.props.onClick();assert.equal(pending.length,before+1,'Stale retry handlers cannot duplicate requests');pending.at(-1).resolve({data:[],error:null});await settle();assert.match(text(view.render()),/Inga sparade/);view.stop();
-view=new View(content);view.render();view.effectsNow();const hung=pending.at(-1);await new Promise(r=>setTimeout(r,35));assert.equal(hung.signal.aborted,true);assert.match(text(view.render()),/kunde inte hämtas/);hung.resolve({data:[row],error:null});await settle();assert.doesNotMatch(text(view.render()),/Fiktivt underlag/);
+view=new View(content);view.render();view.effectsNow();const hung=pending.at(-1);await new Promise(r=>setTimeout(r,35));assert.equal(hung.signal.aborted,true);assert.match(text(view.render()),/kunde inte hämtas/);hung.resolve({data:[row],error:null});await settle();assert.doesNotMatch(text(view.render()),/Helgarbete/);
 nodes(view.render()).find(n=>n.type==='button').props.onClick();const detached=pending.at(-1);view.stop();const updates=view.updates;detached.resolve({data:[row],error:null});await settle();assert.equal(view.updates,updates,'Unmount blocks late updates');assert.equal(detached.signal.aborted,true);
-view=new View(content);view.render();view.effectsNow();const old=pending.at(-1);view.replay();assert.equal(old.signal.aborted,true);pending.at(-1).resolve({data:[row],error:null});await settle();assert.match(text(view.render()),/Fiktivt underlag/);view.stop();
+view=new View(content);view.render();view.effectsNow();const old=pending.at(-1);view.replay();assert.equal(old.signal.aborted,true);pending.at(-1).resolve({data:[row],error:null});await settle();assert.match(text(view.render()),/Helgarbete/);view.stop();
 }finally{Module._load=original;}
 console.log('PASS: lazy scoped history, SDK filters/abort, empty/error/retry, duplicate clicks, deadline with late response, unmount, Strict Mode and scope/revision isolation.');

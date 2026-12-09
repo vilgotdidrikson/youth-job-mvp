@@ -80,14 +80,22 @@ try{
  tree=detail.render();
  const activeRow=nodes(tree).find(n=>n.type==='button'&&n.props['aria-pressed']&&n.props.className?.startsWith('company-applicant-row'));
  assert.match(JSON.stringify(activeRow),/Andra testkandidaten/);
- const profileCard=nodes(tree).find(n=>n.type==='article'&&n.props.className?.startsWith('company-candidate-profile'));
- const siblingKeys=[profileCard.props.children].flat(Infinity).filter(n=>n&&typeof n==='object'&&n.key!=null).map(n=>n.key);
- assert.equal(new Set(siblingKeys).size,siblingKeys.length,'candidate detail siblings need unique keys so the previous candidate unmounts');
- assert.ok(siblingKeys.filter(key=>key.includes('another-youth')).length>=3,'video, disclosure and assessment follow the selected candidate');
+ const candidateTabs=()=>nodes(tree).find(n=>n.props?.label==='Visa del av ansökan');
+ assert.equal(candidateTabs().props.value,'assessment');
+ assert.deepEqual(candidateTabs().props.items.map(item=>item.label),['Matchning','Profil','CV','Svar']);
+ candidateTabs().props.onChange('profile');tree=detail.render();
+ const profileKeys=nodes(tree).flatMap(n=>n.key?.includes('another-youth')?[n.key]:[]);
+ assert.equal(new Set(profileKeys).size,profileKeys.length,'candidate sections keep unique, scoped keys');
+ assert.ok(profileKeys.some(key=>key.startsWith('disclosure:')));
+ candidateTabs().props.onChange('answers');tree=detail.render();
+ const questions=nodes(tree).find(n=>n.key==='questions:job-b:another-youth');
+ assert.equal(questions.props.youthId,'another-youth');assert.equal(questions.props.jobId,'job-b');
  detail.props={...detail.props,candidateId:'same-youth'};
  tree=detail.render();detail.flush();
+ assert.equal(candidateTabs().props.value,'assessment','a new candidate starts on matching');
  const cvRequests=[];globalThis.fetch=async(url,options)=>{const p=deferred();cvRequests.push({url,options,...p});return p.promise};
- let button=nodes(tree).find(n=>n.type==='button'&&n.props.children==='Öppna CV');button.props.onClick();await settle();assert.deepEqual(JSON.parse(cvRequests[0].options.body),{jobId:'job-b',youthUserId:'same-youth'});
+ candidateTabs().props.onChange('cv');await settle();tree=detail.render();
+ assert.deepEqual(JSON.parse(cvRequests[0].options.body),{jobId:'job-b',youthUserId:'same-youth'});
  const label=n=>typeof n==='string'?n:Array.isArray(n)?n.map(label).join(''):n?.props?label(n.props.children):'';const accept=nodes(tree).find(n=>n.type==='button'&&label(n).startsWith('Intresserad'));await Promise.all([accept.props.onClick(),accept.props.onClick()]);await settle();assert.equal(calls.filter(args=>args[0]==='job-b'&&args[1]==='same-youth'&&args[2]==='interested').length,1,'double decision only writes once with this ad');
  detail.stop();cvRequests[0].resolve(Response.json({kind:'text',text:'Old content'}));await settle();assert.ok(!JSON.stringify(detail.render()).includes('Old content'),'late CV cannot open after leaving');
  // Real Supabase SDK: query filters, cancellation, ownership and submitted-only list.

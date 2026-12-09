@@ -4,12 +4,14 @@ import type { ApplicationFollowup } from "@/lib/application-completions";
 
 export const COMPANY_QUESTION_MAX_LENGTH = 500;
 export function normalizedCompanyQuestion(text: string): string { return text.trim(); }
-export async function getCompanyQuestions(jobId: string, youthId: string, signal: AbortSignal): Promise<ApplicationFollowup[]> {
-  const { data, error } = await getSupabaseClient().from("application_followups").select("*")
-    .eq("job_id", jobId).eq("youth_user_id", youthId).eq("question_source", "company").order("created_at").order("id").abortSignal(signal);
-  if (error || !Array.isArray(data) || data.some(row => row.job_id !== jobId || row.youth_user_id !== youthId || row.question_source !== "company")) throw new Error("Frågorna kunde inte hämtas.");
+export async function getCompanyQuestions(jobId: string, youthId: string, signal: AbortSignal, includeAutomatic = false): Promise<ApplicationFollowup[]> {
+  let query = getSupabaseClient().from("application_followups").select("*").eq("job_id", jobId).eq("youth_user_id", youthId);
+  if (!includeAutomatic) query = query.eq("question_source", "company");
+  const { data, error } = await query.order("created_at").order("id").abortSignal(signal);
+  if (error || !Array.isArray(data) || data.some(row => row.job_id !== jobId || row.youth_user_id !== youthId || (!includeAutomatic && row.question_source !== "company"))) throw new Error("Frågorna kunde inte hämtas.");
   return data as ApplicationFollowup[];
 }
+
 export async function sendCompanyQuestion(jobId: string, youthId: string, text: string, requestKey: string): Promise<ApplicationFollowup> {
   const question = normalizedCompanyQuestion(text);
   if (!question || question.length > COMPANY_QUESTION_MAX_LENGTH) throw new Error("Skriv en fråga på högst 500 tecken.");
