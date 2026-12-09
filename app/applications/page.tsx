@@ -207,7 +207,7 @@ function ApplicationsPageContent() {
       {!loading && tab === "all" && retiredRows.map(row => <RetiredApplicationCard key={row.job_id} record={row}/>)}
       {!loading && visibleCount === 0 && (tab !== "all" || retiredRows.length === 0) && <section className="applications-empty"><UiIcon name={tab === "all" ? "briefcase" : "check"} width="32" height="32" /><h2>{tab === "questions" ? checking ? "Vi går igenom ditt underlag" : "Inga frågor att besvara just nu" : tab === "unsent" ? "Allt är skickat" : "Ditt nästa jobb börjar här"}</h2><p>{tab === "questions" ? "Nya kompletteringsfrågor dyker upp här och i dina notiser." : tab === "unsent" ? "Du har inga sparade intressen som väntar på att skickas." : "När du söker ett jobb samlar vi din ansökan här."}</p><Link className="cta-btn" href="/swipe">Upptäck jobb</Link></section>}
       </div>
-    </section><aside className="applications-aside"><UiIcon name="info" width="24" /><h2>Om kompletteringar</h2><p>Frågorna är frivilliga. Dina svar läggs till i den ansökan du redan skickat.</p><Link href="/notifications">Till din aktivitet <UiIcon name="arrow" width="16" /></Link><Link href="/youth/cv">Se ditt CV <UiIcon name="arrow" width="16" /></Link></aside></div>
+    </section><aside className="applications-aside"><UiIcon name="info" width="24" /><h2>Om kompletteringar</h2><p>Frågorna är frivilliga. Dina svar läggs till i den ansökan du redan skickat.</p><Link href="/notifications">Till din aktivitet <UiIcon name="arrow" width="16" /></Link><Link href="/profile?tab=work&section=cv">Se ditt CV <UiIcon name="arrow" width="16" /></Link></aside></div>
   </main>;
 }
 

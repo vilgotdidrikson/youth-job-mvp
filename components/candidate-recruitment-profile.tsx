@@ -31,6 +31,6 @@ function CandidateDisclosure({ jobId, youthId }: { jobId: string; youthId: strin
     const unsubscribe = subscribeVisibleRefresh(() => current.load());
     return () => { unsubscribe(); current.stop(); reader.current = null; };
   }, [jobId, youthId]);
-  return state.status === "ready" ? <ApplicationDisclosureView packet={state.value} />
+  return state.status === "ready" ? <ApplicationDisclosureView packet={state.value} profileOnly />
     : <DisclosureLoadState error={state.status === "error" ? state.message : undefined} retry={() => void reader.current?.load()} />;
 }

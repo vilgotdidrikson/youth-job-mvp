@@ -167,6 +167,13 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 - Verifierat: Produktionsbygge, TypeScript och riktade tester för språk, helgtillgänglighet, matchningsunderlag, annonsbyte, utkast, annonsredigering och kompletteringar. SQL-migration `20261209120616` verifierad i DevStaging med befintliga och tomma språknivåer.
 - Drift: DevStaging-arbetaren för matchning låg avstängd utan mål trots aktivt schema. Kopplas till dev efter att deployen är klar. Inloggad acceptans i dev återstår för företagets och ungdomens vyer.
 
+### Kandidatvy, chattar och CV-länk inför lansering – 2026-12-09
+
+- Status: För granskning. Ansvarig: Vilgot / Codex. Branch: [`codex/da18-candidate-chat-polish-20261209`](https://github.com/vilgotdidrikson/youth-job-mvp/compare/dev...codex/da18-candidate-chat-polish-20261209) från dev `6c0e83b`.
+- Omfattning: Kandidatvyn efter #290, begripligt matchningsunderlag, samlade svar, CV-länk från ansökningar, ungdomens profil samt mobil- och datorlayout för chattar. Öppna PR:er kontrollerade före byggstart.
+- Ändrat: Kandidatvyn har fyra fasta flikar, bred CV-yta och beslut nära kandidatens namn. Svar och kompletteringar ligger på ett ställe. Matchningsvyn visar kriterier med stöd, motsägelse och saknat underlag. Historiken har större mellanrum och tekniska CV-fält visas som läsbar text. Ungdomens ansökningar länkar direkt till det sparade CV:t. Panelen Bekräftad erfarenhet är borttagen från jobbprofilen. Chatthuvudet fungerar med långa namn på mobil och chattpanelen har mer utrymme på dator.
+- Verifierat: Produktionsbygge med TypeScript, riktad ESLint, kandidat-, chatt-, historik-, fråge-, CV- och tillgänglighetsregressioner. Chromium med fiktiv API-data vid 320–1440 px, inklusive långt CV, beslut vid kandidatnamnet, komplett Svar-flik, långa chattnamn och CV-länken från ansökningar. Fysisk mobilkontroll återstår.
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).

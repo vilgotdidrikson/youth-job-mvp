@@ -13,9 +13,13 @@ const nodes=root=>!root||typeof root!=='object'?[]:[root,...(Array.isArray(root)
 const button=(v,label)=>{const b=nodes(v.render()).find(n=>n.type==='button'&&text(n)===label);assert.ok(b,label);return b};
 const row=(args,id='qa-question')=>({id,job_id:args.p_job_id,youth_user_id:args.p_youth_user_id,question_source:'company',request_key:args.p_request_key,question:args.p_question,status:'pending',answer:'',created_at:'2026-10-27T12:00:00Z'});
 try{
- const {CompanyApplicationQuestions}=require('../components/company-application-questions.tsx');const props={jobId:'qa-job-a',youthId:'qa-youth-a',canAsk:true};const wrapper=CompanyApplicationQuestions(props);
+ const {CompanyApplicationQuestions}=require('../components/company-application-questions.tsx');const props={jobId:'qa-job-a',youthId:'qa-youth-a',canAsk:true,application:{questions:[{id:'q1',question:'Vilket språk talar du?'}],answers:{q1:'Uppgift från profil/CV: languages[0].name: Svenska'}}};const wrapper=CompanyApplicationQuestions(props);
  assert.notEqual(wrapper.key,CompanyApplicationQuestions({...props,jobId:'qa-job-b'}).key);assert.notEqual(wrapper.key,CompanyApplicationQuestions({...props,youthId:'qa-youth-b'}).key);
- let view=new View(wrapper);view.render();view.flush();assert.deepEqual(reads[0].filters,{job_id:props.jobId,youth_user_id:props.youthId,question_source:'company'});reads[0].resolve({data:[],error:null});await settle();
+ let view=new View(wrapper);view.render();view.flush();assert.deepEqual(reads[0].filters,{job_id:props.jobId,youth_user_id:props.youthId});
+ const automatic={...row({p_job_id:props.jobId,p_youth_user_id:props.youthId,p_question:'När kan du börja?'},'qa-auto'),status:'answered',answer:'På måndag.',question_source:'automatic'};
+ reads[0].resolve({data:[automatic,{...automatic,id:'qa-auto-pending',status:'pending'},{...automatic,id:'qa-auto-pending-two',status:'pending'}],error:null});await settle();
+ assert.match(text(view.render()),/Språk: Svenska/);assert.match(text(view.render()),/På måndag/);
+ assert.equal(button(view,'Ställ en kompletteringsfråga').props.disabled,false,'automatic questions do not count toward the employer limit');
  button(view,'Ställ en kompletteringsfråga').props.onClick();nodes(view.render()).find(n=>n.type==='textarea').props.onChange({target:{value:'  Vilka arbetsuppgifter hade du?  '}});
  let form=nodes(view.render()).find(n=>n.type==='form');form.props.onSubmit({preventDefault(){}});form.props.onSubmit({preventDefault(){}});assert.equal(writes.length,1);const key=writes[0].args.p_request_key;assert.equal(writes[0].args.p_question,'Vilka arbetsuppgifter hade du?');
  writes[0].reject(Error('Uncertain transport'));await settle();assert.equal(nodes(view.render()).find(n=>n.type==='textarea').props.value,'  Vilka arbetsuppgifter hade du?  ');
