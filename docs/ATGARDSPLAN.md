@@ -181,6 +181,10 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 - Ändrat: Chattrubriken ligger i inkorgen, konversationen använder den tillgängliga skärmhöjden och den öppna rekryteringspanelen får ett eget höjdtak på dator.
 - Verifierat: Chromium före och efter med fiktiv API-data. Vid 1280 × 720 px växte konversationen från 530 till 598 px och meddelandeytan från 121 till 250 px med rekryteringsdetaljerna öppna. Skrivfältet syns vid 1280 × 600, 1280 × 720 och 1440 × 900. Mobilvyn och Tillbaka till inkorgen kontrollerades vid 375 px. Chattregressioner och riktad ESLint passerade.
 
+### Pågående arbete 2026-12-09
+
+- L04/N26 · Codex · `codex/l04-n26-hire-payment-20261209` · Pågår. Tydligare registrering och bekräftelse av anställning samt betalningsval för företaget.
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).
