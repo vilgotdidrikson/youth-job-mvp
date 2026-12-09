@@ -23,6 +23,7 @@ export type DiscoveryFilterValues = SearchFilterValues;
 export interface DiscoveryFilterOptions { cities: string[]; categories: string[]; employmentTypes: string[]; }
 interface Props {
   undoTitle?: string; undoing?: boolean; undoDisabled?: boolean; onUndo?: () => Promise<void>;
+  launchEmpty?: boolean;
   resultCount?: number; hasMore?: boolean; onLoadMore?: () => void; onSeen?: (id: string) => Promise<void>;
   jobs: JobPost[]; savedJobs: JobPost[]; savedIds: Set<string>; showingSaved: boolean;
   cvCompleted: boolean; draftCount: number; loading: boolean; error: string; notice?:string;
@@ -33,7 +34,7 @@ interface Props {
   onSave: (job: JobPost, saved: boolean) => Promise<void>;
 }
 
-export function JobDiscovery({ resultCount, undoTitle, undoing, undoDisabled, onUndo, hasMore, onLoadMore, onSeen, jobs, savedJobs, savedIds, showingSaved, cvCompleted, loading, error, notice, filters, options, onFilter, onFiltersChange, onDecision, onSave }: Props) {
+export function JobDiscovery({ launchEmpty, resultCount, undoTitle, undoing, undoDisabled, onUndo, hasMore, onLoadMore, onSeen, jobs, savedJobs, savedIds, showingSaved, cvCompleted, loading, error, notice, filters, options, onFilter, onFiltersChange, onDecision, onSave }: Props) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const current = jobs[0];
   const [aiJobId, setAiJobId] = useState<string | null>(null);
@@ -69,7 +70,10 @@ export function JobDiscovery({ resultCount, undoTitle, undoing, undoDisabled, on
     </div>}
     <div className={styles.layout}><section className={styles.mainColumn} aria-label="Upptäck jobb">
       {(undoTitle || undoing) && <div className={styles.undoNotice}><span role="status">{undoing ? "Ångrar bortvalet…" : `Du valde Inte nu för ${undoTitle}.`}</span><button type="button" className={styles.secondaryButton} disabled={undoing || undoDisabled} onClick={() => void onUndo?.()} aria-label={`Ångra bortval av ${undoTitle ?? "jobbet"}`}>Ångra</button></div>}
-      {notice && <p className={styles.sentNotice} role="status"><UiIcon name="check" width="17"/>{notice}</p>}{error && <div role="alert" className={styles.error}>{error}</div>}{loading ? <div className={styles.skeleton} role="status"><span className={styles.skeletonMedia}/><span className={styles.skeletonLine}/><span className={styles.skeletonLine}/><p>Hämtar jobb…</p></div> : error && !jobs.length ? null : <JobSwipeDeck searchFilters={showingSaved ? undefined : filters} disabled={undoing} onSeen={onSeen} jobs={jobs} onDecision={(job, decision) => {
+      {notice && <p className={styles.sentNotice} role="status"><UiIcon name="check" width="17"/>{notice}</p>}{error && <div role="alert" className={styles.error}>{error}</div>}{loading ? <div className={styles.skeleton} role="status"><span className={styles.skeletonMedia}/><span className={styles.skeletonLine}/><span className={styles.skeletonLine}/><p>Hämtar jobb…</p></div> : error && !jobs.length ? null : launchEmpty ? <div className={styles.launchEmpty}>
+        <span aria-hidden="true"><UiIcon name="briefcase" width="30" height="30" /></span>
+        <h2>Vi har precis lanserat!</h2><p>Företagen publicerar sina annonser löpande. Kika in igen snart för att se vilka jobb som dyker upp.</p>
+      </div> : <JobSwipeDeck searchFilters={showingSaved ? undefined : filters} disabled={undoing} onSeen={onSeen} jobs={jobs} onDecision={(job, decision) => {
         setAiJobId(null);
         return onDecision(job, decision, aiJobId === job.id);
       }} onSave={onSave} savedIds={savedIds} onClearFilters={activeFilters && !showingSaved ? reset : undefined} emptyTitle={hasMore ? "Fler jobb finns att upptäcka" : showingSaved ? "Inga sparade jobb ännu" : activeFilters ? "Inga jobb matchar dina filter" : "Du har upptäckt alla jobb här"} emptySubtitle={hasMore ? "Välj Visa fler jobb för att fortsätta." : showingSaved ? "Tryck på bokmärket på ett jobb som du vill återkomma till." : activeFilters ? "Prova att rensa ett filter för att se fler jobb." : "Nya möjligheter dyker upp löpande. Titta tillbaka snart."} interestedLabel="Intresserad" skipLabel="Inte nu" swipeHint="Tips: använd ← och → på tangentbordet."/>}

@@ -14,7 +14,7 @@ function Experience({ employment }: { employment: EmploymentRecord }) {
     catch (reason) { setError(reason instanceof Error ? reason.message : "Kunde inte ändra synlighet."); }
     finally { setBusy(false); }
   };
-  return <article className={styles.experience}><h3>{employment.role_name} · {employment.company_name}</h3><p>{experiencePeriod(employment.start_date)}</p><p className={styles.experienceLabel}>✓ Anställning bekräftad av arbetsgivaren via MatchnWork</p><div className={styles.preferences}>
+  return <article className={styles.experience}><h3>{employment.role_name} · {employment.company_name}</h3>{employment.start_date && <p>{experiencePeriod(employment.start_date)}</p>}<p className={styles.experienceLabel}>✓ Anställning bekräftad av arbetsgivaren via MatchnWork</p><div className={styles.preferences}>
     <label><input type="checkbox" disabled={busy} checked={employment.show_on_profile} onChange={event => void update(event.target.checked, employment.include_in_cv)}/> Visa på profil och visa bocken</label>
     <label><input type="checkbox" disabled={busy} checked={employment.include_in_cv} onChange={event => void update(employment.show_on_profile, event.target.checked)}/> Ta med i CV</label>
   </div>{busy && <p role="status">Sparar…</p>}{error && <p role="alert" className={styles.error}>{error}</p>}</article>;

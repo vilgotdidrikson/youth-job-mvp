@@ -46,9 +46,10 @@ export function candidateSourceDetails(profile: Record<string, unknown>) {
 export function candidateSource(profile: Record<string, unknown>): string { return candidateSourceDetails(profile).text; }
 
 /** Rules already decide these criteria; never pay to ask AI for an ignored answer. */
-export function criteriaRequiringAi(criteria: MatchCriterion[], source: string): MatchCriterion[] {
+export function criteriaRequiringAi(criteria: MatchCriterion[], source: string, disclosedSource?: string): MatchCriterion[] {
   return criteria.filter(item => item.weight > 0 && !["trait", "trainable"].includes(item.category)
-    && !isPersonalTrait(item.label) && !isExcludedMatchingText(item.label) && fixedCriterionEvidence(item.label, source) === null);
+    && !isPersonalTrait(item.label) && !isExcludedMatchingText(item.label) && (fixedCriterionEvidence(item.label, source) === null
+      || (disclosedSource !== undefined && fixedCriterionEvidence(item.label, disclosedSource) === null)));
 }
 
 export function assessCandidate(criteria: MatchCriterion[], raw: unknown, source: string): CandidateAssessment {

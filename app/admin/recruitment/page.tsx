@@ -28,7 +28,7 @@ function ReviewCard({ item, refresh }: { item: RecruitmentRecord; refresh: () =>
     finally { setBusy(false); }
   };
   return <article className={styles.adminCard}><h2>{item.company_name} · {item.youth_name}</h2><p>{item.job_title} · {item.match_status === "hired" ? employmentStatusLabel(item.employment?.response) : "Rekrytering pågår"}</p>
-    <p>{item.employment ? `${item.employment.role_name} · Startdatum ${item.employment.start_date}\n${responseLabels[item.employment.response]}` : "Ingen anställning registrerad med befattning och startdatum."}</p>
+    <p>{item.employment ? `${item.employment.role_name}${item.employment.start_date ? ` · Startdatum ${item.employment.start_date}` : ""}\n${responseLabels[item.employment.response]}` : "Ingen anställning registrerad."}</p>
     {item.requested_at && <p>Påminnelse begärd: {new Date(item.requested_at).toLocaleDateString("sv-SE")}</p>}
     {item.escalated_at && <p>Behöver uppföljning sedan {new Date(item.escalated_at).toLocaleDateString("sv-SE")}</p>}
     {item.report_details && <p><strong>Ungdomens uppgifter</strong><br/>{item.report_details}</p>}

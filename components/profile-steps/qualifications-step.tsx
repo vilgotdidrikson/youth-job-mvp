@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
-import { LANGUAGE_LEVELS } from "@/lib/recruitment-profile";
 import { LICENCE_SUGGESTIONS, MAX_LANGUAGES, MAX_LICENCES, MAX_TOOLS, TOOL_SUGGESTIONS } from "@/lib/profile-steps";
-import { ChipGroup, TagInput } from "./controls";
+import { TagInput } from "./controls";
 import { UiIcon } from "../ui-icon";
 import styles from "./profile-steps.module.css";
 
@@ -20,7 +19,7 @@ export function QualificationsFields({ value, onChange, pendingLicence, onPendin
 }) {
   const Heading = heading;
   const languages = value.extraLanguages;
-  const canAddLanguage = languages.length + cvLanguages.filter(item => item.level).length < MAX_LANGUAGES;
+  const canAddLanguage = languages.length + cvLanguages.length < MAX_LANGUAGES;
   const updateLanguage = (index: number, next: Partial<Language>) => onChange({ extraLanguages: languages.map((item, i) => i === index ? { ...item, ...next } : item) });
 
   return <>
@@ -42,21 +41,18 @@ export function QualificationsFields({ value, onChange, pendingLicence, onPendin
       <h2 id="pb-languages-title" className={`${styles.cardTitle} ${cvLanguages.length ? styles.mobileOnly : ""}`}>Språk</h2>
       {cvLanguages.length > 0 && <div className={styles.cvLanguages}>
         <div className={styles.cvLanguagesHead}><span><span className={styles.mobileOnly}>Från ditt CV</span><span className={styles.desktopOnly}>Språk från ditt CV</span></span><Link className={styles.mobileOnly} href={CV_EDIT_HREF}>Ändra i CV:t</Link></div>
-        {cvLanguages.map(item => <div key={item.language} className={styles.cvLanguage}><strong>{item.language}</strong><span>{item.level || "Ingen nivå"}</span></div>)}
+        {cvLanguages.map(item => <div key={item.language} className={styles.cvLanguage}><strong>{item.language}</strong>{item.level && <span>{item.level}</span>}</div>)}
         <div className={`${styles.cvLanguagesHead} ${styles.desktopOnly}`}><Link href={CV_EDIT_HREF}>Ändra i CV:t</Link></div>
       </div>}
       <div className={styles.languageList}>
         {languages.map((language, index) => {
           const name = language.language.trim() || "språket";
-          // A level written by hand before the chips existed stays selectable.
-          const levels = [...LANGUAGE_LEVELS, ...(language.level && !LANGUAGE_LEVELS.includes(language.level) ? [language.level] : [])];
           return <div key={index} className={styles.languageRow}>
             <div className={styles.languageRowHead}>
               <label className={styles.fieldLabel} htmlFor={`pb-language-${index}`}>{index === 0 ? "Lägg till ett språk" : "Ett språk till"}</label>
               <button type="button" className={styles.iconButton} aria-label={`Ta bort ${name}`} disabled={disabled} onClick={() => onChange({ extraLanguages: languages.filter((_, i) => i !== index) })}><UiIcon name="close" width="16" height="16" strokeWidth="2.2" /></button>
             </div>
             <input id={`pb-language-${index}`} className={styles.input} maxLength={60} value={language.language} disabled={disabled} placeholder="Till exempel spanska" onChange={event => updateLanguage(index, { language: event.target.value })} />
-            <ChipGroup mode="single" label={`Nivå för ${name}`} options={levels.map(level => ({ value: level, label: level, className: styles.small }))} selected={language.level || null} onSelect={level => updateLanguage(index, { level })} disabled={disabled} />
           </div>;
         })}
         {canAddLanguage && <button type="button" className={styles.dashedButton} disabled={disabled} onClick={() => onChange({ extraLanguages: [...languages, { language: "", level: "" }] })}><UiIcon name="plus" width="15" height="15" strokeWidth="2.4" />{languages.length ? "Ett språk till" : "Lägg till ett språk"}</button>}

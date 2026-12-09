@@ -37,7 +37,7 @@ export async function processApplicationAnalysisJobs(client: SupabaseClient, api
       let internalAssessment = assessment;
       if (!assessment) {
         let raw: unknown = [];
-        const aiCriteria = criteriaRequiringAi(criteria, source);
+        const aiCriteria = criteriaRequiringAi(criteria, source, publicSource);
         if (source && aiCriteria.length) {
           const current = await client.rpc("get_application_disclosure_for_worker", {p_job_id:job.jobId,p_youth_user_id:job.youthId});
           if (current.error || !sameDisclosure(current.data, job.profile)) throw Error("Disclosure changed");

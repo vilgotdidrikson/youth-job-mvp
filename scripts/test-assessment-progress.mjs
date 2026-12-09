@@ -42,20 +42,17 @@ const aborted = new AbortController(); aborted.abort();
 await assert.rejects(assessmentDeadline(new Promise(() => {}), aborted.signal), /lång tid/);
 
 // Execute actual component handlers with deterministic hook/transport boundaries.
-const slots = [], effects = [], registeredEffects = new Set(), pendingFollowups = []; let index = 0, pendingResponse, followupFails = false, deferFollowups = false;
+const slots = [], effects = [], registeredEffects = new Set(); let index = 0, pendingResponse;
 const react = { useState(initial) { const i = index++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = value; }]; }, useRef(initial) { const i = index++; return slots[i] ??= { current: initial }; }, useEffect(fn) { const slot = index++; if (!registeredEffects.has(slot)) { registeredEffects.add(slot); effects.push(fn); } } };
 const component = compile('components/candidate-assessment-panel.tsx', {
   react,
+  '@/lib/assessment-evidence-copy': compile('lib/assessment-evidence-copy.ts'),
   '@/lib/api-client': { authenticatedHeaders: async () => ({}) },
   '@/lib/assessment-progress': progress,
   './candidate-assessment-history': { CandidateAssessmentHistory: () => null },
-  './status-badge': { StatusBadge: () => null },
   './ui-icon': { UiIcon: () => null },
-  './tab-list': { TabList: () => null },
-  '@/lib/tab-keyboard': { tabPanelProps: () => ({}) },
   './candidate-assessment-panel.module.css': new Proxy({}, { get: (_, key) => key }),
   '@/lib/supabase': { getSupabaseClient: () => ({ rpc: () => ({ abortSignal: async () => ({ data: { status: 'pending' } }) }) }) },
-  '@/lib/application-completions': { getApplicationFollowups: async () => { if (deferFollowups) return new Promise(resolve => pendingFollowups.push(resolve)); if (followupFails) throw new Error('followups unavailable'); return []; } },
   '@/lib/visible-refresh': { subscribeVisibleRefresh: () => () => {} },
 });
 const props = { jobId: 'qa-job', youthUserId: 'qa-youth' };
@@ -69,30 +66,32 @@ globalThis.fetch = async () => pendingResponse;
 render(); const cleanups = effects.map(effect => effect()); await settle();
 assert.equal(button().props.disabled, false, 'Pending background jobs must not disable manual recovery');
 pendingResponse = new Response(JSON.stringify({ assessment: result, createdAt: '2026-10-15T14:00:00Z', cached: true }), { status: 200 });
-followupFails = true;
 await button().props.onClick(); await settle();
-assert.ok(nodes(render()).some(node => node.type === 'time' && node.props.dateTime === '2026-10-15T14:00:00Z'));
-assert.equal(nodes(render()).filter(node => node.props?.role === 'alert').length, 0, 'Follow-up failure may not hide a completed assessment');
+assert.ok(nodes(render()).some(node => node.props?.revision === '2026-10-15T14:00:00Z'));
+assert.equal(nodes(render()).filter(node => node.props?.role === 'alert').length, 0, 'Completed assessment has no error');
 pendingResponse = new Response(JSON.stringify({ error: 'Tillfälligt fel' }), { status: 503 });
 await button().props.onClick(); await settle();
 assert.equal(button().props.children, 'Försök igen');
-assert.ok(nodes(render()).some(node => node.props?.label === 'Visa underlag'), 'Previous assessment survives update errors');
+assert.ok(nodes(render()).some(node => node.type === 'p' && node.props?.children === 'Annonsen har inga faktakriterier att bedöma.'), 'Previous assessment survives update errors');
 assert.ok(nodes(render()).some(node => node.props?.role === 'alert'));
 pendingResponse = new Response(JSON.stringify({ assessment: result }), { status: 200 });
 await button().props.onClick(); await settle();
 assert.equal(nodes(render()).filter(node => node.props?.role === 'alert').length, 0);
 for (const cleanup of cleanups) cleanup?.();
-// A slow initial read may not replace the new read after manual analysis.
-slots.length = 0; effects.length = 0; registeredEffects.clear(); deferFollowups = true; followupFails = false;
-render(); const raceCleanups = effects.map(effect => effect()); await settle();
-assert.equal(pendingFollowups.length, 1);
-pendingResponse = new Response(JSON.stringify({ assessment: result }), { status: 200 });
-await button().props.onClick(); await settle(); assert.equal(pendingFollowups.length, 2);
-const followup = { id: 'qa-question', job_id: props.jobId, youth_user_id: props.youthUserId, question: 'När kan du börja?', status: 'answered', answer: 'Nästa vecka' };
-pendingFollowups[1]([followup]); await settle();
-const visibleAnswers = () => nodes(render()).filter(node => node.type === 'p').map(node => node.props.children).flat(Infinity).join(' ');
-assert.match(visibleAnswers(), /Nästa vecka/);
-pendingFollowups[0]([{...followup, status: 'pending', answer: null}]); await settle();
-assert.match(visibleAnswers(), /Nästa vecka/, 'A late initial read cannot replace newer answered followups with an old pending question');
-for (const cleanup of raceCleanups) cleanup?.();
-console.log('PASS: completed, queue, bounded wait, offline, terminal failure, enqueue failure, cancellation, hung RPC, actual manual recovery, cache date, follow-up isolation, preserved results and successful retry.');
+// A partial assessment shows the denominator and keeps follow-up answers out of the match view.
+slots.length = 0; effects.length = 0; registeredEffects.clear();
+render(); const displayCleanups = effects.map(effect => effect()); await settle();
+const criteria = [
+  {id:'c0',label:'Svenska',status:'fulfilled',weight:3,category:'must_have',evidence:'languages[0].name: Svenska'},
+  {id:'c1',label:'Helger',status:'unknown',weight:3,category:'must_have',evidence:null},
+];
+pendingResponse = new Response(JSON.stringify({ assessment: {...result, score:100, criteria}, followups:{queued:1} }), { status: 200 });
+await button().props.onClick(); await settle();
+const {renderToStaticMarkup}=require('react-dom/server');
+const view = renderToStaticMarkup(render()).replace(/<!--.*?-->/g,'');
+assert.match(view, /1 av 2/);
+assert.match(view, /Språk: Svenska/);
+assert.doesNotMatch(view, /100\s*%|languages\[0\]/);
+assert.match(view, /kompletteringsfråga finns under Svar/);
+for (const cleanup of displayCleanups) cleanup?.();
+console.log('PASS assessment recovery, historical revision, partial criterion counts, readable CV evidence and follow-up navigation.');

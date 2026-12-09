@@ -183,12 +183,14 @@ export function useJobDraft(ownerId: string | undefined) {
     if (currentOwner.current !== expectedOwner) throw new Error("Kontot har ändrats. Öppna annonsen igen.");
     setForm(nextForm); setFiles([]); setStep(1);
   };
-  const clear = async (expectedRevision = storageState.current?.revision ?? null) => {
+  const clear = async (publishedRevision?: string | null) => {
     const lease = storageState.current;
     if (!ownerId || currentOwner.current !== ownerId || lease?.ownerId !== ownerId) return;
     clearTimeout(timer.current); revision.current++;
     const operation = writeQueue.current.catch(() => {}).then(async () => {
-      lease.revision = await jobDraftStore.remove(ownerId, expectedRevision);
+      if (currentOwner.current !== ownerId || storageState.current !== lease) throw new Error("Kontot har ändrats. Öppna utkastet igen.");
+      lease.revision = await jobDraftStore.remove(ownerId, publishedRevision === undefined ? lease.revision : publishedRevision);
+      window.localStorage.removeItem(storageKey);
     });
     writeQueue.current = operation;
     try { await operation; }
@@ -196,13 +198,12 @@ export function useJobDraft(ownerId: string | undefined) {
       if (currentOwner.current === ownerId && storageState.current === lease) {
         setReadBlocked(true); setSaveStatus("error");
         if (reason instanceof JobDraftConflictError) { setConflict(true); setError(reason.message); }
-        else setError("Annonsen är skapad, men det lokala utkastet kunde inte tas bort. Publicera det inte igen.");
+        else setError(publishedRevision === undefined ? "Utkastet kunde inte raderas. Försök igen." : "Annonsen är skapad, men det lokala utkastet kunde inte tas bort. Publicera det inte igen.");
       }
       throw reason;
     }
     if (currentOwner.current !== ownerId || storageState.current !== lease) return;
     setForm(EMPTY_JOB_FORM); setFiles([]); setStep(1); setSavedAt(null); setSavedInputs(undefined); setSaveStatus("idle"); setError(""); setConflict(false); setReadBlocked(false);
-    window.localStorage.removeItem(storageKey);
   };
   const changed = (hasJobDraftContent(form) || Boolean(savedInputs)) && (savedInputs?.form !== form || savedInputs?.files !== files || savedInputs?.step !== step);
   const visibleStatus = changed && saveStatus !== "error" ? "saving" : saveStatus;

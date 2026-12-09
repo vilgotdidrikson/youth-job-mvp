@@ -9,7 +9,7 @@ export const profileChatFields = {
   availability: ["När kan du jobba?", "Berätta till exempel om dagar, tider eller tidigaste start.", "Finns det någon tid du brukar kunna jobba?"],
   tools: ["Vilka verktyg eller andra praktiska saker kan du?", "Skriv en kunskap per rad.", "Vad har du använt för att klara en uppgift?"],
   licences: ["Har du något körkort, intyg eller annan behörighet?", "Skriv en uppgift per rad.", "Finns det någon behörighet du har fått via skolan eller fritiden?"],
-  languages: ["Vilka språk kan du använda?", "Skriv språk och nivå, till exempel Svenska – Modersmål, ett per rad.", "Hur skulle du beskriva din nivå i de språk du nämner?"],
+  languages: ["Vilka språk kan du använda?", "Skriv vilka språk du kan, till exempel svenska och engelska, ett per rad.", "Vilka språk vill du lägga till?"],
   experience: ["Vad har du gjort på jobb, i skolan eller på fritiden?", "Skriv en erfarenhet per rad, gärna vad du gjorde och var.", "Vad gjorde du själv i uppgiften?"],
   education: ["Vad har du studerat eller vad studerar du nu?", "Skriv en utbildning per rad.", "Vad heter utbildningen eller inriktningen?"],
   strength: ["Vilken styrka vill du visa med ett eget exempel?", "", "Vad gjorde du i en situation som visar den styrkan?"],
@@ -101,7 +101,7 @@ export function cvFromProfileChat(draft: ProfileChatDraft, existing?: Structured
     const normalized = rawLevel.toLocaleLowerCase("sv");
     const canonicalLevel = LANGUAGE_LEVELS.find(item => item.toLocaleLowerCase("sv") === normalized) as StructuredCvData["languages"][number]["level"];
     const level = canonicalLevel ?? (normalized === "goda kunskaper" ? "God" : normalized === "mycket goda kunskaper" ? "Mycket god" : undefined);
-    return [{ name, ...(level ? { level } : {}), evidence, abilities: level ? [] : [rawLevel] }];
+    return [{ name, ...(level ? { level } : {}), evidence, abilities: !level && rawLevel ? [rawLevel] : [] }];
   });
   return {
     ...cv,

@@ -14,7 +14,7 @@ const settle=()=>new Promise(r=>setImmediate(r));
 let current,refresh,hookOverride=null,role='company',owner='company-a',jobOwner=owner;
 const calls=[],requests=[];let client;
 const originalWindow=globalThis.window;
-globalThis.window={history:{replaceState:(_state,_unused,href)=>calls.push([href])}};
+globalThis.window={history:{replaceState:(_state,_unused,href)=>calls.push([href]),pushState:(_state,_unused,href)=>calls.push([href])}};
 class View{
  constructor(fn,props){this.fn=fn;this.props=props;this.slots=[];this.effects=[];this.index=0;}
  // eslint-disable-next-line @typescript-eslint/no-this-alias -- The test dispatcher selects the mounted hook instance.
@@ -58,12 +58,18 @@ try{
  const {CompanyJobCandidates}=require('../components/company-job-candidates.tsx');
  const props={userId:'company-a',jobs:[candidate('job-a').job,candidate().job,{id:'foreign',company_user_id:'company-b',title:'Hidden'}],verified:true,jobId:null,candidateId:null};
  const nodes=root=>!root||typeof root!=='object'?[]:[root,...(Array.isArray(root)?root:[root.props?.children]).flat(Infinity).flatMap(nodes)];
- const picker=CompanyJobCandidates(props);const links=nodes(picker).filter(n=>n.type==='a');assert.equal(links.filter(n=>n.props.href.includes('&job=')).length,2);assert.ok(!JSON.stringify(picker).includes('Hidden'));
- assert.notEqual(CompanyJobCandidates({...props,jobId:'job-a'}).key,CompanyJobCandidates({...props,jobId:'job-b'}).key,'ad changes remount the entire workspace');
- assert.equal(CompanyJobCandidates({...props,jobId:'foreign'}).type,'section');assert.equal(CompanyJobCandidates({...props,verified:false}).type,'section');
+ const picker=CompanyJobCandidates(props);const dropdown=nodes(picker).find(n=>n.type==='select');
+ assert.deepEqual(nodes(dropdown).filter(n=>n.type==='option').map(n=>n.props.value),['job-a','job-b']);
+ assert.equal(dropdown.props.value,'job-a');assert.ok(!JSON.stringify(picker).includes('Hidden'));
+ dropdown.props.onChange({target:{value:'job-b'}});
+ assert.deepEqual(calls.at(-1),['/company?view=kandidater&job=job-b']);
+ const detailView=props=>nodes(CompanyJobCandidates(props)).find(n=>n.props?.job?.id);
+ assert.notEqual(detailView({...props,jobId:'job-a'}).key,detailView({...props,jobId:'job-b'}).key,'ad changes reset the job-specific workspace');
+ assert.equal(detailView({...props,jobId:'foreign',candidateId:'foreign-candidate'}).props.candidateId,null);
+ assert.equal(CompanyJobCandidates({...props,verified:false}).type,'section');
  // Actual detail callbacks retain job identity in navigation, CV transport and decisions.
  hookOverride={state:{status:'ready',value:{candidates:[candidate()],conversations:[]}},reload:async()=>{}};
- const wrapped=CompanyJobCandidates({...props,jobId:'job-b',candidateId:'same-youth'});const detail=new View(wrapped.type,wrapped.props);let tree=detail.render();detail.flush();
+ const wrapped=detailView({...props,jobId:'job-b',candidateId:'same-youth'});const detail=new View(wrapped.type,wrapped.props);let tree=detail.render();detail.flush();
  const second={...candidate('job-b','another-youth'),profile:{full_name:'Andra testkandidaten'}};
  hookOverride.state.value.candidates.push(second);
  tree=detail.render();
@@ -74,14 +80,22 @@ try{
  tree=detail.render();
  const activeRow=nodes(tree).find(n=>n.type==='button'&&n.props['aria-pressed']&&n.props.className?.startsWith('company-applicant-row'));
  assert.match(JSON.stringify(activeRow),/Andra testkandidaten/);
- const profileCard=nodes(tree).find(n=>n.type==='article'&&n.props.className?.startsWith('company-candidate-profile'));
- const siblingKeys=[profileCard.props.children].flat(Infinity).filter(n=>n&&typeof n==='object'&&n.key!=null).map(n=>n.key);
- assert.equal(new Set(siblingKeys).size,siblingKeys.length,'candidate detail siblings need unique keys so the previous candidate unmounts');
- assert.ok(siblingKeys.filter(key=>key.includes('another-youth')).length>=3,'video, disclosure and assessment follow the selected candidate');
+ const candidateTabs=()=>nodes(tree).find(n=>n.props?.label==='Visa del av ansökan');
+ assert.equal(candidateTabs().props.value,'assessment');
+ assert.deepEqual(candidateTabs().props.items.map(item=>item.label),['Matchning','Profil','CV','Svar']);
+ candidateTabs().props.onChange('profile');tree=detail.render();
+ const profileKeys=nodes(tree).flatMap(n=>n.key?.includes('another-youth')?[n.key]:[]);
+ assert.equal(new Set(profileKeys).size,profileKeys.length,'candidate sections keep unique, scoped keys');
+ assert.ok(profileKeys.some(key=>key.startsWith('disclosure:')));
+ candidateTabs().props.onChange('answers');tree=detail.render();
+ const questions=nodes(tree).find(n=>n.key==='questions:job-b:another-youth');
+ assert.equal(questions.props.youthId,'another-youth');assert.equal(questions.props.jobId,'job-b');
  detail.props={...detail.props,candidateId:'same-youth'};
  tree=detail.render();detail.flush();
+ assert.equal(candidateTabs().props.value,'assessment','a new candidate starts on matching');
  const cvRequests=[];globalThis.fetch=async(url,options)=>{const p=deferred();cvRequests.push({url,options,...p});return p.promise};
- let button=nodes(tree).find(n=>n.type==='button'&&n.props.children==='Öppna CV');button.props.onClick();await settle();assert.deepEqual(JSON.parse(cvRequests[0].options.body),{jobId:'job-b',youthUserId:'same-youth'});
+ candidateTabs().props.onChange('cv');await settle();tree=detail.render();
+ assert.deepEqual(JSON.parse(cvRequests[0].options.body),{jobId:'job-b',youthUserId:'same-youth'});
  const label=n=>typeof n==='string'?n:Array.isArray(n)?n.map(label).join(''):n?.props?label(n.props.children):'';const accept=nodes(tree).find(n=>n.type==='button'&&label(n).startsWith('Intresserad'));await Promise.all([accept.props.onClick(),accept.props.onClick()]);await settle();assert.equal(calls.filter(args=>args[0]==='job-b'&&args[1]==='same-youth'&&args[2]==='interested').length,1,'double decision only writes once with this ad');
  detail.stop();cvRequests[0].resolve(Response.json({kind:'text',text:'Old content'}));await settle();assert.ok(!JSON.stringify(detail.render()).includes('Old content'),'late CV cannot open after leaving');
  // Real Supabase SDK: query filters, cancellation, ownership and submitted-only list.

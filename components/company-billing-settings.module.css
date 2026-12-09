@@ -17,3 +17,18 @@
 .invoiceList li { padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
 .invoiceList form { display: grid; gap: 12px; margin-top: 16px; }
 .invoiceList form button { justify-self: start; }
+
+.invoiceHeader { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 20px; }
+.invoiceHeader h3 { margin: 0 0 4px; font-size: var(--text-md); }
+.invoiceHeader p { margin: 0; color: var(--color-text-muted-strong); font-size: var(--text-xs); }
+.invoiceHeader > strong { font-size: var(--text-lg); }
+.invoiceMetadata { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 16px; color: var(--color-text-muted-strong); font-size: var(--text-sm); }
+.paymentOptions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.paymentOptions section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-canvas); }
+.paymentOptions section > svg { color: var(--color-brand); }
+.paymentOptions h4, .paymentOptions p { margin: 0; }
+.paymentOptions p, .invoiceNote, .invoiceDelivery { color: var(--color-text-muted-strong); font-size: var(--text-sm); line-height: 1.5; }
+.paymentOptions button { margin-top: auto; min-height: 44px; }
+.invoiceDelivery { margin-top: 16px; }
+.invoiceDelivery summary { cursor: pointer; }
+.invoiceBack { display: inline-block; margin-bottom: 12px; color: var(--color-brand-strong); font-size: var(--text-sm); }

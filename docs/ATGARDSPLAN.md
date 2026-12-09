@@ -159,6 +159,32 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 - Verifierat: Produktionsbygge, TypeScript, riktad ESLint, profil-, jobb-, modererings- och tillgänglighetsprov, designtokens och lokalt HTTP-prov av startsidans länk och `/jobb`.
 - Återstår: Visuell granskning av knapparna och tangentbordsprov av övergången från år till månad i svensk datumordning.
 
+### Lanseringsfixar för Upptäck, kandidatvyn, annonsbyggaren och matchningen – 2026-12-09
+
+- Status: För granskning. Ansvarig: Vilgot / Codex. Branch: [`codex/da18-f26-release-polish-20261209`](https://github.com/vilgotdidrikson/youth-job-mvp/compare/dev...codex/da18-f26-release-polish-20261209) från dev `7d377c6`.
+- Omfattning: Tomt jobbflöde, annonsväljare och design i kandidatvyn, samlade annonskrav, språk utan obligatorisk nivå, matchningsunderlag från CV och jobbprofil samt automatiska kompletteringsfrågor. Samordnar DA-18, N25, F05/F26, N19 och N24. Öppna PR:er kontrollerade före byggstart.
+- Ändrat: Annonsväljare direkt i Ansökningar, lanseringstext vid tomt jobbflöde, samlade absoluta krav som också syns i annonsen, borttagna paneler och snabbredigeringar samt bekräftad radering av lokalt utkast. Språk kan fyllas i utan nivå, matchningen läser CV och jobbprofil med befintliga delningsgränser, och kompletteringskön använder tidsstämpeln från uppdaterat underlag.
+- Verifierat: Produktionsbygge, TypeScript och riktade tester för språk, helgtillgänglighet, matchningsunderlag, annonsbyte, utkast, annonsredigering och kompletteringar. SQL-migration `20261209120616` verifierad i DevStaging med befintliga och tomma språknivåer.
+- Drift: DevStaging-arbetaren för matchning låg avstängd utan mål trots aktivt schema. Kopplas till dev efter att deployen är klar. Inloggad acceptans i dev återstår för företagets och ungdomens vyer.
+
+### Kandidatvy, chattar och CV-länk inför lansering – 2026-12-09
+
+- Status: För granskning. Ansvarig: Vilgot / Codex. Branch: [`codex/da18-candidate-chat-polish-20261209`](https://github.com/vilgotdidrikson/youth-job-mvp/compare/dev...codex/da18-candidate-chat-polish-20261209) från dev `6c0e83b`.
+- Omfattning: Kandidatvyn efter #290, begripligt matchningsunderlag, samlade svar, CV-länk från ansökningar, ungdomens profil samt mobil- och datorlayout för chattar. Öppna PR:er kontrollerade före byggstart.
+- Ändrat: Kandidatvyn har fyra fasta flikar, bred CV-yta och beslut nära kandidatens namn. Svar och kompletteringar ligger på ett ställe. Matchningsvyn visar kriterier med stöd, motsägelse och saknat underlag. Historiken har större mellanrum och tekniska CV-fält visas som läsbar text. Ungdomens ansökningar länkar direkt till det sparade CV:t. Panelen Bekräftad erfarenhet är borttagen från jobbprofilen. Chatthuvudet fungerar med långa namn på mobil och chattpanelen har mer utrymme på dator.
+- Verifierat: Produktionsbygge med TypeScript, riktad ESLint, kandidat-, chatt-, historik-, fråge-, CV- och tillgänglighetsregressioner. Chromium med fiktiv API-data vid 320–1440 px, inklusive långt CV, beslut vid kandidatnamnet, komplett Svar-flik, långa chattnamn och CV-länken från ansökningar. Fysisk mobilkontroll återstår.
+
+### DA-18/D02 · Högre chattvy på dator – 2026-12-09
+
+- Status: För granskning. Ansvarig: Vilgot / Codex. Branch: [`codex/da18-desktop-chat-height-20261209`](https://github.com/vilgotdidrikson/youth-job-mvp/compare/dev...codex/da18-desktop-chat-height-20261209) från dev `62cf219`.
+- Omfattning: Mer höjd för konversationen på dator, särskilt på lägre laptopskärmar. Öppna PR:er kontrollerade före byggstart.
+- Ändrat: Chattrubriken ligger i inkorgen, konversationen använder den tillgängliga skärmhöjden och den öppna rekryteringspanelen får ett eget höjdtak på dator.
+- Verifierat: Chromium före och efter med fiktiv API-data. Vid 1280 × 720 px växte konversationen från 530 till 598 px och meddelandeytan från 121 till 250 px med rekryteringsdetaljerna öppna. Skrivfältet syns vid 1280 × 600, 1280 × 720 och 1440 × 900. Mobilvyn och Tillbaka till inkorgen kontrollerades vid 375 px. Chattregressioner och riktad ESLint passerade.
+
+### Pågående arbete 2026-12-09
+
+- L04/N26 · Codex · `codex/l04-n26-hire-payment-20261209` · För granskning. Registrering utan obligatorisk första arbetsdag, separata dialoger och genväg från ungdomens notis. Företaget går från anställningen till rätt faktura och väljer kort eller faktura. Testverktyget använder aktiv admins sessionskontroll. Migration `20261209130713` är införd i DevStaging. Transaktionella prov för testfaktura och bankgiro passerar med rollback. Chromium har verifierat dialogerna i båda rollerna, rätt faktura, PDF och Checkout-omdirigering med simulerade HTTP-svar. Färsk exportkatalog visar oförändrad kolumntyp för startdatum och tidigare avvikelser i andra delar av registret. Kör ett nytt sandboxköp på dev efter driftsättning. Produktionsrelease kräver införande av migrationen och separat aktivering av Stripe.
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).

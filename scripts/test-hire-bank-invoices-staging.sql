@@ -1,15 +1,16 @@
 -- DevStaging only. Temporary identities, activation, and issued invoices are rolled back.
 begin;
-create function pg_temp.pilot_actor(u uuid, has_session boolean default false)
+create function pg_temp.pilot_actor(u uuid, session_id uuid default null)
 returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub',u::text,true);
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal1','session_id',case when has_session then u end)::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal1','session_id',session_id)::text,true);
 end;
 $$;
 do $$
 declare
   a uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); y uuid:=gen_random_uuid();
+  admin_session uuid:=gen_random_uuid();
   tc uuid:=gen_random_uuid(); ty uuid:=gen_random_uuid();
   j uuid:=gen_random_uuid(); m uuid:=gen_random_uuid();
   activation uuid; invoice_id uuid; test_invoice_id uuid; link_match uuid;
@@ -30,8 +31,8 @@ begin
     (ty,'mnw-invoice-youth-'||a||'@example.invalid','{"role":"youth"}',jsonb_build_object('invoice_pilot_owner',a::text,'invoice_pilot_role','youth'));
   insert into public.admin_users(user_id) values(a);
   update auth.users set email_confirmed_at=now() where id=a;
-  insert into auth.sessions(id,user_id,created_at,updated_at) values(a,a,now(),now());
-  perform pg_temp.pilot_actor(a,true);
+  insert into auth.sessions(id,user_id,created_at,updated_at,not_after) values(admin_session,a,now(),now(),now()+interval '5 minutes');
+  perform pg_temp.pilot_actor(a,admin_session);
   update public.company_profiles set company_name='Fiktiv köpare',organization_number='559000-0000',verification_status='verified' where user_id=c;
   insert into public.jobs(id,company_user_id,company_name,title,description,address,status)
   values(j,c,'Fiktiv köpare','Fiktiv bankgirotjänst','Test','Testgatan 2','paused');
@@ -60,7 +61,7 @@ begin
     or invoice->>'invoice_email' is distinct from 'info@matchnwork.se' or invoice->>'mail_state' is distinct from 'pending' then
     raise exception 'Pilot candidate approval failed to issue company invoice and queue for the approved test mailbox';
   end if;
-  perform pg_temp.pilot_actor(a,true);
+  perform pg_temp.pilot_actor(a,admin_session);
   if not exists(select 1 from jsonb_array_elements(public.list_hire_test_invoices(true)) item where item->>'id'=test_invoice_id::text)
     or not exists(select 1 from jsonb_array_elements(public.get_recruitment_records()) item
       where item->>'match_id'=link_match::text and item#>>'{employment,response}'='approved') then
@@ -103,15 +104,17 @@ begin
   if (invoice->>'amount_ore')::integer<>50000 or invoice->>'address_line1' is distinct from 'Avtalad testadress 1'
     or invoice->>'invoice_email' is distinct from 'fake-invoice@example.invalid'
     or (invoice->>'due_on')::date-(invoice->>'issued_on')::date<>30
-    or invoice->>'invoice_number' not like 'MNW-%' or invoice ? 'recipient'
+    or invoice->>'invoice_number' not like 'MNW-%' or invoice ? 'recipient' or invoice->>'match_id' is distinct from m::text
     or jsonb_array_length(public.list_hire_bank_invoices())<>1 then raise exception 'Issued invoice facts wrong'; end if;
   begin perform public.record_hire_bank_payment(invoice_id,50000,'FAKE-BANK-01'); raise exception 'Company self-verified'; exception when insufficient_privilege then null;end;
-  perform pg_temp.pilot_actor(a,false);
-  begin perform public.list_hire_bank_invoices(true); raise exception 'Admin without a live session accessed data'; exception when insufficient_privilege then null;end;
-  perform pg_temp.pilot_actor(a,true);
+  perform pg_temp.pilot_actor(a);
+  begin perform public.list_hire_bank_invoices(true); raise exception 'Admin without active session accessed data'; exception when insufficient_privilege then null;end;
+  perform pg_temp.pilot_actor(a,admin_session);
   begin perform public.record_hire_bank_payment(invoice_id,49900,'FAKE-BANK-01'); raise exception 'Wrong amount accepted'; exception when invalid_parameter_value then null;end;
   perform public.record_hire_bank_payment(invoice_id,50000,'FAKE-BANK-01');
   perform public.record_hire_bank_payment(invoice_id,50000,'FAKE-BANK-01');
+  perform pg_temp.pilot_actor(c);
+  if public.get_recruitment_invoice_status(m) is distinct from 'paid' then raise exception 'Bank payment status is not visible to the company'; end if;
   reset role;
 
   set local role service_role;

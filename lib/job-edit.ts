@@ -15,6 +15,12 @@ export function textListItems(value: string): string[] {
   return value.split(/[,\n]+/).map((item) => item.trim()).filter(Boolean);
 }
 
+export function listingRequirements(form: Pick<JobBuilderDraft, "listingRequirements" | "requirements">): string {
+  const existing = (form.listingRequirements ?? "").trim();
+  const published = new Set(textListItems(existing).map(item => item.toLocaleLowerCase("sv-SE")));
+  return [existing, ...textListItems(form.requirements).filter(item => !published.has(item.toLocaleLowerCase("sv-SE")))].filter(Boolean).join("\n");
+}
+
 /** Workplace IDs are kept so saved applicant preferences keep pointing at the same place. */
 export function createEditJobDraft(job: JobPost, criteria: JobMatchProfile | null): JobBuilderDraft {
   return jobBuilderFields(job, criteria, getJobWorkplaces(job));
@@ -46,6 +52,9 @@ function publicFields(form: JobBuilderDraft, imageUrls: string[]) {
 export function jobEditUpdates(baseline: JobBuilderDraft, form: JobBuilderDraft, imageUrls: string[]) {
   const before = publicFields(baseline, baseline.imageUrls);
   const after = publicFields(form, imageUrls);
+  if (baseline.requirements !== form.requirements) {
+    after.requirements = listingRequirements(form);
+  }
   const updates: Partial<typeof after> = {};
   for (const key of Object.keys(after) as (keyof typeof after)[]) {
     if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) Object.assign(updates, { [key]: after[key] });
@@ -77,7 +86,7 @@ export function jobEditCriteriaChanged(baseline: JobBuilderDraft, form: JobBuild
 /** After the listing itself saved but criteria failed, retry only the criteria. */
 export function withSavedPublicFields(baseline: JobBuilderDraft, form: JobBuilderDraft, imageUrls: string[]): JobBuilderDraft {
   return {
-    ...form, imageUrls, imagePending: false,
+    ...form, listingRequirements: listingRequirements(form), imageUrls, imagePending: false,
     matchRoleSummary: baseline.matchRoleSummary, requirements: baseline.requirements,
     trainableRequirements: baseline.trainableRequirements, topTraits: baseline.topTraits,
     candidateQuestions: baseline.candidateQuestions, aiGenerated: baseline.aiGenerated,

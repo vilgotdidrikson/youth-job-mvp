@@ -177,15 +177,6 @@
 .mnw-report-content :is(select,textarea) { padding:13px;font-size:16px;line-height:1.7; }
 .mnw-product .auth-footer { gap:5px; }
 @media(max-width:720px) { .mnw-modal-dialog { max-height:calc(100dvh - 28px);border-radius:20px; } .mnw-modal-dialog .image-crop-dialog,.mnw-product .mnw-report-content { padding:22px; } }
-.mnw-candidate-cv-modal { width:min(100% - 32px,1000px); }
-.mnw-candidate-cv-modal .candidate-cv-dialog { width:100%;border:1px solid var(--color-border);border-radius:24px; }
-.mnw-candidate-cv-modal .candidate-cv-dialog > header { padding:23px 26px;border-color:var(--color-border);background:var(--color-surface); }
-.mnw-candidate-cv-modal .candidate-cv-dialog > header h2 { color:var(--color-text);font-size:1.4rem;font-weight:500; }
-.mnw-candidate-cv-modal .candidate-cv-dialog > header p { font-weight:500; }
-.mnw-candidate-cv-modal .candidate-cv-dialog > header span { color:var(--color-text-muted); }
-.mnw-candidate-cv-modal .candidate-cv-dialog > header button { width:38px;height:38px;background:var(--color-rose);color:var(--color-brand);border-radius:12px; }
-.mnw-candidate-cv-modal .candidate-cv-dialog article { background:var(--color-canvas);padding:28px; }
-.mnw-candidate-cv-modal .candidate-cv-dialog article p { color:var(--color-text);line-height:1.95; }
 .mnw-job-preview-modal { width:min(100% - 32px,920px);background:var(--color-surface); }
 .mnw-job-preview-modal .job-preview-detail { width:100%;border:1px solid var(--color-border);border-radius:24px;box-shadow:none; }
 .mnw-job-preview-modal .job-preview-caption { color:var(--color-brand);font-size:.72rem;letter-spacing:.08em;font-weight:500;padding:20px 25px;border-bottom:1px solid var(--color-border);background:var(--color-surface); }
@@ -195,7 +186,6 @@
 .mnw-job-preview-modal .job-preview-detail h2 { color:var(--color-text);font-weight:500; }
 .mnw-job-preview-modal .job-preview-detail :is(p,small) { line-height:1.8; }
 .mnw-job-preview-modal .job-preview-facts { border-color:var(--color-border);background:var(--color-canvas); }
-@media(max-width:720px) { .mnw-candidate-cv-modal .candidate-cv-dialog > header { padding:20px; } .mnw-candidate-cv-modal .candidate-cv-dialog article { padding:20px; } }
 .mnw-product .cv-hub-option { align-content:start;gap:13px;min-height:230px; }
 .mnw-product .cv-hub-option > .cv-hub-option-icon { display:grid;place-items:center;width:49px;height:49px;border:1px solid var(--color-border);border-radius:16px;background:var(--color-rose);color:var(--color-brand); }
 .mnw-product .cv-hub-option.recommended > .cv-hub-option-icon { background:var(--color-surface); }

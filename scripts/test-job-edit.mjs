@@ -45,9 +45,9 @@ const workplaceUpdate = jobEditUpdates(draft, moved, draft.imageUrls);
 assert.deepEqual(Object.keys(workplaceUpdate), ['workplaces']);
 assert.equal(workplaceUpdate.workplaces[0].id, places[0].id);
 assert.equal(workplaceUpdate.workplaces[0].address, 'Ny gata 3');
-// Internal criteria edits never leak into the public listing columns.
+// Absolute criteria appear in the public listing while legacy public text is preserved.
 const criteriaOnly = { ...draft, requirements: 'Kan arbeta helger, B-körkort', topTraits: 'Noggrann, Social' };
-assert.deepEqual(jobEditUpdates(draft, criteriaOnly, draft.imageUrls), {});
+assert.deepEqual(jobEditUpdates(draft, criteriaOnly, draft.imageUrls), {requirements:'Publikt krav\nKan arbeta helger\nB-körkort'});
 assert.equal(jobEditCriteriaChanged(draft, criteriaOnly), true);
 assert.deepEqual(jobEditCriteria(criteriaOnly, job.id).mustHaves, ['Kan arbeta helger', 'B-körkort']);
 assert.equal(jobEditCriteria({ ...draft, matchRoleSummary: '  ' }, job.id).roleSummary, draft.description);

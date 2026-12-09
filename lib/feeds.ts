@@ -10,7 +10,7 @@ import { getSupabaseErrorMessage, logSupabaseError } from "@/lib/supabase-errors
 import { getSupabaseClient } from "@/lib/supabase";
 import type { CandidateFeedItem, JobInterest, JobPost, YouthProfile } from "@/lib/types";
 
-export async function getSwipeJobs(filters: DiscoveryFilters = {}): Promise<JobPost[]> {
+export async function getSwipeFeed(filters: DiscoveryFilters = {}) {
   const user = await getCurrentUser();
   const profile = await getUserProfile(user?.id);
   if (!user || profile?.role !== "youth") throw new Error("Swipe jobs is only available for youth accounts.");
@@ -22,11 +22,16 @@ export async function getSwipeJobs(filters: DiscoveryFilters = {}): Promise<JobP
   ]);
   if (youth.error) throw new Error("Kunde inte hämta dina jobbönskemål.");
   const youthProfile = youth.data as YouthProfile | null;
-  return orderDiscoveryJobs(jobs.filter(job => {
+  const eligible = orderDiscoveryJobs(jobs.filter(job => {
     if (swipes.has(job.id) || drafts.has(job.id) || dismissed.has(job.id)) return false;
     const age = youthProfile?.age;
     return typeof age !== "number" || !((typeof job.min_age === "number" && age < job.min_age) || (typeof job.max_age === "number" && age > job.max_age));
   }).map(job => prepareDiscoveryJob(job, youthProfile, seen.has(job.id))), filters);
+  return { jobs: eligible, hasPublishedJobs: jobs.length > 0 };
+}
+
+export async function getSwipeJobs(filters: DiscoveryFilters = {}): Promise<JobPost[]> {
+  return (await getSwipeFeed(filters)).jobs;
 }
 
 export async function getCandidatesForJob(jobId: string, options?: { includeReviewed?: boolean; signal?: AbortSignal; ownerId?: string }): Promise<CandidateFeedItem[]> {

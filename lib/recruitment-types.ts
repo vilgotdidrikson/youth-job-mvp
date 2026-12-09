@@ -4,7 +4,7 @@ export interface EmploymentRecord {
   company_user_id: string;
   company_name: string;
   role_name: string;
-  start_date: string;
+  start_date: string | null;
   response: "pending" | "approved" | "disputed";
   approved_at: string | null;
   show_on_profile: boolean;
@@ -16,7 +16,7 @@ export interface VerifiedExperience {
   match_id: string;
   company_name: string;
   role_name: string;
-  start_date: string;
+  start_date: string | null;
   show_on_profile: boolean;
   include_in_cv: boolean;
 }
@@ -32,12 +32,6 @@ export function employmentSnapshot(employment: EmploymentRecord | null) {
 
 /** The company's one name for the hire step, in chat, panel and when closing a job. */
 export const REGISTER_EMPLOYMENT = "Registrera anställning";
-/** What registering means and what happens next, shown before the company registers. */
-export const EMPLOYMENT_STEPS = [
-  "Ni anger befattning och startdatum som ni har kommit överens om.",
-  "Kandidaten granskar uppgifterna och godkänner dem eller ber om en rättelse.",
-  "När kandidaten har godkänt står anställningen som bekräftad hos er båda.",
-] as const;
 /** Short status for a hired match: registered until the candidate approves the facts. */
 export function employmentStatusLabel(response?: EmploymentRecord["response"] | null): string {
   return response === "approved" ? "Anställning bekräftad" : response === "disputed" ? "Anställning behöver rättas" : "Anställning registrerad";
@@ -47,8 +41,8 @@ export function employmentPresentation(employment: EmploymentRecord | null, comp
   if (!employment) return {
     title: "Har rekryteringen lett till ett jobb?",
     description: company
-      ? "Registrera befattning och startdatum när ni har kommit överens. Kandidaten granskar sedan uppgifterna innan anställningen blir bekräftad här."
-      : "Be arbetsgivaren registrera befattning och startdatum. Du får sedan granska uppgifterna innan anställningen blir bekräftad här.",
+      ? "Registrera anställningen när ni har kommit överens om jobbet. Kandidaten får sedan bekräfta uppgifterna."
+      : "Be arbetsgivaren registrera anställningen. Du får sedan granska uppgifterna.",
     action: company ? REGISTER_EMPLOYMENT : "Be arbetsgivaren registrera anställningen",
   };
   if (employment.response === "approved") return {
@@ -59,7 +53,7 @@ export function employmentPresentation(employment: EmploymentRecord | null, comp
   if (employment.response === "disputed") return {
     title: "Uppgifterna behöver rättas",
     description: company
-      ? "Kandidaten har invänt mot uppgifterna. Stäm av befattning och startdatum och skicka en rättelse för ny granskning. Anställningen är inte bekräftad här."
+      ? "Kandidaten har invänt mot uppgifterna. Stäm av uppgifterna tillsammans och skicka en rättelse för ny granskning. Anställningen är inte bekräftad här."
       : "Du har bett om en rättelse. När arbetsgivaren uppdaterar uppgifterna får du granska dem igen. Ingen verifierad erfarenhet visas under tiden.",
     action: company ? "Rätta anställningsuppgifter" : "Granska uppgifterna",
   };
@@ -67,7 +61,7 @@ export function employmentPresentation(employment: EmploymentRecord | null, comp
     title: company ? "Inväntar kandidatens granskning" : "Granska din anställning",
     description: company
       ? "Uppgifterna är skickade till kandidaten. Anställningen blir bekräftad här först när kandidaten godkänner dem. Chatten finns kvar."
-      : "Arbetsgivaren har registrerat befattning och startdatum. Godkänn om uppgifterna stämmer eller be om en rättelse. Chatten finns kvar.",
+      : "Arbetsgivaren har registrerat anställningen. Godkänn om uppgifterna stämmer eller be om en rättelse. Chatten finns kvar.",
     action: company ? "Rätta anställningsuppgifter" : "Granska uppgifterna",
   };
 }
@@ -94,7 +88,8 @@ export interface RecruitmentRecord {
 }
 
 const VERIFIED_HEADING = "ARBETSLIVSERFARENHET VIA MATCHNWORK";
-export function experiencePeriod(startDate: string, today = new Date().toISOString().slice(0, 10)): string {
+export function experiencePeriod(startDate: string | null, today = new Date().toISOString().slice(0, 10)): string {
+  if (!startDate) return "";
   const formatted = new Intl.DateTimeFormat("sv-SE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${startDate}T12:00:00Z`));
   return startDate > today ? `${formatted} · Planerad start` : `${formatted}–pågående`;
 }
@@ -103,7 +98,7 @@ export function withVerifiedExperience(text: string, experiences: VerifiedExperi
   const base = text.startsWith(`${VERIFIED_HEADING}\n`) ? "" : text.split(`\n\n${VERIFIED_HEADING}\n`)[0].trim();
   const selected = [...new Map(experiences.filter(item => item.include_in_cv).map(item => [item.match_id, item])).values()];
   if (!selected.length) return base;
-  return [base, `${VERIFIED_HEADING}\n${selected.map(item => `${item.role_name} – ${item.company_name}\n${experiencePeriod(item.start_date, today)}\nAnställning bekräftad av arbetsgivaren via MatchnWork`).join("\n\n")}`].filter(Boolean).join("\n\n");
+  return [base, `${VERIFIED_HEADING}\n${selected.map(item => [`${item.role_name} – ${item.company_name}`, experiencePeriod(item.start_date, today), "Anställning bekräftad av arbetsgivaren via MatchnWork"].filter(Boolean).join("\n")).join("\n\n")}`].filter(Boolean).join("\n\n");
 }
 
 export function needsRecruitmentReview(item: RecruitmentRecord): boolean {

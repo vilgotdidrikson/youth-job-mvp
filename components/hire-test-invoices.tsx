@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getHireTestOffer, invoiceAmount, listHireInvoices, recordHireInvoicePayment, type HireBankInvoice, type HireTestInvoice } from "@/lib/hire-test-invoices";
 import { isInvoicePilotDev } from "@/lib/invoice-pilot";
 import styles from "./company-billing-settings.module.css";
 import { stripeCheckoutUrl, stripeLiveCheckoutVisible, stripeTestCheckoutVisible } from "@/lib/stripe-checkout";
+import { UiIcon } from "@/components/ui-icon";
 import { getSupabaseClient } from "@/lib/supabase";
 
 type Invoice = HireTestInvoice | HireBankInvoice;
@@ -70,18 +72,43 @@ function InvoiceRow({ invoice, admin, onPaid, stripeUser }: { invoice: Invoice; 
       onPaid();
     });
   };
+  const payable = !invoice.held_at && !invoice.paid_at;
+  const invoiceNumber = bank?.invoice_number ?? `TEST-${invoice.id}`;
+  const pdfLabel = bank ? "Ladda ner faktura (PDF)" : "Ladda ner testfaktura (PDF)";
+  const downloadPdf = () => void run(() => download(invoice));
   return <li>
-    <h3>{invoice.buyer_name} · {invoiceAmount(invoice.amount_ore)}</h3>
-    <p>{bank?.invoice_number ?? `TEST-${invoice.id}`}</p>
-    <p>Utfärdad {invoice.issued_on} · {invoice.held_at ? "Pausad för rättelse" : invoice.paid_at ? "Betalning avstämd" : "Inväntar avstämning"}</p>
-    <p>{bank ? "Förfallodatum" : "Simulerat förfallodatum"} {invoice.due_on}</p>
-    {invoice.invoice_email && <p>Fakturaadress för mejl <strong>{invoice.invoice_email}</strong></p>}
-    {invoice.mail_state && <p>Mejlet · {deliveryLabels[invoice.mail_state]}</p>}
-    <button className="secondary-btn" type="button" disabled={busy} onClick={() => void run(() => download(invoice))}>{bank ? "Ladda ner faktura (PDF)" : "Ladda ner testfaktura (PDF)"}</button>
-    {stripeUser && !invoice.held_at && !invoice.paid_at && <>
-      {bank && <p>Har du redan betalat via bankgiro, invänta avstämning.</p>}
-      <button className="cta-btn" type="button" onClick={checkout} disabled={busy}>{bank ? "Betala med kort" : "Testbetala med Stripe"}</button>
-    </>}
+    <div className={styles.invoiceHeader}>
+      <div>
+        <h3>{bank ? "Faktura" : "Testfaktura"} · {invoice.buyer_name}</h3>
+        <p>{invoiceNumber}</p>
+      </div>
+      <strong>{invoiceAmount(invoice.amount_ore)}</strong>
+    </div>
+    <div className={styles.invoiceMetadata}>
+      <span>{invoice.held_at ? "Pausad för rättelse" : invoice.paid_at ? "Betalning avstämd" : bank ? "Att betala" : "Väntar på testbetalning"}</span>
+      <span>{bank ? "Förfallodatum" : "Simulerat förfallodatum"} {invoice.due_on}</span>
+    </div>
+    {!admin && payable && <div className={styles.paymentOptions} aria-label="Betalningsalternativ">
+      {stripeUser && <section>
+        <UiIcon name="card" width="21" />
+        <h4>{bank ? "Kortbetalning" : "Testa kortbetalning"}</h4>
+        <p>{bank ? "Betala säkert via Stripe. Betalningen stäms av automatiskt." : "Prova Checkout i Stripes testmiljö."}</p>
+        <button className="cta-btn" type="button" onClick={checkout} disabled={busy}>{bank ? "Betala med kort" : "Testbetala med Stripe"}</button>
+      </section>}
+      <section>
+        <UiIcon name="file" width="21" />
+        <h4>{bank ? "Faktura via bankgiro" : "Testa fakturavägen"}</h4>
+        <p>{bank ? "Betalningsuppgifter och referens finns i PDF-fakturan." : "Ladda ner PDF:en och granska fakturan. Använd aldrig testfakturan för en bankbetalning."}</p>
+        <button className="secondary-btn" type="button" disabled={busy} onClick={downloadPdf}>{pdfLabel}</button>
+      </section>
+    </div>}
+    {!admin && payable && bank && stripeUser && <p className={styles.invoiceNote}>Har du redan betalat via bankgiro? Vänta tills betalningen har stämts av.</p>}
+    {(admin || !payable) && <button className="secondary-btn" type="button" disabled={busy} onClick={downloadPdf}>{pdfLabel}</button>}
+    {invoice.mail_state && <details className={styles.invoiceDelivery}>
+      <summary>Fakturamejl · {deliveryLabels[invoice.mail_state]}</summary>
+      {invoice.invoice_email && <p>{invoice.invoice_email}</p>}
+      <p>Utfärdad {invoice.issued_on}</p>
+    </details>}
     {admin && !invoice.held_at && !invoice.paid_at && <form onSubmit={settle}>
       <div className={styles.fields}>
         <label className={styles.field}>{bank ? "Inbetalt belopp (kr)" : "Simulerat belopp (kr)"}<input name="amount" type="number" min="1" max="1000" step="1" required disabled={busy}/></label>
@@ -93,7 +120,7 @@ function InvoiceRow({ invoice, admin, onPaid, stripeUser }: { invoice: Invoice; 
   </li>;
 }
 
-function HireInvoices({ admin = false, live, showEmpty = false, stripeUser }: { admin?: boolean; live: boolean; showEmpty?: boolean; stripeUser?: string }) {
+function HireInvoices({ admin = false, live, showEmpty = false, stripeUser, employment }: { admin?: boolean; live: boolean; showEmpty?: boolean; stripeUser?: string; employment?: string }) {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [available, setAvailable] = useState(showEmpty || admin);
   const [loading, setLoading] = useState(true);
@@ -109,7 +136,10 @@ function HireInvoices({ admin = false, live, showEmpty = false, stripeUser }: { 
         if (controller.signal.aborted) return;
         if (!live) setAvailable(enabled);
         if (!enabled) return;
-        const rows = await listHireInvoices(admin, signal, live);
+        let rows = await listHireInvoices(admin, signal, live);
+        if (employment && !live && !rows.some(invoice => invoice.match_id === employment)) {
+          rows = await listHireInvoices(admin, signal, true);
+        }
         if (!controller.signal.aborted) { setInvoices(rows); setError(""); if (live) setAvailable(admin || showEmpty || rows.length > 0); }
       } catch {
         if (!controller.signal.aborted) {
@@ -122,21 +152,27 @@ function HireInvoices({ admin = false, live, showEmpty = false, stripeUser }: { 
     };
     void load();
     return () => controller.abort();
-  }, [admin, live, refresh, showEmpty]);
+  }, [admin, employment, live, refresh, showEmpty]);
   if (!available) return null;
-  const title = live ? admin ? "Bankgirofakturor" : "Fakturor" : "Testfakturor";
+  const displayed = employment ? invoices.filter(invoice => invoice.match_id === employment) : invoices;
+  const bankInvoice = live || (employment && displayed.some(invoice => "invoice_number" in invoice));
+  const title = employment ? bankInvoice ? "Rekryteringsavgift" : "Testa betalning" : live ? admin ? "Bankgirofakturor" : "Fakturor" : "Testfakturor";
   return <section className={styles.card} aria-label={title}>
+    {employment && <Link className={styles.invoiceBack} href="/profile?tab=invoices">Alla fakturor</Link>}
     <h2>{title}</h2>
-    {!live && <p className={styles.intro}>Använd bara testuppgifter här. Testbetalningar drar inga riktiga pengar.</p>}
-    {loading ? <p role="status">Hämtar fakturor…</p> : error ? <p className={styles.error} role="alert">{error}</p> : invoices.length ?
-      <ul className={styles.invoiceList}>{invoices.map(invoice => <InvoiceRow key={invoice.id} invoice={invoice} admin={admin} onPaid={reload} stripeUser={stripeUser}/>)}</ul> : <p>{live ? "Inga utfärdade fakturor ännu." : "En testfaktura visas här när kandidaten bekräftar en anställning som registrerats med testvillkoren."}</p>}
+    {!bankInvoice && <p className={styles.intro}>Använd bara testuppgifter här. Testbetalningar drar inga riktiga pengar.</p>}
+    {loading ? <p role="status">Hämtar fakturor…</p> : error ? <p className={styles.error} role="alert">{error}</p> : displayed.length ?
+      <ul className={styles.invoiceList}>{displayed.map(invoice => <InvoiceRow key={invoice.id} invoice={invoice} admin={admin} onPaid={reload} stripeUser={!live && "invoice_number" in invoice ? undefined : stripeUser}/>)}</ul> : <p>{employment ? "Ingen utfärdad faktura hittades för den här anställningen." : live ? "Inga utfärdade fakturor ännu." : "En testfaktura visas här när kandidaten bekräftar en anställning som registrerats med testvillkoren."}</p>}
     <button className="secondary-btn" type="button" disabled={loading} onClick={reload}>Uppdatera fakturor</button>
   </section>;
 }
 
-export function HireTestInvoices({ admin, companyView = false, userId }: { admin?: boolean; companyView?: boolean; userId?: string }) {
+export function HireTestInvoices({ admin, companyView = false, userId, employment }: { admin?: boolean; companyView?: boolean; userId?: string; employment?: string }) {
   const dev = isInvoicePilotDev();
   const testUser = companyView && !admin && stripeTestCheckoutVisible() ? userId : undefined;
   const liveUser = companyView && !admin && stripeLiveCheckoutVisible() ? userId : undefined;
-  return <><HireInvoices admin={admin} live={false} showEmpty={companyView && dev} stripeUser={testUser}/><HireInvoices admin={admin} live showEmpty={companyView && !dev} stripeUser={liveUser}/></>;
+  if (companyView && employment) {
+    return <HireInvoices key={employment} live={!dev} showEmpty stripeUser={dev ? testUser : liveUser} employment={employment} />;
+  }
+  return <><HireInvoices admin={admin} live={false} showEmpty={companyView && dev} stripeUser={testUser} /><HireInvoices admin={admin} live showEmpty={companyView && !dev} stripeUser={liveUser} /></>;
 }

@@ -39,19 +39,38 @@ export function fixedCriterionEvidence(label: string, source: string, today = ne
     if (!deadline) return {status:"unknown",evidence};
     return {status:date <= deadline ? "fulfilled":"unfulfilled",evidence};
   }
-  // Language names alone never establish a level. Explicit self-reported levels do.
-  const language=/^(?:kan |goda kunskaper i |flytande |behärskar )?(svenska|engelska|spanska)(?: (?:i tal och skrift|flytande))?$/.exec(normalized);
+  const language = /^(?:(kan|behärskar|goda kunskaper i|flytande) )?(svenska|engelska|spanska|franska|tyska|arabiska|polska|italienska|finska|danska|norska|persiska|turkiska|ukrainska|ryska|kinesiska|teckenspråk)(?: (flytande))?$/.exec(normalized);
   if (language) {
-    const lines=source.split("\n").filter(line=>new RegExp(`^Språk: ${language[1]}, självuppgiven nivå `,"i").test(line));
-    if (!lines.length) return null;
-    const requiredFluent=/flytande/.test(normalized);
-    const levels=lines.map(line=>line.split("självuppgiven nivå ")[1]);
-    const status=levels.map(level=>requiredFluent ? ["Flytande","Modersmål"].includes(level) ? "fulfilled" : ["Grundläggande","God","Mycket god"].includes(level) ? "unfulfilled" : "unknown" : ["God","Mycket god","Flytande","Modersmål"].includes(level) ? "fulfilled" : level === "Grundläggande" ? "unfulfilled" : "unknown");
-    return new Set(status).size === 1 && status[0] !== "unknown" ? {status:status[0] as "fulfilled"|"unfulfilled",evidence:lines[0]} : {status:"unknown",evidence:""};
+    const [, requirement, name, suffix] = language;
+    const minimum = requirement === "flytande" || suffix ? "fluent" : requirement === "goda kunskaper i" ? "good" : "listed";
+    const lines = source.split(/\n|[.!?](?:\s|$)/).map(line => line.trim());
+    const structured = new RegExp(`^Språk: ${name}(?:, självuppgiven nivå (.+))?$`, "i");
+    const cvName = new RegExp(`^languages\\[(\\d+)\\]\\.name: ${name}$`, "i");
+    const statement = new RegExp(`^(?:jag )?(?:kan|talar|pratar|behärskar) (inte )?${name}(?: (flytande))?$`, "i");
+    const languageMatches = lines.flatMap(line => {
+      const field = structured.exec(line);
+      const cv = cvName.exec(line);
+      const explicit = statement.exec(line.replace(/^(?:(?:cv_text|Ansökningssvar|Kompletteringssvar|Uppgift från profil\/CV):\s*)+/i, ""));
+      if (!field && !cv && !explicit) return [];
+      const cvLevel = cv && lines.find(value => value.startsWith(`languages[${cv[1]}].level: `))?.split(": ")[1];
+      const level = (field?.[1] || cvLevel || explicit?.[2] || "").toLocaleLowerCase("sv-SE");
+      const fluent = ["flytande", "modersmål"].includes(level);
+      const good = fluent || ["god", "mycket god"].includes(level);
+      const status = explicit?.[1] ? "unfulfilled" : minimum === "listed" || (minimum === "fluent" ? fluent : good)
+        ? "fulfilled" : ["grundläggande", "god", "mycket god"].includes(level) ? "unfulfilled" : "unknown";
+      // CV level and name use adjacent structured rows. Quote both when a level matters.
+      const levelLine = cvLevel && `languages[${cv![1]}].level: ${cvLevel}`;
+      const evidence = minimum !== "listed" && levelLine ? `${line}\n${levelLine}` : line;
+      return [{ status, evidence }] as const;
+    });
+    const decided = languageMatches.filter(item => item.status !== "unknown" && source.includes(item.evidence));
+    if (new Set(decided.map(item => item.status)).size > 1) return { status: "unknown", evidence: "" };
+    return decided[0] ?? (languageMatches.length ? { status: "unknown", evidence: "" } : null);
   }
   const licence = knownQualificationKey(normalized);
-  const schedule = /^(?:kan |måste kunna )?(?:arbeta|jobba) (helger|kvällar)$/.exec(normalized);
-  if (!licence && !schedule) return null;
+  const schedule = /^(?:(?:(?:kan |måste kunna )?(?:arbeta|jobba) (?:på )?)?(helger|kvällar)|(?:arbete|jobb) på (helger|kvällar))$/.exec(normalized);
+  const scheduleTime = schedule?.[1] ?? schedule?.[2];
+  if (!licence && !scheduleTime) return null;
   const sentences = source.split(/\n|[.!?](?:\s|$)/).map((item) => item.trim());
   const matches: { status: "fulfilled" | "unfulfilled"; evidence: string }[] = [];
   for (const sentence of sentences) {
@@ -60,7 +79,7 @@ export function fixedCriterionEvidence(label: string, source: string, today = ne
     const qualification = licence ? sentence.replace(storedAnswerPrefix, "") : sentence;
     // Conditional wishes/plans cannot establish a qualification or availability.
     if (/\b(om|kanske|vill|planerar|tidigare|utgånget)\b/i.test(qualification)) continue;
-    const text = qualification.replace(/^(?:cv_text|Ansökningssvar|Kompletteringssvar|Uppgift från profil\/CV):\s*/i, "").trim();
+    const text = qualification.replace(/^(?:(?:cv_text|Ansökningssvar|Kompletteringssvar|Uppgift från profil\/CV|Egna uppgifter om arbetstider):\s*)+/i, "").trim();
     if (licence) {
       const explicit = /^(?:jag )?(har|saknar) (inte |inget )?(?:ett )?(.+)$/i.exec(text);
       const certificate = /^(?:certificates|Självuppgiven behörighet):\s*(.+)$/i.exec(text);
@@ -69,10 +88,13 @@ export function fixedCriterionEvidence(label: string, source: string, today = ne
           (licence === "forklift" && /^truckkort [a-d][1-9][0-9]*$/i.test(subject)))) {
         matches.push({ status: explicit?.[1].toLowerCase() === "saknar" || explicit?.[2] ? "unfulfilled" : "fulfilled", evidence: sentence });
       }
-    } else if (schedule) {
-      const expression = new RegExp(`^(?:jag )?kan (inte )?(?:arbeta|jobba) ${schedule[1]}$`, "i");
+    } else if (scheduleTime) {
+      const expression = new RegExp(`^(?:jag )?kan (inte )?(?:arbeta|jobba) (?:på )?${scheduleTime}$`, "i");
       const match = expression.exec(text);
       if (match) matches.push({ status: match[1] ? "unfulfilled" : "fulfilled", evidence: sentence });
+      else if (scheduleTime === "helger" && /^Tillgängliga veckodagar: (?:[^,]+, )*(?:Lördag|Söndag)(?:, |$)/i.test(text)) {
+        matches.push({ status: "fulfilled", evidence: sentence });
+      }
     }
   }
   // Conflicting CV/supplement statements require human review.

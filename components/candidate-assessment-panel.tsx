@@ -3,38 +3,30 @@
 import { useEffect, useRef, useState } from "react";
 import { authenticatedHeaders } from "@/lib/api-client";
 import type { CandidateAssessment } from "@/lib/candidate-assessment";
-import { getApplicationFollowups, type ApplicationFollowup } from "@/lib/application-completions";
-import type { ApplicationCompletion } from "@/lib/application-completions";
+import { assessmentEvidenceCopy } from "@/lib/assessment-evidence-copy";
 import { getSupabaseClient } from "@/lib/supabase";
 import { subscribeVisibleRefresh } from "@/lib/visible-refresh";
 import { assessmentDeadline, observeAssessment } from "@/lib/assessment-progress";
 
 import { CandidateAssessmentHistory } from "./candidate-assessment-history";
-import { StatusBadge } from "./status-badge";
-import { TabList } from "./tab-list";
-import { tabPanelProps } from "@/lib/tab-keyboard";
 import { UiIcon } from "./ui-icon";
 import styles from "./candidate-assessment-panel.module.css";
 
-const CONFIDENCE = { low: "Begränsat underlag", medium: "Delvis underlag", high: "Gott underlag" };
-const STATUS = { fulfilled: "Stöd i underlaget", unfulfilled: "Uttrycklig motsägelse", unknown: "Okänd uppgift – tillräckligt belägg saknas" };
-const CONFIDENCE_BADGE = { low: "closed", medium: "interview", high: "matched" } as const;
+const STATUS = { fulfilled: "Har stöd", unfulfilled: "Motsägs", unknown: "Underlag saknas" };
 
-export function CandidateAssessmentPanel({ jobId, youthUserId, application }: { jobId: string; youthUserId: string; application?: ApplicationCompletion | null }) {
-  return <AssessmentPanel key={`${jobId}:${youthUserId}`} jobId={jobId} youthUserId={youthUserId} application={application} />;
+export function CandidateAssessmentPanel({ jobId, youthUserId }: { jobId: string; youthUserId: string }) {
+  return <AssessmentPanel key={`${jobId}:${youthUserId}`} jobId={jobId} youthUserId={youthUserId} />;
 }
 
-function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; youthUserId: string; application?: ApplicationCompletion | null }) {
+function AssessmentPanel({ jobId, youthUserId }: { jobId: string; youthUserId: string }) {
   const [assessment, setAssessment] = useState<CandidateAssessment | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pdfStatus, setPdfStatus] = useState("");
   const [temporary, setTemporary] = useState(false);
-  const [followups, setFollowups] = useState<ApplicationFollowup[]>([]);
   const [followupMessage, setFollowupMessage] = useState("");
   const [automaticStatus, setAutomaticStatus] = useState("");
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const [view, setView] = useState<"summary" | "criteria">("summary");
   const observer = useRef<ReturnType<typeof observeAssessment> | null>(null);
   useEffect(() => {
     const params = { p_job_id: jobId, p_youth_user_id: youthUserId };
@@ -67,26 +59,10 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
     return () => { watch.stop(); stopRefresh(); };
   }, [jobId, youthUserId]);
   const request = useRef<AbortController | null>(null);
-  const followupRevision = useRef(0);
-  useEffect(() => {
-    let active = true;
-    const revisions = followupRevision;
-    const initialRevision = followupRevision.current;
-    void getApplicationFollowups(jobId).then((items) => {
-      if (active && initialRevision === followupRevision.current) setFollowups(items.filter((item) => item.youth_user_id === youthUserId));
-    }).catch(() => {});
-    const unsubscribe = subscribeVisibleRefresh(async () => {
-      if (request.current && !request.current.signal.aborted) return;
-      const revision = followupRevision.current;
-      const items = await getApplicationFollowups(jobId);
-      if (active && revision === followupRevision.current) setFollowups(items.filter((item) => item.youth_user_id === youthUserId));
-    });
-    return () => { active = false; revisions.current++; unsubscribe(); request.current?.abort(); };
-  }, [jobId, youthUserId]);
+  useEffect(() => () => request.current?.abort(), []);
   const analyze = async () => {
     if (request.current) return;
     observer.current?.stop();
-    followupRevision.current++;
     const controller = new AbortController(); request.current = controller;
     const timeout = setTimeout(() => controller.abort(), 55_000);
     setBusy(true); setError(""); setAutomaticStatus("");
@@ -107,12 +83,8 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
       setTemporary(data.temporary === true);
       setUpdatedAt(data.temporary ? null : data.createdAt ?? new Date().toISOString());
       setAutomaticStatus("completed");
-      setFollowupMessage(data.followups?.queued > 0 ? `${data.followups.queued} individuella frågor har skickats till kandidaten. Svaren kompletterar den befintliga ansökan.` : "");
-      // Supplementation must not turn a successful assessment into a failed update.
-      const revision = ++followupRevision.current;
-      void getApplicationFollowups(jobId).then((questions) => {
-        if (!controller.signal.aborted && revision === followupRevision.current) setFollowups(questions.filter((item) => item.youth_user_id === youthUserId));
-      }).catch(() => {});
+      const queued = Number(data.followups?.queued ?? 0);
+      setFollowupMessage(queued === 1 ? "En ny kompletteringsfråga finns under Svar." : queued > 1 ? `${queued} nya kompletteringsfrågor finns under Svar.` : "");
     } catch (reason) {
       if (request.current === controller) setError(reason instanceof Error ? reason.message : "Kunde inte bedöma underlaget.");
     } finally {
@@ -121,32 +93,55 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
     }
   };
   const unavailable = automaticStatus === "unavailable";
-  // The count covers the criteria that make up the match grade (traits, trainable and excluded have weight 0).
   const counted = assessment?.criteria.filter(criterion => criterion.weight > 0) ?? [];
+  const other = assessment?.criteria.filter(criterion => criterion.weight === 0) ?? [];
   const supported = counted.filter(criterion => criterion.status === "fulfilled").length;
-  const tabsId = `assessment-${jobId}-${youthUserId}`;
-  const note = "Bedömningen visar vilket underlag som finns. Saknade uppgifter räknas inte som avslag. Ni fattar alltid beslutet själva.";
-  return <section className={`candidate-assessment-panel ${styles.panel}`} aria-label="Matchningsunderlag" aria-busy={busy}>
-    <header className={styles.head}><h3><UiIcon name="sparkle" width="20" height="20" />Matchningsunderlag</h3>{!unavailable && <button type="button" className={styles.update} disabled={busy} onClick={() => void analyze()}>{busy ? "Beräknar…" : error || temporary ? "Försök igen" : assessment ? "Uppdatera bedömning" : "Visa matchningsbedömning"}</button>}</header>
-    {assessment && <div className={styles.summary}><p className={styles.percent}>{assessment.score === null ? <span className={styles.noScore}>Matchgrad saknas</span> : <><strong>{assessment.score}</strong> %</>}</p><div><StatusBadge status={CONFIDENCE_BADGE[assessment.confidence]} label={CONFIDENCE[assessment.confidence]} /><p>{note}</p></div>{assessment.score !== null && <span className={styles.meter} aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, assessment.score))}%` }} /></span>}</div>}
-    <p role="status" aria-live="polite" className={styles.state}>{busy ? "Beräknar" : unavailable ? "Ingen AI-bedömning är tillgänglig. Du kan läsa ansökan och CV:t som vanligt." : error ? "Kunde inte uppdateras" : ["pending", "processing"].includes(automaticStatus) ? "Beräknar automatiskt – du kan också uppdatera bedömningen direkt." : assessment ? temporary ? "Preliminärt underlag" : "" : "Hämtar bedömning…"}</p>
-    {error && <p role="alert" className={styles.alert}>{error}{assessment ? " Tidigare underlag visas nedan." : " Du kan fortfarande öppna kandidatens CV för egen granskning."}</p>}
-    {updatedAt && <p className={styles.meta}>Senaste färdiga bedömning: <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleString("sv-SE")}</time></p>}
-    {pdfStatus === "unreadable" && <p role="status" className={styles.notice}>PDF-CV:t kunde inte läsas automatiskt. Öppna CV:t för egen granskning. Bedömningen använder övriga uppgifter.</p>}
-    {temporary && pdfStatus !== "unreadable" && <p role="status" className={styles.notice}>En preliminär bedömning visas. Automatisk analys är tillfälligt otillgänglig; försök igen senare.</p>}
-    {assessment?.inputStatus === "review_required" && <p role="status" className={styles.notice}>Delar av underlaget har utelämnats vid lokal rensning. Bedömningen är begränsad. Kandidaten kan behöva rätta eller komplettera; utelämnade uppgifter är inte ett underkännande.</p>}
+  const unknown = counted.filter(criterion => criterion.status === "unknown").length;
+  const contradicted = counted.length - supported - unknown;
+  const status = busy ? "Beräknar…" : unavailable ? "Ingen AI-bedömning är tillgänglig för den här ansökan."
+    : ["pending", "processing"].includes(automaticStatus) ? "Beräknar automatiskt…" : !error && !assessment ? "Hämtar bedömning…" : "";
+  return <section className={styles.panel} aria-label="Matchningsunderlag" aria-busy={busy}>
+    <header className={styles.head}>
+      <h3><UiIcon name="sparkle" width="20" height="20" />Matchningsunderlag</h3>
+      {!unavailable && <button type="button" className={styles.update} disabled={busy} onClick={() => void analyze()}>{busy ? "Beräknar…" : error || temporary ? "Försök igen" : assessment ? "Uppdatera" : "Visa bedömning"}</button>}
+    </header>
+    {status && <p role="status" className={styles.notice}>{status}</p>}
+    {error && <p role="alert" className={styles.alert}>{error}{assessment ? " Senaste sparade underlaget visas." : ""}</p>}
+    {pdfStatus === "unreadable" && <p role="status" className={styles.notice}>PDF-CV:t kunde inte läsas automatiskt. Du kan läsa det under CV.</p>}
+    {temporary && pdfStatus !== "unreadable" && <p role="status" className={styles.notice}>Preliminärt underlag. Försök igen för att hämta hela bedömningen.</p>}
+    {assessment?.inputStatus === "review_required" && <p role="status" className={styles.notice}>Vissa uppgifter behövde utelämnas. Läs ansökan för att granska dem.</p>}
     {assessment && <>
-      <TabList id={tabsId} label="Visa underlag" className={styles.tabs} items={[{ value: "summary", label: "Sammanfattning" }, { value: "criteria", label: <>Krav <span>{supported}/{counted.length}</span></> }]} value={view} onChange={setView} />
-      <div className={styles.tabPanel} {...tabPanelProps(tabsId, view)}>{view === "summary" ? <div className={styles.summaryText}><p>{assessment.score === null ? "Matchgrad saknas" : `${assessment.score} % av bedömda faktakriterier`} · {assessment.coverage} % täckning · {CONFIDENCE[assessment.confidence]}</p><p>{assessment.explanation}</p><p>Egenskaper och sådant som kan läras på plats ingår inte i procenten. Mer text ger inte fler poäng.</p></div> : <ul className={styles.criteria}>{assessment.criteria.map((criterion) => {
-      const neutral = criterion.category === "trainable" || criterion.category === "excluded";
-      const icon = neutral ? "info" : criterion.status === "fulfilled" ? "check" : criterion.status === "unfulfilled" ? "close" : "help";
-      return <li key={criterion.id} data-status={criterion.status} data-neutral={neutral || undefined}><span className={styles.icon}><UiIcon name={icon} width="20" height="20" /></span><strong>{criterion.label}</strong><span className="candidate-criterion-status">{criterion.category === "trainable" ? "Kan läras på plats – påverkar inte matchgraden" : criterion.category === "excluded" ? "Används inte i matchningen" : criterion.category === "trait" ? `${STATUS[criterion.status]} · Självuppgivet – ingen verifierad personlighet eller personlighetspoäng` : criterion.status === "unknown" && criterion.evidence?.startsWith("Kan börja arbeta:") ? "Startdatum finns – bedöm om det passar ert önskemål" : STATUS[criterion.status]}{criterion.required ? " · Grundkrav" : ""}</span>{criterion.evidence && <blockquote><span>Självuppgivet belägg: </span>{criterion.evidence}</blockquote>}</li>;
-    })}</ul>}</div>
+      {counted.length > 0 ? <>
+        <div className={styles.summary}>
+          <p><strong>{supported} av {counted.length}</strong> kriterier har stöd</p>
+          {(unknown > 0 || contradicted > 0) && <ul aria-label="Övriga bedömda kriterier">
+            {unknown > 0 && <li>{unknown} saknar underlag</li>}
+            {contradicted > 0 && <li>{contradicted} motsägs</li>}
+          </ul>}
+        </div>
+        <CriteriaList items={counted} />
+      </> : <p className={styles.notice}>Annonsen har inga faktakriterier att bedöma.</p>}
+      {other.length > 0 && <details className={styles.other}><summary>Övriga kriterier</summary><CriteriaList items={other} /></details>}
+      <p className={styles.footnote}>Saknat underlag innebär ingen negativ bedömning. Ni fattar beslutet själva.</p>
     </>}
-    {application && application.questions.length > 0 && <div className={`candidate-application-answers ${styles.answers}`}><h3>Ansökningsfrågor</h3>{application.questions.map((question) => <div key={question.id}><strong>{question.question}</strong><p>{application.answers[question.id]?.trim() || "Uppgift saknas"}</p></div>)}</div>}
-    {followupMessage && <p role="status" className={`candidate-followup-notice ${styles.notice}`}>{followupMessage}</p>}
-    {followups.length > 0 && <section className={`candidate-application-answers ${styles.answers}`}><h3>Individuella kompletteringar</h3><p>Skickade svar ingår i nästa uppdatering av matchningsunderlaget.</p>{followups.map((item) => <div key={item.id}><strong>{item.question}</strong><p>{item.status === "answered" ? item.answer : item.status === "skipped" ? "Uppgift saknas – kandidaten valde att inte svara" : "Frågan har skickats. Inv väntar svar.".replace("Inv väntar", "Inväntar")}</p></div>)}</section>}
+    {followupMessage && <p role="status" className={styles.notice}>{followupMessage}</p>}
     {!unavailable && <CandidateAssessmentHistory jobId={jobId} youthId={youthUserId} revision={updatedAt} />}
-    {!assessment && <p className={`candidate-assessment-note ${styles.meta}`}>{note}</p>}
   </section>;
+}
+
+function CriteriaList({ items }: { items: CandidateAssessment["criteria"] }) {
+  return <ul className={styles.criteria}>{items.map(criterion => {
+    const neutral = criterion.weight === 0;
+    const status = criterion.category === "trainable" ? "Kan läras på plats" : criterion.category === "excluded" ? "Ingår inte i bedömningen"
+      : criterion.category === "trait" ? "Självuppgiven egenskap"
+      : criterion.status === "unknown" && criterion.evidence?.startsWith("Kan börja arbeta:") ? "Granska startdatum" : STATUS[criterion.status];
+    const icon = neutral ? "info" : criterion.status === "fulfilled" ? "check" : criterion.status === "unfulfilled" ? "close" : "help";
+    return <li key={criterion.id} data-status={neutral ? "neutral" : criterion.status}>
+      <span className={styles.icon}><UiIcon name={icon} width="18" height="18" /></span>
+      <div>
+        <div className={styles.criterionHeading}><strong>{criterion.label}</strong><span>{status}</span></div>
+        {criterion.evidence && <blockquote>{assessmentEvidenceCopy(criterion.evidence)}</blockquote>}
+      </div>
+    </li>;
+  })}</ul>;
 }

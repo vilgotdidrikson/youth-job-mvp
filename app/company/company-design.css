@@ -130,3 +130,11 @@
 .mnw-company-workspace .job-builder-actions > span { margin-right:auto;color:var(--color-text-muted);font-size:var(--text-sm); }
 @media (max-width:1100px) { .mnw-company-workspace .job-builder-onboarding .job-builder-layout { grid-template-columns:minmax(0,1fr); } .job-builder-live { display:none; } }
 @media (max-width:720px) { .mnw-company-workspace .job-builder-steps button { justify-content:center;padding:10px; } .mnw-company-workspace .job-builder-section { padding:20px; } .mnw-company-workspace .job-builder-actions > :is(button,a) { flex:1; } }
+
+.company-draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.company-job-more { grid-column: 1 / -1; min-width: 0; }
+.company-job-more summary { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 44px; cursor: pointer; color: var(--color-text-muted); font-weight: var(--weight-medium); list-style: none; }
+.company-job-more summary::-webkit-details-marker { display: none; }
+.company-job-more summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.company-job-more[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.company-job-more .company-job-tools { margin-top: 0; }

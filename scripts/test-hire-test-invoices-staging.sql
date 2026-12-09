@@ -1,22 +1,23 @@
 -- DevStaging only. Fictional accounts, invoices, and notifications roll back together.
 begin;
-create function pg_temp.invoice_actor(actor uuid, has_session boolean default false)
+create function pg_temp.invoice_actor(actor uuid, session_id uuid default null)
 returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', actor::text, true);
-  perform set_config('request.jwt.claims', jsonb_build_object('sub', actor, 'role', 'authenticated', 'aal', 'aal1', 'session_id', case when has_session then actor end)::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', actor, 'role', 'authenticated', 'aal', 'aal1', 'session_id', session_id)::text, true);
 end;
 $$;
 
 do $$
 declare
   c uuid := gen_random_uuid(); other_c uuid := gen_random_uuid(); y uuid := gen_random_uuid(); a uuid := gen_random_uuid();
+  admin_session uuid := gen_random_uuid();
   j uuid := gen_random_uuid(); other_job uuid := gen_random_uuid();
   m uuid := gen_random_uuid(); old_free uuid := gen_random_uuid(); regular uuid := gen_random_uuid();
   paid_invoice uuid; held_invoice uuid; bill jsonb; invoices jsonb; mail_job jsonb; lease uuid;
   billing jsonb := '{"invoice_email":"billing@example.invalid","address_line1":"Ursprunglig testadress 1","address_line2":"","postal_code":"12345","city":"Teststad","reference":""}';
-  registration jsonb := jsonb_build_object('role_name', 'Testtjänst', 'start_date', current_date::text, 'expected_employment', null);
-  approval jsonb := jsonb_build_object('response', 'approved', 'expected_employment', jsonb_build_object('role_name', 'Testtjänst', 'start_date', current_date::text, 'response', 'pending'));
+  registration jsonb := jsonb_build_object('role_name', 'Testtjänst', 'start_date', null, 'expected_employment', null);
+  approval jsonb := jsonb_build_object('response', 'approved', 'expected_employment', jsonb_build_object('role_name', 'Testtjänst', 'start_date', null, 'response', 'pending'));
 begin
   insert into auth.users(id,email,raw_user_meta_data,raw_app_meta_data) values
     (c,'qa-invoice-'||c||'@example.invalid','{"role":"company"}','{"hire_invoice_test":true}'),
@@ -25,7 +26,7 @@ begin
     (a,'qa-invoice-'||a||'@example.invalid','{"role":"private"}','{}');
   insert into public.admin_users(user_id) values(a);
   update auth.users set email_confirmed_at=now() where id=a;
-  insert into auth.sessions(id,user_id,created_at,updated_at) values(a,a,now(),now());
+  insert into auth.sessions(id,user_id,created_at,updated_at,not_after) values(admin_session,a,now(),now(),now()+interval '5 minutes');
   perform pg_temp.invoice_actor(a);
   update public.company_profiles set company_name='Testföretaget AB',verification_status='verified' where user_id in(c,other_c);
   insert into public.jobs(id,company_user_id,company_name,title,description,address) values
@@ -49,6 +50,10 @@ begin
   perform public.save_company_billing_details(c,null,billing);
   perform public.recruitment_action('register',m,registration);
   perform public.recruitment_action('register',m,registration);
+  if not exists(select 1 from public.employment_records where match_id=m and start_date is null and response='pending')
+     or public.get_recruitment_invoice_status(m) is distinct from 'pending' then
+    raise exception 'Missing date prevented registration or pending invoice';
+  end if;
   perform public.recruitment_action('register',old_free,registration);
   if public.list_hire_test_invoices() <> '[]' then raise exception 'Pending recruitment exposed an invoice'; end if;
   begin perform public.claim_hire_test_invoice_mail('billing@example.invalid'); raise exception 'Company claimed invoice mail'; exception when insufficient_privilege then null; end;
@@ -61,6 +66,9 @@ begin
   if public.hire_invoice_test_offer() is not null then raise exception 'Untrusted enrollment'; end if;
   perform public.recruitment_action('register',regular,registration-'test_invoice_terms');
   perform pg_temp.invoice_actor(y);
+  if not exists(select 1 from public.notifications where user_id=y and href='/chats?match='||m::text||'&employment=1') then
+    raise exception 'Missing employment review link for the candidate';
+  end if;
   perform public.recruitment_action('respond',m,approval);
   perform public.recruitment_action('respond',old_free,approval);
   perform public.recruitment_action('respond',regular,approval);
@@ -83,25 +91,30 @@ begin
   select value into bill from jsonb_array_elements(invoices) where value->>'id'=(invoices->0->>'id');
   paid_invoice := (bill->>'id')::uuid;
   if (bill->>'amount_ore')::integer<>50000 or bill->>'address_line1'<>'Ursprunglig testadress 1'
-    or (bill->>'due_on')::date - (bill->>'issued_on')::date<>30 or bill ? 'match_id' or bill ? 'company_user_id'
+    or (bill->>'due_on')::date - (bill->>'issued_on')::date<>30 or (bill->>'match_id')::uuid not in(m,old_free) or bill->>'match_id' is null or bill ? 'company_user_id'
     then raise exception 'Incorrect invoice snapshot or private projection'; end if;
   begin perform public.record_hire_test_payment(paid_invoice,50000,'TEST-001'); raise exception 'Company settled its invoice'; exception when insufficient_privilege then null; end;
 
   perform pg_temp.invoice_actor(a);
-  begin perform public.list_hire_test_invoices(true); raise exception 'Admin without a live session accessed data'; exception when insufficient_privilege then null; end;
-  perform pg_temp.invoice_actor(a,true);
+  begin perform public.list_hire_test_invoices(true); raise exception 'Admin without active session'; exception when insufficient_privilege then null; end;
+  perform pg_temp.invoice_actor(a,admin_session);
   if (select count(*) from jsonb_array_elements(public.list_hire_test_invoices(true)) as item
       where item->>'id' in (invoices->0->>'id',invoices->1->>'id'))<>2 then
     raise exception 'Admin cannot see issued synthetic invoices';
   end if;
   if exists(select 1 from jsonb_array_elements(public.list_hire_test_invoices(true)) as item
-      where item->>'id' in (invoices->0->>'id',invoices->1->>'id') and item->>'invoice_email' is not null) then
+      where item->>'id' in (invoices->0->>'id',invoices->1->>'id') and (item->>'invoice_email' is not null or item->>'match_id' is not null)) then
     raise exception 'Admin list exposes invoice email';
   end if;
   begin perform public.record_hire_test_payment(paid_invoice,100000,'TEST-001'); raise exception 'Wrong amount settled'; exception when invalid_parameter_value then null; end;
   begin perform public.record_hire_test_payment(paid_invoice,50000,'REAL-001'); raise exception 'Non-test reference settled'; exception when invalid_parameter_value then null; end;
   perform public.record_hire_test_payment(paid_invoice,50000,'TEST-001');
   perform public.record_hire_test_payment(paid_invoice,50000,'TEST-001');
+  perform pg_temp.invoice_actor(c);
+  if public.get_recruitment_invoice_status((bill->>'match_id')::uuid) is distinct from 'paid' then
+    raise exception 'Company cannot see its settled invoice';
+  end if;
+  perform pg_temp.invoice_actor(a,admin_session);
   held_invoice := (invoices->1->>'id')::uuid;
   begin perform public.record_hire_test_payment(held_invoice,50000,'TEST-001'); raise exception 'Reused payment reference settled'; exception when invalid_parameter_value then null; end;
   reset role;
@@ -115,7 +128,7 @@ begin
   perform pg_temp.invoice_actor(y);
   approval := jsonb_set(approval,'{expected_employment,response}','"approved"');
   perform public.recruitment_action('respond',old_free,approval||'{"response":"disputed"}');
-  perform pg_temp.invoice_actor(a,true);
+  perform pg_temp.invoice_actor(a,admin_session);
   begin perform public.record_hire_test_payment(held_invoice,50000,'TEST-002'); raise exception 'Disputed test invoice paid'; exception when invalid_parameter_value then null; end;
   if not exists(select 1 from jsonb_array_elements(public.list_hire_test_invoices(true)) as item where item->>'id'=held_invoice::text and item->>'held_at' is not null) then raise exception 'Dispute did not hold invoice'; end if;
   reset role;

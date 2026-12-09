@@ -1,5 +1,4 @@
 "use client";
-import { CompanyRecruitmentNotice } from "@/components/recruitment-privacy-notice";
 
 import { authenticatedHeaders } from "@/lib/api-client";
 import { BENEFIT_TIPS, addBenefit, customBenefits, listedBenefit, removeBenefit, toggleBenefit } from "@/lib/job-benefits";
@@ -9,21 +8,19 @@ import { BrandLogo } from "@/components/brand-logo";
 
 import { JobWorkplaceFields } from "@/components/job-workplace-fields";
 import { ApplicationVideoPromptEditor, applicationVideoEnabled } from "@/components/application-video";
-import { JobWorkplaceEditor } from "@/components/job-workplace-editor";
 import { validateJobWorkplaces, jobCities, type JobWorkplace } from "@/lib/job-workplaces";
 
-import { FormEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useJobDraft } from "@/hooks/use-job-draft";
 import { useJobEditSession } from "@/hooks/use-job-edit-session";
-import { JOB_EDIT_CONSEQUENCES, jobEditCriteria, jobEditCriteriaChanged, jobEditReceipt, jobEditUpdates, jobEditVisibility, textListItems, withSavedPublicFields } from "@/lib/job-edit";
+import { JOB_EDIT_CONSEQUENCES, jobEditCriteria, jobEditCriteriaChanged, jobEditReceipt, jobEditUpdates, jobEditVisibility, listingRequirements, textListItems, withSavedPublicFields } from "@/lib/job-edit";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { AuthGateMessage } from "@/components/auth-gate-message";
 import "./company-design.css";
 import { draftJobCategories, categoryLabel, effectiveJobCategories } from "@/lib/job-categories";
 import { JobCategoryField } from "@/components/job-category-field";
-import { JobCategoryEditor } from "@/components/job-category-editor";
 import { JobPublicationNotice } from "@/components/job-publication-notice";
 import { CompanyAgreement } from "@/components/company-agreement";
 import { CompanyVerificationStatus } from "@/components/company-verification-status";
@@ -35,7 +32,6 @@ import { UiIcon } from "@/components/ui-icon";
 import { TabList } from "@/components/tab-list";
 import { tabPanelProps } from "@/lib/tab-keyboard";
 import { CompanyMatchProfileForm } from "@/components/company-match-profile-form";
-import { JobMatchProfileEditor } from "@/components/job-match-profile-editor";
 import { ImageCropDialog } from "@/components/image-crop-dialog";
 import { getSupabaseClient } from "@/lib/supabase";
 import { getCompanyJobs as getFeedCompanyJobs } from "@/lib/feeds";
@@ -106,17 +102,13 @@ function CompanyPageContent() {
   const [practicalShowAll, setPracticalShowAll] = useState(false);
   const [cityPrefill, setCityPrefill] = useState("");
   const [showMatchProfileEditor, setShowMatchProfileEditor] = useState(false);
-  const [editingCategory,setEditingCategory]=useState<JobPost|null>(null);
   const [videoPromptJob, setVideoPromptJob] = useState<string | null>(null);
-  const [editingWorkplaces, setEditingWorkplaces] = useState<JobPost | null>(null);
-  const [editingCriteria, setEditingCriteria] = useState<JobPost | null>(null);
   const [copyingJob, setCopyingJob] = useState<JobPost | null>(null);
   const [copyError, setCopyError] = useState("");
   const [copyBusy, setCopyBusy] = useState(false);
   const copyLock = useRef(false);
   const createLock = useRef(false);
   const [closingJob, setClosingJob] = useState<JobPost | null>(null);
-  const closeCriteria = useCallback(() => setEditingCriteria(null), []);
 
 
   const dataRead = useRef(0);
@@ -267,7 +259,7 @@ function CompanyPageContent() {
         employment_type: form.employmentType,
         description: form.description,
         salary_per_hour: draftSalary(form),
-        requirements: form.listingRequirements ?? form.requirements,
+        requirements: listingRequirements(form),
         benefits: form.benefits,
         company_name: companyProfile?.company_name || user?.email || "Företag",
         image_url: imageUrls.join(","),
@@ -369,8 +361,29 @@ function CompanyPageContent() {
     try { await jobDraft.saveNow(); } catch { /* The draft panel reports the exact storage failure. */ }
   };
 
+  const [confirmDraftDelete, setConfirmDraftDelete] = useState(false);
+  const [deletingDraft, setDeletingDraft] = useState(false);
+  const handleDeleteDraft = async () => {
+    if (deletingDraft || jobDraft.conflict) return;
+    setDeletingDraft(true);
+    try { await jobDraft.clear(); setConfirmDraftDelete(false); }
+    catch { setConfirmDraftDelete(false); }
+    finally { setDeletingDraft(false); }
+  };
+
   const aiSession = editing ? `edit:${jobEdit.job?.id ?? ""}` : `create:${form.copiedFromTitle}`;
   const shownAiReview = aiReview?.session === aiSession ? aiReview.review : null;
+  const toggleRequirement = (item: string) => {
+    setForm(current => {
+      const wasSelected = textListItems(current.requirements).includes(item);
+      const oldPublic = current.listingRequirements;
+      return {
+        ...current,
+        requirements: toggleTextList(current.requirements, item),
+        listingRequirements: wasSelected && oldPublic ? oldPublic.split(/[,\n]+/).filter(value => value.trim().toLocaleLowerCase("sv-SE") !== item.toLocaleLowerCase("sv-SE")).join("\n") : oldPublic,
+      };
+    });
+  };
   const addSuggestedRequirement = (item: string) => {
     setForm(current => ({ ...current, requirements: addMustHave(current.requirements, item), listingRequirements: addMustHave(current.listingRequirements ?? current.requirements, item) }));
     setAiReview(current => current && { ...current, review: { ...current.review, suggestedMustHaves: current.review.suggestedMustHaves.filter(entry => entry !== item) } });
@@ -395,7 +408,7 @@ function CompanyPageContent() {
           description: form.description,
           category: form.category,
           employmentType: form.employmentType,
-          requirements: form.listingRequirements ?? form.requirements,
+          requirements: listingRequirements(form),
           trainableRequirements: form.trainableRequirements,
           topTraits: form.topTraits,
           benefits: form.benefits,
@@ -450,7 +463,6 @@ function CompanyPageContent() {
       <datalist id="company-job-title-suggestions">{JOB_TITLE_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
       <datalist id="company-city-suggestions">{CITY_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
       <datalist id="company-address-suggestions">{ADDRESS_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
-      {user && <CompanyRecruitmentNotice key={`notice:${user.id}`} email={user.email} />}
       {user && <CompanyAgreement key={`agreement:${user.id}`} onAccepted={() => void loadData(user.id)} />}
       {verificationStatus !== "verified" && <CompanyVerificationStatus profile={companyProfile} compact action={{ href: "/profile?tab=details", label: "Kontrollera företagsuppgifter" }} />}
       {(tab === "annonser" || tab === "skapa") && <header className="company-workspace-heading">{tab === "annonser"
@@ -533,7 +545,6 @@ function CompanyPageContent() {
                       <label className="job-builder-title-field">Arbetstitel *<input className="input-field" placeholder="T.ex. Butikssäljare" list="company-job-title-suggestions" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} required /></label>
                       <label htmlFor="job-builder-description" className="job-builder-label job-builder-description-label">Beskriv jobbet, vem ni söker och vad ni erbjuder *</label>
                       <textarea id="job-builder-description" rows={7} className="job-builder-textarea" placeholder="T.ex. Vi söker en social och punktlig person som kan arbeta helger i vår butik. Erfarenhet är inget krav eftersom vi lär upp på plats..." value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} required />
-                      <label className="job-builder-label company-builder-spaced">Krav i annonsen<textarea className="job-builder-textarea" rows={3} value={form.listingRequirements ?? form.requirements} onChange={event => setForm(current => ({ ...current, listingRequirements: event.target.value }))}/><small>Visas i annonsen. Skriv konkreta krav, till exempel körkort eller nödvändiga arbetstider. Avgörande villkor ska framgå här eller i beskrivningen.</small></label>
                       <div className="job-builder-age"><span>Åldersspann <em>(valfritt)</em></span><div><label>Ålder från<input className="input-field" inputMode="numeric" maxLength={2} placeholder="T.ex. 16" value={form.minAge} onChange={(e) => setForm((p) => ({ ...p, minAge: e.target.value }))} {...fieldProps("minAge")} /></label><b>—</b><label>Ålder till<input className="input-field" inputMode="numeric" maxLength={2} placeholder="T.ex. 19" value={form.maxAge} onChange={(e) => setForm((p) => ({ ...p, maxAge: e.target.value }))} {...fieldProps("maxAge")} /></label></div>{(["minAge", "maxAge"] as const).map(field => fieldError(field) && <p key={field} id={`job-field-${field}-error`} className="job-builder-field-error" role="alert">{fieldError(field)}</p>)}</div>
                       <JobCategoryField title={form.title} description={form.description} legacyCategory={form.category} value={draftJobCategories(form)} manual={form.categoryManual} disabled={busy||generatingAi} onChange={(categoryIds,categoryManual)=>setForm(current=>({...current,categoryIds,categoryManual}))}/>
                       <p id="job-employment-type-label" className="job-builder-label company-builder-spaced">Anställningsform *</p>
@@ -545,11 +556,11 @@ function CompanyPageContent() {
                     <section className="card job-builder-section job-builder-step-panel">
                       <p className="job-builder-eyebrow">Steg 2 av 3</p>
                       <h2>Vem passar för jobbet?</h2>
-                      <p className="job-builder-help">Används som internt bedömningsstöd. Den exakta kriterielistan visas inte för den sökande. Viktiga behörighetskrav och avgörande villkor ska också framgå i annonsen i steg 1. Företagets sparade kultur och värderingar läggs till automatiskt.</p>
+                      <p className="job-builder-help">De absoluta kraven visas i annonsen och används i matchningsunderlaget.</p>
                       <div className="job-builder-match-note"><div><strong>Er företagsprofil återanvänds</strong><p>Ni behöver bara ange vad som är särskilt för den här rollen.</p></div><button type="button" onClick={() => setShowMatchProfileEditor(true)}>Granska grundprofil →</button></div>
                       <label className="job-builder-label">Rollbeskrivning för matchning<textarea className="job-builder-textarea" rows={4} maxLength={2000} value={form.matchRoleSummary || form.description} onChange={event => setForm(current => ({ ...current, matchRoleSummary: event.target.value }))}/></label>
                       <div className="job-builder-tags">
-                        <div><h3 id="job-requirements-label">Absoluta krav <span>(valfritt)</span></h3><p className="job-builder-field-help">Ange bara sådant kandidaten måste uppfylla från start.</p><div className="job-builder-chips" role="group" aria-labelledby="job-requirements-label">{[...new Set([...REQUIREMENT_TIPS, ...textListItems(form.requirements)])].map((tip) => { const selected = textListItems(form.requirements).includes(tip); return <button key={tip} type="button" aria-pressed={selected} onClick={() => setForm((p) => ({ ...p, requirements: toggleTextList(p.requirements, tip) }))} className={`chip ${selected ? "job-builder-chip-selected" : ""}`}>{tip}</button>; })}<button type="button" className="chip" onClick={() => setShowCustomRequirement((visible) => !visible)}>+ Eget krav</button></div>{showCustomRequirement && <div className="job-builder-custom"><input aria-label="Eget krav" className="input-field" placeholder="Skriv eget krav" value={customRequirement} onChange={(e) => setCustomRequirement(e.target.value)} /><button type="button" className="secondary-btn" onClick={() => { if (customRequirement.trim()) { setForm((p) => ({ ...p, requirements: toggleTextList(p.requirements, customRequirement.trim()) })); setCustomRequirement(""); setShowCustomRequirement(false); } }}>Lägg till</button></div>}</div>
+                        <div><h3 id="job-requirements-label">Absoluta krav <span>(valfritt)</span></h3><p className="job-builder-field-help">Ange bara sådant kandidaten måste uppfylla från start.</p><div className="job-builder-chips" role="group" aria-labelledby="job-requirements-label">{[...new Set([...REQUIREMENT_TIPS, ...textListItems(form.requirements)])].map((tip) => { const selected = textListItems(form.requirements).includes(tip); return <button key={tip} type="button" aria-pressed={selected} onClick={() => toggleRequirement(tip)} className={`chip ${selected ? "job-builder-chip-selected" : ""}`}>{tip}</button>; })}<button type="button" className="chip" onClick={() => setShowCustomRequirement((visible) => !visible)}>+ Eget krav</button></div>{showCustomRequirement && <div className="job-builder-custom"><input aria-label="Eget krav" className="input-field" placeholder="Skriv eget krav" value={customRequirement} onChange={(e) => setCustomRequirement(e.target.value)} /><button type="button" className="secondary-btn" onClick={() => { if (customRequirement.trim()) { setForm(current => ({ ...current, requirements: addMustHave(current.requirements, customRequirement.trim()) })); setCustomRequirement(""); setShowCustomRequirement(false); } }}>Lägg till</button></div>}</div>
                         <div><h3 id="job-traits-label">Viktigaste egenskaperna <span>(välj högst 5)</span></h3><div className="job-builder-chips" role="group" aria-labelledby="job-traits-label">{[...new Set([...TRAIT_TIPS, ...textListItems(form.topTraits)])].map((tip) => { const selected = textListItems(form.topTraits).includes(tip); return <button key={tip} type="button" aria-pressed={selected} onClick={() => toggleTrait(tip)} className={`chip ${selected ? "job-builder-chip-selected" : ""}`}>{tip}</button>; })}</div></div>
                       </div>
                       <div className="job-builder-fields company-builder-spaced">
@@ -579,7 +590,7 @@ function CompanyPageContent() {
                   <header><h2>Förhandsvisning</h2><span><UiIcon name="eye" width="16" height="16" />Så ser unga annonsen</span></header>
                   <JobCardPreview title={form.title} description={form.description} companyName={companyProfile?.company_name || "Ditt företag"} city={formWorkplaces(form)[0]?.city ?? ""} employmentType={form.employmentType} salary={draftSalary(form)} image={jobImageFiles.length ? jobImagePreviews[0] : form.imageUrls[0]} />
                 </aside>
-                {previewOpen && <JobPreviewDialog form={{ ...form, requirements: form.listingRequirements ?? form.requirements }} image={jobImageFiles.length ? jobImagePreviews[0] : form.imageUrls[0]} companyName={companyProfile?.company_name || "Ditt företag"} salary={salary} verificationStatus={verificationStatus} editNote={editing && jobEdit.job ? `Förhandsvisningen visar dina ändringar. Inget sparas förrän du väljer Spara ändringar. ${jobEditVisibility(jobEdit.job)}` : undefined} onClose={() => setPreviewOpen(false)} />}
+                {previewOpen && <JobPreviewDialog form={{ ...form, requirements: listingRequirements(form) }} image={jobImageFiles.length ? jobImagePreviews[0] : form.imageUrls[0]} companyName={companyProfile?.company_name || "Ditt företag"} salary={salary} verificationStatus={verificationStatus} editNote={editing && jobEdit.job ? `Förhandsvisningen visar dina ändringar. Inget sparas förrän du väljer Spara ändringar. ${jobEditVisibility(jobEdit.job)}` : undefined} onClose={() => setPreviewOpen(false)} />}
               </div>
               {builderStep === 3 && <p className="job-builder-help" role="status">{editing && jobEdit.job ? jobEditVisibility(jobEdit.job) : publication.description}</p>}
               {editing ? <div className="job-builder-actions">
@@ -607,7 +618,10 @@ function CompanyPageContent() {
             <p>Steg {builderStep} av 3 · {builderStep === 1 ? "Berätta om jobbet" : builderStep === 2 ? "Matchningsunderlag" : "Plats och praktiska detaljer"}</p>
             <p role="status">{jobDraft.saveStatus === "saving" ? "Sparar ändringar…" : jobDraft.saveStatus === "error" ? "Senaste ändringarna kunde inte sparas" : jobDraft.savedAt ? `Senast sparat ${new Date(jobDraft.savedAt).toLocaleString("sv-SE")}` : "Tidigare textutkast – sparas när det öppnas"}</p>
             <small>Finns på den här enheten och i den här webbläsaren. Inget skickas till MatchnWork innan du väljer att spara inför publicering eller publicera annonsen.</small></div>
-            <button type="button" className="cta-btn" onClick={() => window.history.pushState(null, "", COMPANY_ROUTES.create)}>Återuppta utkast</button>
+            <div className="company-draft-actions">
+              <button type="button" className="cta-btn" onClick={() => window.history.pushState(null, "", COMPANY_ROUTES.create)}>Återuppta utkast</button>
+              <button type="button" className="secondary-btn" disabled={busy || deletingDraft || jobDraft.conflict} onClick={() => setConfirmDraftDelete(true)}>Radera utkast</button>
+            </div>
           </article>}
 
           {jobs.length === 0 ? (
@@ -644,17 +658,17 @@ function CompanyPageContent() {
                     <div className="company-job-actions">
                     {verificationStatus === "verified" && <Link className="cta-btn" href={companyJobCandidatesHref(job.id)}>Visa ansökningar</Link>}
                       <button type="button" className={verificationStatus === "verified" ? "secondary-btn" : "cta-btn"} disabled={isWorking || busy} onClick={() => { setError(""); setEditReceipt(""); window.history.pushState(null, "", editCompanyJobHref(job.id)); window.scrollTo({ top: 0 }); }}>Redigera annons</button>
-                      <div className="company-job-tools" role="group" aria-label={`Fler åtgärder för ${job.title}`}>
+                      <details className="company-job-more">
+                        <summary aria-label={`Fler åtgärder för ${job.title}`}>Fler åtgärder</summary>
+                        <div className="company-job-tools">
                       <button type="button" className="company-job-tool" disabled={isWorking || busy || copyBusy || !draftHydrated} onClick={() => { setCopyError(""); setCopyingJob(job); }}>Kopiera annons</button>
-                      <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setEditingCategory(job)}>Redigera jobbtyp</button>
                       {applicationVideoEnabled && verificationStatus === "verified" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setVideoPromptJob(job.id)}>Videoförfrågan</button>}
-                      <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setEditingWorkplaces(job)}>Redigera arbetsplatser</button>
-                      <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setEditingCriteria(job)}>Redigera matchkriterier</button>
                       {status !== "active" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => void handleJobStatus(job, "active")}>{pending === "active" ? "Återaktiverar…" : "Återaktivera"}</button>}
                       {status === "active" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => void handleJobStatus(job, "paused")}>{pending === "paused" ? "Pausar…" : "Pausa"}</button>}
                       {status !== "closed" && <button type="button" className="company-job-tool" disabled={isWorking} onClick={() => setClosingJob(job)}>Stäng rekrytering</button>}
-                      <button type="button" className="company-job-delete" disabled={isWorking} onClick={() => void handleDeleteJob(job)}>{pending === "delete" ? "Tar bort…" : "Ta bort"}</button>
-                      </div>
+                      <button type="button" className="company-job-delete" disabled={isWorking} onClick={() => void handleDeleteJob(job)}>{pending === "delete" ? "Tar bort…" : "Ta bort annons"}</button>
+                        </div>
+                      </details>
                     </div>
                   </article>
                 );
@@ -672,11 +686,16 @@ function CompanyPageContent() {
           </div>
         </ModalDialog>
       )}
+      {confirmDraftDelete && <ModalDialog label="Radera annonsutkast" busy={deletingDraft} onClose={() => setConfirmDraftDelete(false)} className="job-copy-dialog">
+        <h2>Radera annonsutkastet?</h2>
+        <p>Text och bilder i utkastet tas bort från den här enheten.</p>
+        <div>
+          <button type="button" className="secondary-btn" disabled={deletingDraft} onClick={() => setConfirmDraftDelete(false)}>Avbryt</button>
+          <button type="button" className="cta-btn" disabled={deletingDraft} onClick={() => void handleDeleteDraft()}>{deletingDraft ? "Raderar…" : "Radera utkast"}</button>
+        </div>
+      </ModalDialog>}
       {copyingJob && <ModalDialog label="Kopiera annons" busy={copyBusy} onClose={() => { if (!copyBusy) setCopyingJob(null); }} className="job-copy-dialog"><h2>Kopiera annons</h2><p>Skapa ett nytt redigerbart utkast från ”{copyingJob.title}”. Originalet och dess kandidater finns kvar.</p>{hasJobDraftContent(jobDraft.form) && <p className="job-copy-notice">Du har redan ett annonsutkast på den här enheten. Om du fortsätter ersätts det med kopian.</p>}{copyError && <p role="alert">{copyError}</p>}<div><button type="button" className="cta-btn" disabled={copyBusy} onClick={() => void handleCopyJob()}>{copyBusy ? "Kopierar…" : hasJobDraftContent(jobDraft.form) ? "Ersätt utkast med kopia" : "Skapa annonskopia"}</button><button type="button" className="secondary-btn" disabled={copyBusy} onClick={() => setCopyingJob(null)}>Avbryt</button></div></ModalDialog>}
-      {editingCategory && <JobCategoryEditor key={editingCategory.id} job={editingCategory} onClose={()=>setEditingCategory(null)} onSaved={updated=>{setJobs(current=>current.map(job=>job.id===updated.id?updated:job));setEditingCategory(null);}}/>}
       {videoPromptJob && user && <ApplicationVideoPromptEditor key={videoPromptJob} jobId={videoPromptJob} owner={user.id} onClose={() => setVideoPromptJob(null)} />}
-      {editingWorkplaces && <JobWorkplaceEditor key={editingWorkplaces.id} job={editingWorkplaces} onClose={() => setEditingWorkplaces(null)} onSaved={updated => { setJobs(current => current.map(job => job.id === updated.id ? updated : job)); setEditingWorkplaces(null); }}/>}
-      {editingCriteria && <JobMatchProfileEditor key={editingCriteria.id} jobId={editingCriteria.id} title={editingCriteria.title} onClose={closeCriteria} onSaved={() => { setEditingCriteria(null); setError(""); }} />}
       {imageToCrop && <ImageCropDialog file={imageToCrop} onCancel={() => setImageToCrop(null)} onConfirm={useCroppedJobImage} />}
     </main>
   );
