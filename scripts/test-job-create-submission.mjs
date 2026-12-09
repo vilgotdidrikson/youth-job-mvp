@@ -25,7 +25,7 @@ function fixture(overrides = {}) {
     async createJob(payload, owner) { calls.created.push({ payload, owner }); return pending.promise; },
     form, formWorkplaces: value => value.workplaces, draftJobCategories: () => [], draftSalary: () => '130 kr/tim', practicalPayload: value => value,
     companyProfile: { company_name: 'QA Företag' },
-    async createInitialJobMatchProfile() { calls.profiles++; }, textListItems: value => value ? value.split(',') : [],
+    async createInitialJobMatchProfile() { calls.profiles++; }, textListItems: value => value ? value.split(',') : [], listingRequirements: form => [form.listingRequirements, form.requirements].filter(Boolean).join("\n"),
     setAiReview() {}, async loadData() {}, createdCompanyJobHref: id => `/company?view=annonser&created=${id}`,
     window: { history: { replaceState: (...args) => calls.navigation.push(args) } },
     ...overrides,
@@ -38,7 +38,7 @@ const normal = fixture();
 const first = normal.callback(event()), duplicate = normal.callback(event()); await settle();
 assert.equal(normal.calls.checked, 1); assert.equal(normal.calls.created.length, 1, 'Two same-frame submissions enter creation only once');
 assert.equal(normal.calls.created[0].owner, 'qa-company', 'Publication is bound to the form owner');
-assert.equal(normal.calls.created[0].payload.requirements, 'Publikt krav');
+assert.equal(normal.calls.created[0].payload.requirements, 'Publikt krav\nInternt krav');
 assert.ok(!('open_positions' in normal.calls.created[0].payload));
 normal.pending.resolve({ id: 'qa-created' }); await Promise.all([first, duplicate]);
 assert.deepEqual(normal.calls.cleared, ['qa-revision']); assert.equal(normal.calls.navigation.length, 1); assert.equal(normal.context.createLock.current, false);

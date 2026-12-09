@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ assessment: cached.result, createdAt: cached.created_at, cached: true, pdfStatus: pdf.status, followups });
   }
   let raw: unknown = [];
-  const aiCriteria = criteriaRequiringAi(criteria, source);
+  const aiCriteria = criteriaRequiringAi(criteria, source, publicSource);
   if (key && source && aiCriteria.length) {
     if (!await currentSnapshot()) return changed();
     try {
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
   const { error: insertError } = await serverClient.from("candidate_assessments").insert({ job_id: body.jobId, youth_user_id: body.youthUserId, company_user_id: auth.user.id,
     job_profile_version: matchProfile.profile_version, input_hash: hash, result: assessment, criteria_snapshot: criteria });
   if (insertError && insertError.code !== "23505") return NextResponse.json({ error: "Kunde inte spara bedömningen. Försök igen." }, { status: 503 });
-  const followups = key && input.status === "minimized" ? await queueApplicationFollowups(supabase, body.jobId!, body.youthUserId!, matchProfile.profile_version, internalAssessment, hash, profile.source_updated_at, source) : { queued: 0 };
+  const followups = (key || !aiCriteria.length || !source) && input.status === "minimized" ? await queueApplicationFollowups(supabase, body.jobId!, body.youthUserId!, matchProfile.profile_version, internalAssessment, hash, profile.source_updated_at, source) : { queued: 0 };
   // Insertion/follow-up RPCs may themselves overlap a correction or revocation.
   if (!await currentSnapshot()) return changed();
   return NextResponse.json({ assessment, cached: false, pdfStatus: pdf.status, followups });

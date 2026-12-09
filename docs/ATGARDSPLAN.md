@@ -159,6 +159,14 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 - Verifierat: Produktionsbygge, TypeScript, riktad ESLint, profil-, jobb-, modererings- och tillgänglighetsprov, designtokens och lokalt HTTP-prov av startsidans länk och `/jobb`.
 - Återstår: Visuell granskning av knapparna och tangentbordsprov av övergången från år till månad i svensk datumordning.
 
+### Lanseringsfixar för Upptäck, kandidatvyn, annonsbyggaren och matchningen – 2026-12-09
+
+- Status: För granskning. Ansvarig: Vilgot / Codex. Branch: [`codex/da18-f26-release-polish-20261209`](https://github.com/vilgotdidrikson/youth-job-mvp/compare/dev...codex/da18-f26-release-polish-20261209) från dev `7d377c6`.
+- Omfattning: Tomt jobbflöde, annonsväljare och design i kandidatvyn, samlade annonskrav, språk utan obligatorisk nivå, matchningsunderlag från CV och jobbprofil samt automatiska kompletteringsfrågor. Samordnar DA-18, N25, F05/F26, N19 och N24. Öppna PR:er kontrollerade före byggstart.
+- Ändrat: Annonsväljare direkt i Ansökningar, lanseringstext vid tomt jobbflöde, samlade absoluta krav som också syns i annonsen, borttagna paneler och snabbredigeringar samt bekräftad radering av lokalt utkast. Språk kan fyllas i utan nivå, matchningen läser CV och jobbprofil med befintliga delningsgränser, och kompletteringskön använder tidsstämpeln från uppdaterat underlag.
+- Verifierat: Produktionsbygge, TypeScript och riktade tester för språk, helgtillgänglighet, matchningsunderlag, annonsbyte, utkast, annonsredigering och kompletteringar. SQL-migration `20261209120616` verifierad i DevStaging med befintliga och tomma språknivåer.
+- Drift: DevStaging-arbetaren för matchning låg avstängd utan mål trots aktivt schema. Kopplas till dev efter att deployen är klar. Inloggad acceptans i dev återstår för företagets och ungdomens vyer.
+
 ### Reviderad produktinriktning – beställt 2026-10-18
 
 - Beslutat dokumenttillägg: Ersätt Mer om kandidaten med jobbspecifikt ansökningsunderlag enligt F26/N19 och docs/PROFIL_OCH_RELEVANS.md. Visa granskat CV, relevanta direkt läsbara praktiska fakta, källgrundade kriterier/belägg och uttryckligen delade ansökningssvar/frivillig video. Ingen generell företagsåtkomst till jobbprofilen, inte heller via API/databas. Ungdomen får förhandsvisa delningen och matchningens uppgiftsunderlag. Exakt bostadsadress utesluts från strukturerat underlag; arbetsplatsens adresser i annons/karta bevaras. Kontaktuppgifter i original-CV måste uppmärksammas. Beslutet är inte implementerat eller säkerhetsverifierat genom denna dokumentuppdatering (`codex/f26-n19-application-plan-20261018`).

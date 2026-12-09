@@ -88,7 +88,7 @@ const page = readFileSync('app/company/page.tsx', 'utf8');
 assert.match(page, /const \{ patch, review \} = applyAiJobSuggestion\(form, data\);\n      setForm\(\(previous\) => \(\{ \.\.\.previous, \.\.\.patch \}\)\);/);
 assert.match(page, /\{shownAiReview && <JobAiReviewPanel/);
 assert.match(page, /listingRequirements: addMustHave\(current\.listingRequirements \?\? current\.requirements, item\)/, 'An accepted requirement is also shown in the listing');
-assert.match(page, /setAiReview\(null\);\n      try \{ await jobDraft\.clear\(\); \}/, 'Review is cleared after publishing');
+assert.match(page, /setAiReview\(null\);\n      try \{ await jobDraft\.clear\(draftRevision\); \}/, 'Review is cleared after publishing');
 const panel = readFileSync('components/job-ai-review-panel.tsx', 'utf8');
 assert.match(panel, /I annonsen – syns för sökande/);
 assert.match(panel, /I matchningen – internt, syns inte i annonsen/);

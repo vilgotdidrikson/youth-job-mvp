@@ -34,8 +34,17 @@ try {
  assert.equal(fixedCriterionEvidence('Kan börja omgående','','2026-10-12').status,'unknown');
  assert.equal(fixedCriterionEvidence('Kan arbeta helger',dateSource,'2026-10-12').status,'unknown');
  assert.equal(fixedCriterionEvidence('Svenska','Språk: Svenska, självuppgiven nivå Flytande').status,'fulfilled');
+ const releaseCriteria = matchingCriteria([{label:'Svenska',required:true},{label:'Kan arbeta helger',required:true}]);
+ const released = assessCandidate(releaseCriteria, [], candidateSource({cv_structured:{languages:[{name:'Svenska'}]},answers:{q1:'Jag kan jobba på helger.'}}));
+ assert.deepEqual(released.criteria.map(item=>item.status),['fulfilled','fulfilled']);
+ assert.deepEqual(missingApplicationCriteria(released),[]);
+ assert.deepEqual(missingApplicationCriteria(assessCandidate(releaseCriteria,[],candidateSource({cv_structured:{languages:[{name:'Svenska'}]}}))),['Kan arbeta helger']);
+ assert.equal(fixedCriterionEvidence('Kan arbeta helger','Tillgängliga veckodagar: Lördag').status,'fulfilled');
+ assert.equal(fixedCriterionEvidence('Kan arbeta helger','Ansökningssvar: Jag kan inte jobba på helger.').status,'unfulfilled');
+ assert.equal(fixedCriterionEvidence('Flytande svenska','Språk: Svenska').status,'unknown');
+ assert.equal(fixedCriterionEvidence('Flytande svenska','languages[0].name: Svenska\nlanguages[0].level: Flytande').status,'fulfilled');
  assert.equal(fixedCriterionEvidence('Flytande svenska','Språk: Svenska, självuppgiven nivå Grundläggande').status,'unfulfilled');
- assert.equal(fixedCriterionEvidence('Svenska','Språk: Svenska, självuppgiven nivå Lite').status,'unknown');
+ assert.equal(fixedCriterionEvidence('Svenska','Språk: Svenska, självuppgiven nivå Lite').status,'fulfilled');
  const knownStart=assessCandidate(matchingCriteria([{label:'Kan börja omgående',required:true}]),[],dateSource);
  assert.deepEqual(missingApplicationCriteria(knownStart,[],dateSource),[]);
  const conflictingDates=dateSource+'\nKan börja arbeta: 2026-10-20';

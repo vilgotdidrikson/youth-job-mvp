@@ -1,5 +1,4 @@
 "use client";
-import { applicationCountLabel } from "@/lib/product-copy";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,7 +18,6 @@ import { CompanyApplicationQuestions } from "@/components/company-application-qu
 import { CandidateRecruitmentProfile } from "@/components/candidate-recruitment-profile";
 import { CandidateAssessmentPanel } from "@/components/candidate-assessment-panel";
 import { CandidateVerifiedJobBadge } from "@/components/verified-job-badge";
-import { RecruitmentSummary } from "@/components/recruitment-summary";
 import { WorkplacePreference } from "@/components/workplace-preference";
 import { StatusBadge, type BadgeStatus } from "@/components/status-badge";
 import type { JobPost, CandidateFeedItem, SwipeDecision } from "@/lib/types";
@@ -28,15 +26,31 @@ import styles from "./company-job-candidates.module.css";
 type Props = { userId: string; jobs: JobPost[]; verified: boolean; jobId: string | null; candidateId: string | null };
 export function CompanyJobCandidates({ userId, jobs, verified, jobId, candidateId }: Props) {
   const ownedJobs = jobs.filter(job => job.company_user_id === userId);
-  const job = ownedJobs.find(row => row.id === jobId);
+  const selectedJob = ownedJobs.find(row => row.id === jobId);
+  const job = selectedJob ?? ownedJobs.find(row => row.status === "active" && row.publication_status === "published") ?? ownedJobs[0];
   if (!verified) return <section className={styles.empty}><h1>Ansökningar</h1><p>Företaget behöver verifieras innan ni kan granska ansökningar.</p><Link href={COMPANY_ROUTES.listings}>Till era annonser</Link></section>;
   if (!job) return <section className={styles.workspace}>
-    <header className={styles.heading}><h1>{jobId ? "Annonsen är inte tillgänglig" : "Välj annons"}</h1><p>{jobId ? "Välj en av era annonser för att se dess ansökningar." : "Öppna den annons ni vill granska ansökningar för."}</p></header>
-    <div className={styles.jobs}>{ownedJobs.map(row => <Link className={styles.job} key={row.id} href={companyJobCandidatesHref(row.id)}><span><strong>{row.title}</strong><span>{jobPublicationLabel(row)}</span></span><UiIcon name="arrow" width="20" /></Link>)}</div>
-    {!ownedJobs.length && <section className={styles.empty}><h2>Inga annonser ännu</h2><Link href={COMPANY_ROUTES.create} className="cta-btn">Skapa annons</Link></section>}
-    <Link className={styles.back} href={COMPANY_ROUTES.listings}><UiIcon name="chevron-left" width="18" />Till era annonser</Link>
+    <header className={styles.heading}><h1>Ansökningar</h1></header>
+    <section className={styles.empty}>
+      <span className={styles.emptyIcon}><UiIcon name="briefcase" width="26" height="26" /></span>
+      <h2>Inga annonser ännu</h2><p>Skapa en annons för att börja ta emot ansökningar.</p>
+      <Link href={COMPANY_ROUTES.create} className="cta-btn">Skapa annons</Link>
+    </section>
   </section>;
-  return <JobApplications key={`${userId}:${job.id}`} userId={userId} job={job} candidateId={candidateId} />;
+  const jobPicker = <label className={styles.jobPicker}>
+    <span>Annons</span>
+    <span className={styles.jobSelect}>
+      <UiIcon name="briefcase" width="19" height="19" />
+      <select value={job.id} onChange={event => window.history.pushState(null, "", companyJobCandidatesHref(event.target.value))}>
+        {ownedJobs.map(row => <option key={row.id} value={row.id}>{row.title} · {jobPublicationLabel(row)}</option>)}
+      </select>
+      <span className={styles.selectChevron} aria-hidden="true" />
+    </span>
+  </label>;
+  return <div className={`${styles.workspace} ${styles.adWorkspace}`}>
+    <header className={styles.heading}><h1>Ansökningar</h1>{jobPicker}</header>
+    <JobApplications key={`${userId}:${job.id}`} userId={userId} job={job} candidateId={selectedJob ? candidateId : null} />
+  </div>;
 }
 
 function JobApplications({ userId, job, candidateId }: { userId: string; job: JobPost; candidateId: string | null }) {
@@ -115,12 +129,10 @@ function JobApplications({ userId, job, candidateId }: { userId: string; job: Jo
   const position = selectedCandidate ? filteredCandidates.findIndex(row => row.youthUserId === selectedCandidate.youthUserId) + 1 : 0;
   const sections = [{ value: "assessment", label: "Underlag" }, { value: "profile", label: "Profil" }, { value: "cv", label: "CV" }, { value: "answers", label: "Svar" }] as const;
   return <section className={`company-applicants ${styles.workspace}`} aria-label="Ansökningar till vald annons" data-detail={detailOpen ? "open" : "closed"}>
-    <header className={styles.heading}>
-      <div><h1>Ansökningar</h1><p><span>{job.title}{state.status === "ready" ? ` · ${applicationCountLabel(candidateFeed.length)}` : ""}</span><Link className={styles.switchJob} href={COMPANY_ROUTES.candidates}>Byt annons<UiIcon name="chevron-right" width="16" height="16" /></Link></p></div>
+    <div className={styles.toolbar}>
       {state.status === "ready" && candidateFeed.length > 0 && <TabList id="company-applications" label="Visa ansökningar" className="company-application-tabs" items={[{ value: "pending", label: <>Att granska <span>{pendingCandidates.length}</span></> }, { value: "all", label: <>Alla <span>{candidateFeed.length}</span></> }]} value={candidateFilter} onChange={(filter) => {setCandidateFilter(filter);chooseCandidate();closeCv();}} />}
-    </header>
+    </div>
     {matchedConversationId && <p role="status" className={styles.match}><UiIcon name="check" width="18" height="18" />Ni kan nu chatta. <Link href={`/chats?conversation=${encodeURIComponent(matchedConversationId)}`}>Öppna chatten</Link></p>}
-    <RecruitmentSummary company jobId={job.id} />
     {actionError && <p role="alert" className={styles.alert}>{actionError}</p>}
     {state.status === "loading" ? <div className={styles.loading} role="status"><span /><span /><span /><p>Hämtar ansökningar…</p></div> : state.status === "error" ? <section className={styles.empty}><p role="alert">{state.message}</p><button className="secondary-btn" type="button" onClick={() => void reload()}>Försök igen</button></section> : <>
           {candidateFilter === "pending" && !pendingCandidates.length && candidateFeed.length > 0 ? <section className={styles.empty} {...tabPanelProps("company-applications", candidateFilter)}><span className={styles.emptyIcon}><UiIcon name="check" width="28" height="28" /></span><h2>Alla ansökningar är granskade</h2><p>Tidigare kandidater och deras kompletteringar finns kvar under Alla ansökningar.</p><button type="button" className="secondary-btn" onClick={() => setCandidateFilter("all")}>Visa alla ansökningar</button></section> : candidateFeed.length === 0 ? (

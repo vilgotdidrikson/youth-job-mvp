@@ -14,7 +14,7 @@ const settle=()=>new Promise(r=>setImmediate(r));
 let current,refresh,hookOverride=null,role='company',owner='company-a',jobOwner=owner;
 const calls=[],requests=[];let client;
 const originalWindow=globalThis.window;
-globalThis.window={history:{replaceState:(_state,_unused,href)=>calls.push([href])}};
+globalThis.window={history:{replaceState:(_state,_unused,href)=>calls.push([href]),pushState:(_state,_unused,href)=>calls.push([href])}};
 class View{
  constructor(fn,props){this.fn=fn;this.props=props;this.slots=[];this.effects=[];this.index=0;}
  // eslint-disable-next-line @typescript-eslint/no-this-alias -- The test dispatcher selects the mounted hook instance.
@@ -58,12 +58,18 @@ try{
  const {CompanyJobCandidates}=require('../components/company-job-candidates.tsx');
  const props={userId:'company-a',jobs:[candidate('job-a').job,candidate().job,{id:'foreign',company_user_id:'company-b',title:'Hidden'}],verified:true,jobId:null,candidateId:null};
  const nodes=root=>!root||typeof root!=='object'?[]:[root,...(Array.isArray(root)?root:[root.props?.children]).flat(Infinity).flatMap(nodes)];
- const picker=CompanyJobCandidates(props);const links=nodes(picker).filter(n=>n.type==='a');assert.equal(links.filter(n=>n.props.href.includes('&job=')).length,2);assert.ok(!JSON.stringify(picker).includes('Hidden'));
- assert.notEqual(CompanyJobCandidates({...props,jobId:'job-a'}).key,CompanyJobCandidates({...props,jobId:'job-b'}).key,'ad changes remount the entire workspace');
- assert.equal(CompanyJobCandidates({...props,jobId:'foreign'}).type,'section');assert.equal(CompanyJobCandidates({...props,verified:false}).type,'section');
+ const picker=CompanyJobCandidates(props);const dropdown=nodes(picker).find(n=>n.type==='select');
+ assert.deepEqual(nodes(dropdown).filter(n=>n.type==='option').map(n=>n.props.value),['job-a','job-b']);
+ assert.equal(dropdown.props.value,'job-a');assert.ok(!JSON.stringify(picker).includes('Hidden'));
+ dropdown.props.onChange({target:{value:'job-b'}});
+ assert.deepEqual(calls.at(-1),['/company?view=kandidater&job=job-b']);
+ const detailView=props=>nodes(CompanyJobCandidates(props)).find(n=>n.props?.job?.id);
+ assert.notEqual(detailView({...props,jobId:'job-a'}).key,detailView({...props,jobId:'job-b'}).key,'ad changes reset the job-specific workspace');
+ assert.equal(detailView({...props,jobId:'foreign',candidateId:'foreign-candidate'}).props.candidateId,null);
+ assert.equal(CompanyJobCandidates({...props,verified:false}).type,'section');
  // Actual detail callbacks retain job identity in navigation, CV transport and decisions.
  hookOverride={state:{status:'ready',value:{candidates:[candidate()],conversations:[]}},reload:async()=>{}};
- const wrapped=CompanyJobCandidates({...props,jobId:'job-b',candidateId:'same-youth'});const detail=new View(wrapped.type,wrapped.props);let tree=detail.render();detail.flush();
+ const wrapped=detailView({...props,jobId:'job-b',candidateId:'same-youth'});const detail=new View(wrapped.type,wrapped.props);let tree=detail.render();detail.flush();
  const second={...candidate('job-b','another-youth'),profile:{full_name:'Andra testkandidaten'}};
  hookOverride.state.value.candidates.push(second);
  tree=detail.render();
