@@ -1,0 +1,13 @@
+.root { margin-block: 16px 0; border-top: 1px solid var(--color-border); color: var(--color-text); }
+.root summary { cursor: pointer; min-height: 44px; padding-block: 12px; line-height: 1.5; }
+.root > summary { font-weight: var(--weight-medium); }
+.root summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+.content { display: grid; gap: 10px; padding: 2px 0 8px; }
+.content > p { margin: 0; color: var(--color-text-muted-strong); }
+.entry { padding-inline: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.entry ul { display: grid; gap: 12px; margin: 0; padding: 4px 0 16px; list-style: none; }
+.entry li { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--color-divider); overflow-wrap: anywhere; }
+.entry li span { color: var(--color-text-muted-strong); font-size: var(--text-sm); }
+.entry blockquote { margin: 4px 0 0; padding-left: 12px; border-left: 2px solid var(--color-border); line-height: 1.6; white-space: pre-line; }
+.root .error { color: var(--color-danger); }
+.root button { justify-self: start; min-height: 44px; }

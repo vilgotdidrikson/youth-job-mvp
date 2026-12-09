@@ -1,0 +1,41 @@
+.options { align-items:stretch; }
+.options :global(.cv-hub-option) { border-radius:var(--radius-lg); background:var(--color-surface); min-height:11rem; }
+.options :global(.cv-hub-option strong) { font-size:var(--text-md); font-weight:var(--weight-semibold); }
+.options :global(.cv-hub-option small) { font-size:var(--text-sm); }
+.method { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; padding:1rem; border:1px solid var(--color-border); border-radius:var(--radius-md); margin:1rem 0; }
+.method legend { padding:0 .3rem; font-size:var(--text-sm); color:var(--color-text-muted); }
+.method label { display:flex; align-items:center; gap:.6rem; min-height:44px; font-size:var(--text-md); cursor:pointer; }
+.method input { accent-color:var(--color-brand); width:1.2rem; height:1.2rem; margin:0; }
+.method input:focus-visible { outline:2px solid var(--color-brand); outline-offset:3px; }
+.note { color:var(--color-text-muted); font-size:var(--text-sm); line-height:1.6; }
+@media(max-width:720px) { .options :global(.cv-hub-option) { min-height:8rem; } .method { gap:.25rem 1rem; } }
+
+.freeEditor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem); align-items: start; gap: 1.5rem; margin-inline: auto; }
+.freeWriting { display: grid; min-width: 0; gap: .75rem; }
+.freeWriting > label:first-child { font-weight: var(--weight-semibold); }
+.freeWriting .freePage { box-sizing: border-box; width: 100%; min-height: 34rem; max-height: none; font-size: var(--text-md); resize: vertical; }
+.freeAside, .freeActions { display: grid; gap: .75rem; min-width: 0; }
+.freeActions { padding: .875rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.freeApproval { display: flex; align-items: flex-start; gap: .625rem; min-height: 44px; font-size: var(--text-sm); line-height: 1.5; cursor: pointer; }
+.freeApproval input { flex: 0 0 20px; width: 20px; height: 20px; margin: .125rem 0 0; accent-color: var(--color-brand); }
+.freeApproval input:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+.checklist { padding: 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.checklist h2 { margin-top: 0; }
+.checklist ul { display: grid; gap: .5rem; padding-inline-start: 1.15rem; }
+.checklist p { margin-bottom: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+@media (max-width: 720px) { .freeEditor { grid-template-columns: minmax(0, 1fr); } .freeWriting .freePage { min-height: 24rem; } }
+
+
+.completionPage > section.profileNext { display:grid;justify-items:center;gap:.875rem;width:100%;max-width:34rem;box-sizing:border-box;padding:clamp(1.5rem,5vw,3rem);margin-inline:auto;text-align:center;border:1px solid var(--color-border);border-radius:var(--radius-xl);background:var(--color-surface);box-shadow:var(--shadow-sm); }
+.completionIcon { display:grid;place-items:center;width:56px;height:56px;border-radius:var(--radius-pill);color:var(--color-brand-on-rose);background:var(--color-rose); }
+.profileNext .completionStatus { margin:0;color:var(--color-success-strong);font-size:var(--text-sm);font-weight:var(--weight-medium);line-height:1.55; }
+.completionPage .profileNext h1 { margin:0;font-size:var(--text-2xl);line-height:1.12;letter-spacing:-.03em; }
+.profileNext .completionDescription { max-width:32ch;margin:0;color:var(--color-text-muted);line-height:1.6; }
+.completionActions { display:grid;justify-items:stretch;gap:.25rem;width:min(100%,16rem);margin-top:.5rem; }
+.completionActions a { display:inline-flex;align-items:center;justify-content:center;gap:.625rem;min-height:44px;text-decoration:none; }
+.completionActions a:global(.cta-btn) { display:inline-flex; }
+.completionActions svg { flex:none; }
+.completionLater { color:var(--color-brand);font-weight:var(--weight-medium); }
+.completionLater:hover { text-decoration:underline; }
+.completionActions a:focus-visible { outline:2px solid var(--color-brand);outline-offset:3px; }
+@media (max-width: 480px) { .completionPage .profileNext h1 { font-size:var(--text-xl); } }

@@ -1,0 +1,16 @@
+{
+  "projectRef": "vwcfjvwfeatvuisojwrh",
+  "capturedOn": "2026-12-09",
+  "mode": "column-additions-only",
+  "relations": [
+    {
+      "schema_name": "private",
+      "table_name": "hire_bank_invoices",
+      "columns": [
+        {"name": "stripe_attempt_id", "type": "uuid"},
+        {"name": "stripe_reserved_at", "type": "timestamp with time zone"},
+        {"name": "stripe_session_id", "type": "text"}
+      ]
+    }
+  ]
+}

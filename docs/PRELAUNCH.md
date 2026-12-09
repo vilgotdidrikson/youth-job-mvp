@@ -5,7 +5,7 @@
 - Supabase Primary: MatchnWork, `iarnopkuoqumictgnqin` — production, frontend `master`.
 - Supabase Secondary: MatchnWork DevStaging, `vwcfjvwfeatvuisojwrh` — `dev` only.
 - Production Vercel project: `youth-job-mvp` (`prj_vYR35lijwAAiePVYzBYIcngwb1Tw`), team Employo. Public domain: https://matchnwork.se.
-- Build from master; do not merge dev to ship the prelaunch site.
+- The current production deployment is prelaunch. The release candidate keeps the prelaunch experience until the production launch switch is enabled.
 
 ## Implemented
 
@@ -52,9 +52,41 @@ The first viewport is a centered signup card. Product information is below it an
 
 Admin login is now embedded at `/launch-admin`; no ordinary app login/registration page needs to be exposed. The admin can sign in/out there, then load or export contacts. Do not re-open `/login` as a workaround.
 
-The boundary is intended for the production prelaunch branch. Do not copy it to the dev site. Remove or update it deliberately when launching the full application. Existing Supabase authorization remains independent of this website routing boundary.
+### Launch switch
 
-Tests: `node --experimental-strip-types scripts/test-prelaunch.mjs` and `node --experimental-strip-types scripts/test-prelaunch-boundary.mjs`. These cover the actual Next.js matcher/proxy, direct legacy routes, RSC/prefetch headers, old APIs and the allowlist.
+The production hostname or a deployment that is configured to use the Primary
+Supabase project serves the prelaunch landing and enforces the boundary by
+default. DevStaging serves the full application for testing. For a local
+prelaunch check, start the server with `MATCHNWORK_LAUNCH_MODE=prelaunch`.
+
+To launch with a single merge, finish the production checks first. Verify
+the active agreement versions, sign-in and recovery email, announced tariff
+and invoice delivery, and the jobs required for the released features. Confirm
+the decision on live AI processing against the current impact assessment.
+
+Then set `MATCHNWORK_LAUNCH_MODE=live` in **Production only** on the
+`youth-job-mvp` Vercel project. Do not trigger a deployment while preparing
+the release. The setting is applied to new deployments. Merge release PR #263
+into `master` when you want its production deployment to go live.
+
+Run `node scripts/check-launch-http.mjs production --live` after deployment.
+It checks the app homepage, public routes, job previews, legacy unsubscribe
+page and the www redirect. Check sign-in and the agreed core flows with QA
+accounts separately. If the deployment fails its smoke test, use Vercel
+Instant Rollback to the last verified waitlist deployment and run
+`node scripts/check-launch-http.mjs production` again.
+
+Live mode closes new waitlist signups. Requests from an old waitlist form
+receive HTTP 410. The admin export and existing unsubscribe links work in
+either mode. The setting preserves existing entries and does not start
+background jobs or change the database.
+
+The three prelaunch SQL files in the release candidate use the exact versions
+already recorded in production. Reconcile and rehearse the remaining migration
+sequence separately before applying it to production. See the backup and
+rehearsal in PR #262.
+
+Tests: `node --experimental-strip-types scripts/test-prelaunch.mjs` and `node --experimental-strip-types scripts/test-prelaunch-boundary.mjs`. These cover the actual Next.js matcher/proxy, direct legacy routes, RSC/prefetch headers, old APIs and the allowlist. The signup handler is tested before and after the launch switch with a simulated database.
 
 ## Delivery history
 

@@ -1,0 +1,19 @@
+.panel { display: grid; gap: 20px; min-width: 0; }
+.panel header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.panel h3, .panel h4 { margin: 0; font-weight: var(--weight-semibold); }
+.panel h3 { font-size: var(--text-lg); }
+.panel h4 { margin-bottom: 10px; font-size: var(--text-md); }
+.panel p { margin: 0; color: var(--color-text-muted-strong); line-height: 1.6; overflow-wrap: anywhere; }
+.panel dl { display: grid; gap: 10px; margin: 0; }
+.panel dl > div { padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-soft); overflow-wrap: anywhere; }
+.panel dt { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-weight: var(--weight-semibold); }
+.panel dt span { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: var(--weight-regular); }
+.panel dd { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.55; }
+.panel dd[data-unanswered] { color: var(--color-text-muted-strong); }
+.panel form { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius-md); background: var(--color-rose); }
+.panel label { font-weight: var(--weight-medium); }
+.panel textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 6rem; padding: 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; }
+.panel form > div { display: flex; gap: 10px; flex-wrap: wrap; }
+.panel button { min-height: 44px; padding-inline: 14px; }
+.panel :is(button,textarea):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+.panel .error { color: var(--color-danger); }

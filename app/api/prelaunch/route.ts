@@ -1,14 +1,22 @@
 import { createHmac } from "node:crypto";
+import { isPrelaunchMode } from "@/lib/launch-mode";
 import { CONSENT_VERSION, validateSignup } from "@/lib/prelaunch";
 import { prelaunchDb } from "@/lib/prelaunch-server";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
+    const url = new URL(request.url);
+    if (!isPrelaunchMode(url.hostname)) {
+      return Response.json({ error: "Väntelistan är stängd. Du kan nu skapa ett konto på MatchnWork." }, {
+        status: 410,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
     if (!request.headers.get("content-type")?.includes("application/json")) return Response.json({ error: "Ogiltigt format." }, { status: 415 });
     if (Number(request.headers.get("content-length")) > 4096) return Response.json({ error: "För stor förfrågan." }, { status: 413 });
     const origin = request.headers.get("origin");
-    if (origin && origin !== new URL(request.url).origin) return Response.json({ error: "Ogiltigt ursprung." }, { status: 403 });
+    if (origin && origin !== url.origin) return Response.json({ error: "Ogiltigt ursprung." }, { status: 403 });
     const raw = await request.text();
     if (raw.length > 4096) return Response.json({ error: "För stor förfrågan." }, { status: 413 });
     let body;

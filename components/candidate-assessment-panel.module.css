@@ -1,0 +1,24 @@
+.panel { min-width: 0; color: var(--color-text); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.head h3 { display: inline-flex; align-items: center; gap: 9px; margin: 0; font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.head svg { flex: none; color: var(--color-brand); }
+.update { min-height: 44px; margin-left: auto; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-brand); font: inherit; cursor: pointer; }
+.update:hover:not(:disabled) { background: var(--color-rose); }
+.update:disabled { opacity: .65; cursor: progress; }
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin: 16px 0 12px; padding: 15px 18px; border-radius: var(--radius-md); background: var(--color-rose); }
+.summary p { margin: 0; color: var(--color-text); }
+.summary strong { font-size: var(--text-lg); font-weight: var(--weight-semibold); }
+.summary ul { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; color: var(--color-text-muted-strong); }
+.criteria { display: grid; margin: 0; padding: 0; list-style: none; }
+.criteria > li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--color-divider); overflow-wrap: anywhere; }
+.criterionHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.criterionHeading strong { font-weight: var(--weight-semibold); }
+.criterionHeading span { color: var(--color-text-muted); font-size: var(--text-sm); }
+.icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); color: var(--color-text-muted-strong); background: var(--color-surface-soft); }
+.criteria li[data-status="fulfilled"] .icon { color: var(--color-success-strong); background: var(--color-success-soft); }
+.criteria li[data-status="unfulfilled"] .icon { color: var(--color-danger); background: var(--color-danger-soft); }
+.criteria blockquote { margin: 6px 0 0; color: var(--color-text-muted-strong); line-height: 1.55; white-space: pre-line; }
+.notice, .alert, .footnote { margin: 12px 0 0; color: var(--color-text-muted-strong); line-height: 1.55; overflow-wrap: anywhere; }
+.alert { padding: 10px 12px; border-radius: var(--radius-sm); color: var(--color-danger); background: var(--color-danger-soft); }
+.other { margin-top: 12px; }
+.other summary { padding-block: 12px; min-height: 44px; cursor: pointer; color: var(--color-text-muted-strong); }
