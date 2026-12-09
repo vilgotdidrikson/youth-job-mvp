@@ -4,6 +4,7 @@ import { getSupabaseErrorMessage } from "@/lib/supabase-errors";
 
 export type HireTestInvoice = {
   id: string;
+  match_id?: string | null;
   amount_ore: number;
   buyer_name: string;
   address_line1: string;
@@ -47,11 +48,11 @@ export async function getHireTestOffer(signal?: AbortSignal): Promise<typeof HIR
   return data;
 }
 
-export type RecruitmentInvoiceStatus = "none" | "pending" | "issued" | "held";
+export type RecruitmentInvoiceStatus = "none" | "pending" | "issued" | "held" | "paid";
 
 export async function getRecruitmentInvoiceStatus(matchId: string, signal: AbortSignal): Promise<RecruitmentInvoiceStatus> {
   const { data, error } = await getSupabaseClient().rpc("get_recruitment_invoice_status", { p_match_id: matchId }).abortSignal(signal);
-  if (error || (data !== "none" && data !== "pending" && data !== "issued" && data !== "held")) {
+  if (error || (data !== "none" && data !== "pending" && data !== "issued" && data !== "held" && data !== "paid")) {
     throw new Error("Fakturastatusen kunde inte hämtas.");
   }
   return data;

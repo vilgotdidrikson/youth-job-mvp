@@ -43,17 +43,17 @@ export function InvoicePilot({ userId }: { userId: string }) {
       <button className="secondary-btn" type="button" disabled={busy || Boolean(fixture)} onClick={() => void run("POST")}>Skapa testkonton</button>
       <button className="secondary-btn" type="button" disabled={busy} onClick={() => void run("DELETE")}>Rensa mina testkonton</button>
     </div>
-    {busy && <p role="status">Arbetar…</p>}
+    {busy && <p role="status">Förbereder fakturatestet…</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {fixture && <>
-      <p>Uppgifterna visas tills du lämnar sidan. Rensa kontona när du har testat klart.</p>
+      <p>Uppgifterna visas tills du lämnar sidan. För att köra ett nytt test, rensa först de gamla testkontona.</p>
       {fixture.accounts.map(account => <div key={account.role}>
         <h3>{account.role === "company" ? "Fiktivt företag" : "Fiktiv kandidat"}</h3>
         <label>E-post<input readOnly value={account.email} onFocus={event => event.currentTarget.select()}/></label>
         <label>Tillfälligt lösenord<input readOnly value={account.password} onFocus={event => event.currentTarget.select()}/></label>
       </div>)}
-      <p>Logga in som testföretaget, godkänn testvillkoren och registrera anställningen i chatten. Logga sedan in som testkandidaten och välj Jobbet och nästa steg → Granska uppgifterna → Uppgifterna stämmer. Uppdatera fakturalistan här innan du rensar testkontona.</p>
+      <p>Registrera anställningen i chatten som testföretaget och godkänn testvillkoren. Logga sedan in som testkandidaten, öppna notisen och bekräfta anställningen. Gå tillbaka till företagskontot och välj Visa betalningsalternativ i chatten.</p>
       <Link href={`/login?redirect=${encodeURIComponent(fixture.chat)}`}>Inloggning för testmatchningen</Link>
     </>}
   </section>;

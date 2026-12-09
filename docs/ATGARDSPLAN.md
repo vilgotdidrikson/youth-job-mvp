@@ -183,7 +183,7 @@ Precisering 2026-10-26: Den förenklade företagsdemon ska erbjuda färdiga anno
 
 ### Pågående arbete 2026-12-09
 
-- L04/N26 · Codex · `codex/l04-n26-hire-payment-20261209` · Pågår. Tydligare registrering och bekräftelse av anställning samt betalningsval för företaget.
+- L04/N26 · Codex · `codex/l04-n26-hire-payment-20261209` · För granskning. Registrering utan obligatorisk första arbetsdag, separata dialoger och genväg från ungdomens notis. Företaget går från anställningen till rätt faktura och väljer kort eller faktura. Testverktyget använder aktiv admins sessionskontroll. Migration `20261209130713` är införd i DevStaging. Transaktionella prov för testfaktura och bankgiro passerar med rollback. Chromium har verifierat dialogerna i båda rollerna, rätt faktura, PDF och Checkout-omdirigering med simulerade HTTP-svar. Färsk exportkatalog visar oförändrad kolumntyp för startdatum och tidigare avvikelser i andra delar av registret. Kör ett nytt sandboxköp på dev efter driftsättning. Produktionsrelease kräver införande av migrationen och separat aktivering av Stripe.
 
 ### Reviderad produktinriktning – beställt 2026-10-18
 
