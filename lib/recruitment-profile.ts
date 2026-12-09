@@ -19,7 +19,7 @@ export const PROFILE_SECTIONS: { key: ProfileSection; title: string; description
   { key: "availability", title: "När jag kan jobba", description: "Dagar, tider och startdatum", prompt: "Hjälp företag att se om arbetstiderna passar dig." },
   { key: "preferences", title: "Vad jag söker", description: "Jobb, plats och motivation", prompt: "Berätta vilka jobb du är nyfiken på och vad du vill lära dig." },
   { key: "examples", title: "Styrkor i praktiken", description: "Egna exempel från jobb, skola eller fritid", prompt: "Ett litet exempel kan säga mycket. Du behöver inte ha haft ett jobb." },
-  { key: "qualifications", title: "Kunskaper och språk", description: "Verktyg, körkort och språknivåer", prompt: "Lägg till det du faktiskt kan. Det är okej att fortfarande lära sig." },
+  { key: "qualifications", title: "Kunskaper och språk", description: "Verktyg, körkort och språk", prompt: "Lägg till det du faktiskt kan. Det är okej att fortfarande lära sig." },
 ];
 export function emptyRecruitmentProfile(): RecruitmentProfile {
   return { availability: { days: [], periods: [], startDate: "", hours: "" }, preferences: { roles: [], locations: [], travelMinutes: "", motivation: "" }, examples: [], qualifications: { licences: [], tools: [], languages: [] } };
@@ -37,7 +37,7 @@ export function validateRecruitmentProfile(raw: unknown): RecruitmentProfile {
   if (travelMinutes && (!/^\d{1,3}$/.test(travelMinutes) || Number(travelMinutes) > 180)) throw new Error("Ange högst 180 minuters restid.");
   if (!Array.isArray(data.examples) || data.examples.length > 5 || !Array.isArray(q.languages) || q.languages.length > 8) throw new Error("För många exempel eller språk.");
   const examples = data.examples.map(value => { const e = object(value), strength = text(e.strength, 30), context = text(e.context, 200), action = text(e.action, 1000); if (!strength || !context || !action) throw new Error("Ange både situation och vad du gjorde i exemplet."); return { strength, context, action }; });
-  const languages = q.languages.map(value => { const l = object(value), language = text(l.language, 60), level = text(l.level, 30); if (!language || !level) throw new Error("Ange språk och nivå."); return { language, level }; });
+  const languages = q.languages.map(value => { const l = object(value), language = text(l.language, 60), level = text(l.level ?? "", 30); if (!language) throw new Error("Ange språk."); return { language, level }; });
   const savedAnswers = data.savedAnswers === undefined ? undefined : validateSavedAnswers(data.savedAnswers);
   return { ...(savedAnswers ? { savedAnswers } : {}), availability: { days, periods, startDate, hours, ...(a.notes !== undefined ? {notes:text(a.notes,1000)} : {}) }, preferences: { ...(p.categoryIds !== undefined ? {categoryIds: validJobCategoryIds(p.categoryIds,15)} : {}), roles: list(p.roles, 8), locations: list(p.locations, 8), travelMinutes, motivation: text(p.motivation, 1000) }, examples, qualifications: { licences: list(q.licences, 8), tools: list(q.tools, 12), languages } };
 }
@@ -82,7 +82,7 @@ export function recruitmentProfileSource(raw: unknown): string {
   if (p.motivation) lines.push(`Egen motivation: ${p.motivation}`);
   for (const licence of profile.qualifications.licences) lines.push(licence === "B-körkort" ? "Jag har B-körkort" : `Självuppgiven behörighet: ${licence}`);
   if (profile.qualifications.tools.length) lines.push(`Självuppgivna verktyg och kunskaper: ${profile.qualifications.tools.join(", ")}`);
-  for (const l of profile.qualifications.languages) lines.push(`Språk: ${l.language}, självuppgiven nivå ${l.level}`);
+  for (const l of profile.qualifications.languages) lines.push(l.level ? `Språk: ${l.language}, självuppgiven nivå ${l.level}` : `Språk: ${l.language}`);
   for (const e of profile.examples) lines.push(`Eget exempel på ${STRENGTHS[e.strength as keyof typeof STRENGTHS] ?? e.strength}: Situation: ${e.context}. Vad jag gjorde: ${e.action}`);
   for (const saved of profile.savedAnswers ?? []) lines.push(`Sparad egen uppgift från tidigare komplettering: ${saved.text.replace(/\s+/g, " ")}`);
   return lines.join("\n");

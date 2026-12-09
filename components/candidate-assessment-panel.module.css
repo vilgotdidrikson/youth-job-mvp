@@ -47,3 +47,8 @@
   .panel { padding: 20px 18px; }
   .criteria :global(.candidate-criterion-status) { max-width: 9rem; }
 }
+
+.requirementSummary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.requirementSummary li { padding: 5px 10px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-soft); color: var(--color-text); font-size: var(--text-sm); }
+.requirementSummary li[data-status="fulfilled"] { border-color: var(--color-success-border); background: var(--color-success-soft); color: var(--color-success-strong); }
+.requirementSummary li[data-status="unfulfilled"] { background: var(--color-danger-soft); color: var(--color-danger); }

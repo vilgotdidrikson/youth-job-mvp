@@ -33,7 +33,7 @@ Module._load=function(name,parent,...rest){
  if(name==='next/navigation')return{useRouter:()=>router,useSearchParams:()=>params};
  if(name==='@/hooks/use-require-auth')return{useRequireAuth:()=>({user,profile,loading:false,status:'ready'})};
  if(name==='@/hooks/use-cv-completion')return{useCvCompletion:()=>({cvCompleted:false,cvLoading:false})};
- if(name==='@/lib/feeds')return{getSwipeJobs:async()=>feed};
+ if(name==='@/lib/feeds')return{getSwipeFeed:async()=>({jobs:feed,hasPublishedJobs:feed.length>0})};
  if(name==='@/lib/matching')return{swipeJob:async()=>{throw Error('No application should be sent in this test');}};
  if(name==='@/lib/discovery-history')return{dismissDiscoveryJob:async id=>{writes.push(id);if(id===failId)throw Error('offline');return'id-'+id;},recordJobImpression:async()=>{},undoDiscoveryDismissal:async()=>{}};
  if(name==='@/lib/youth-job-flow')return{getYouthFlowState:async()=>({shortOnboardingCompleted:true}),getSavedJobs:async()=>[],saveApplicationDraft:async()=>{},setJobSaved:async()=>{}};

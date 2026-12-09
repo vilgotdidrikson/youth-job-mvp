@@ -41,25 +41,29 @@ try {
   writeFileSync(join(dir,'analyze.mjs'),imports+compile('lib/analyze-application-followups.ts').replace(/^import .*;\n/gm,''));
   const {analyzeApplicationFollowups}=await import(pathToFileURL(join(dir,'analyze.mjs')));
   const mocks=await import(pathToFileURL(join(dir,'mocks.mjs')));
-  let batchVersion=null,stale=false,denied=false;
+  let batchVersion=null,stale=false,denied=false,answers={},stamp="2026-10-06T00:00:00Z";
   const rpc=[];
   const client={rpc:async(name,args)=>{
     rpc.push([name,args]);
-    if(name==='get_my_application_followup_input') return denied?{error:Error('denied')}:{data:{available:true,weighted_criteria:[{label:'UNTRUSTED_CLIENT_CRITERIA'}],profile:{},profile_version:2,question_batch_version:batchVersion,questions:[{id:'q1',question:'Vad vill du lära dig?'}],answers:{},source_updated_at:'2026-10-06T00:00:00Z'}};
+    if(name==='get_my_application_followup_input') return denied?{error:Error('denied')}:{data:{available:true,weighted_criteria:[{label:'UNTRUSTED_CLIENT_CRITERIA'}],profile:{answers},profile_version:2,question_batch_version:batchVersion,questions:[{id:'q1',question:'Vad vill du lära dig?'}],answers,source_updated_at:stamp}};
     if(name==='claim_application_followup_analysis') return {data:{claimed:true}};
     if(name==='consume_api_quota') return {data:true};
-    if(name==='apply_my_application_evidence_snapshot') return {data:{stale}};
+    if(name==='apply_my_application_evidence_snapshot') {
+      if(!stale) { answers=args.p_answers; stamp='2026-10-06T00:00:01Z'; }
+      return {data:{stale}};
+    }
     return {data:{}};
   }};
   assert.deepEqual(await analyzeApplicationFollowups(client,'job','youth'),{queued:1});
   assert.equal(mocks.calls.filter(([name])=>name==='ai').length,1,'Static and criterion checks must share one provider call');
   assert.equal(rpc.find(([name])=>name==='apply_my_application_evidence_snapshot')[1].p_answers.q1,'Uppgift från profil/CV: '+mocks.source);
   assert.equal(mocks.calls.find(([name])=>name==='queue')[1][5],'b'.repeat(64),'Cache hash must include the newly published literal evidence');
+  assert.equal(mocks.calls.find(([name])=>name==='queue')[1][6],stamp,'Use the timestamp after writing the verified answer');
   assert.equal(rpc.at(-1)[0],'release_application_followup_analysis');
   batchVersion=2;mocks.calls.length=0;rpc.length=0;
   assert.deepEqual(await analyzeApplicationFollowups(client,'job','youth'),{queued:0,cached:true});
   assert.equal(mocks.calls.length,0,'Answering a completed batch must not run AI or queue more questions');
-  batchVersion=null;stale=true;mocks.calls.length=0;rpc.length=0;
+  batchVersion=null;stale=true;answers={};mocks.calls.length=0;rpc.length=0;
   assert.deepEqual(await analyzeApplicationFollowups(client,'job','youth'),{queued:0,stale:true});
   assert.equal(mocks.calls.filter(([name])=>name==='queue').length,0);
   assert.equal(rpc.at(-1)[0],'release_application_followup_analysis');

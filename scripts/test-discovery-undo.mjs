@@ -46,7 +46,7 @@ const deps={
   undoDiscoveryDismissal:async id=>{writes.push('undo-'+id);await new Promise(r=>releaseUndo=r);if(undoFail)throw Error('offline');},
  },
  '@/hooks/use-discovery-undo':hookMod.exports,
- '@/lib/feeds':{getSwipeJobs:async()=>{if(reloadFails)throw Error('load');return feed;}},
+ '@/lib/feeds':{getSwipeFeed:async()=>{if(reloadFails)throw Error('load');return {jobs:feed,hasPublishedJobs:feed.length>0};}},
  '@/hooks/use-require-auth':{useRequireAuth:()=>({user:{id:'qa'},profile:{role:'youth'},loading:false,status:'ready'})},
  '@/hooks/use-cv-completion':{useCvCompletion:()=>({cvCompleted:false,cvLoading:false})},
  '@/lib/matching':{swipeJob:async()=>{}},

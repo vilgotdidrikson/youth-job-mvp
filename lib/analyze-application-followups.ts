@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@supabase/supabase-js";
 import { matchingJobContext } from "./matching-job-context";
 import { requestMatchingEvidence } from "./matching-provider";
-import { matchingCriteria, candidateSource, candidateSourceDetails, assessCandidate, criteriaRequiringAi } from "./candidate-assessment";
+import { matchingCriteria, candidateSourceDetails, assessCandidate, criteriaRequiringAi } from "./candidate-assessment";
 import { candidateAssessmentHash } from "./candidate-assessment-hash";
 import { queueApplicationFollowups } from "./queue-application-followups";
 import { pdfCvSource } from "./pdf-cv-source";
@@ -35,9 +35,9 @@ export async function analyzeApplicationFollowups(client: SupabaseClient, jobId:
   const source = input.text;
   const jobContext=matchingJobContext(context.profile ?? {});
   const key = process.env.OPENAI_API_KEY;
+  let sourceUpdatedAt = context.source_updated_at;
   let hash = candidateAssessmentHash(source, criteria, pdf.status, context.profile_version, input.status, Number(context.profile?.disclosure_revision ?? 0),jobContext);
   if (context.analysis_hash === hash) return { queued: 0, cached: true };
-  if (!key) return { queued: 0, temporary: true };
   const leaseArgs = { p_job_id: jobId, p_youth_user_id: youthId, p_input_hash: hash };
   const { data: lease, error: leaseError } = await client.rpc("claim_application_followup_analysis", leaseArgs);
   if (leaseError) return { queued: 0, temporary: true };
@@ -52,6 +52,7 @@ export async function analyzeApplicationFollowups(client: SupabaseClient, jobId:
     const aiCriteria = criteriaRequiringAi(criteria, source);
     if (source && (aiCriteria.length || questions.length)) {
       try {
+        if (!key) return { queued: 0, temporary: true };
         if (!await allowed()) return { queued: 0, unavailable: true };
         const result = await requestMatchingEvidence(key, source, aiCriteria, questions, jobContext);
         raw = result.criteria;
@@ -65,10 +66,16 @@ export async function analyzeApplicationFollowups(client: SupabaseClient, jobId:
       const { data:evidenceResult, error: evidenceError } = await client.rpc("apply_my_application_evidence_snapshot", {p_job_id:jobId,p_answers:answers,p_source_hash:hash,p_source_updated_at:context.source_updated_at});
       if (evidenceError) return {queued:0,temporary:true};
       if (evidenceResult?.stale) return {queued:0,stale:true};
-      hash = candidateAssessmentHash(candidateSource({...context.profile,answers:{...context.answers,...answers},pdf_cv_text:pdf.text}),criteria,pdf.status,context.profile_version, input.status, Number(context.profile?.disclosure_revision ?? 0),jobContext);
+      const expected = candidateSourceDetails({ ...context.profile, answers: { ...context.answers, ...answers }, pdf_cv_text: pdf.text, estimated_distance_line: matchingDistanceLine(context.profile) });
+      const { data: current, error: currentError } = await client.rpc("get_my_application_followup_input", { p_job_id: jobId });
+      if (currentError || !current?.available || current.profile_version !== context.profile_version || matchingJobContext(current.profile ?? {}) !== jobContext) return { queued: 0, stale: true };
+      const refreshed = candidateSourceDetails({ ...current.profile, pdf_cv_text: pdf.text, estimated_distance_line: matchingDistanceLine(current.profile) });
+      if (expected.text !== refreshed.text || expected.status !== refreshed.status) return { queued: 0, stale: true };
+      sourceUpdatedAt = current.source_updated_at;
+      hash = candidateAssessmentHash(refreshed.text, criteria, pdf.status, current.profile_version, refreshed.status, Number(current.profile?.disclosure_revision ?? 0), jobContext);
     }
     if (!await allowed()) return { queued: 0, unavailable: true };
-    return await queueApplicationFollowups(client, jobId, youthId, context.profile_version, assessCandidate(criteria, raw, source), hash, context.source_updated_at, source);
+    return await queueApplicationFollowups(client, jobId, youthId, context.profile_version, assessCandidate(criteria, raw, source), hash, sourceUpdatedAt, source);
   } finally {
     await client.rpc("release_application_followup_analysis", leaseArgs);
   }

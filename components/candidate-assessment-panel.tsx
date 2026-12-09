@@ -124,6 +124,8 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
   // The count covers the criteria that make up the match grade (traits, trainable and excluded have weight 0).
   const counted = assessment?.criteria.filter(criterion => criterion.weight > 0) ?? [];
   const supported = counted.filter(criterion => criterion.status === "fulfilled").length;
+  const unknown = counted.filter(criterion => criterion.status === "unknown").length;
+  const missing = counted.length - supported - unknown;
   const tabsId = `assessment-${jobId}-${youthUserId}`;
   const note = "Bedömningen visar vilket underlag som finns. Saknade uppgifter räknas inte som avslag. Ni fattar alltid beslutet själva.";
   return <section className={`candidate-assessment-panel ${styles.panel}`} aria-label="Matchningsunderlag" aria-busy={busy}>
@@ -136,8 +138,13 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
     {temporary && pdfStatus !== "unreadable" && <p role="status" className={styles.notice}>En preliminär bedömning visas. Automatisk analys är tillfälligt otillgänglig; försök igen senare.</p>}
     {assessment?.inputStatus === "review_required" && <p role="status" className={styles.notice}>Delar av underlaget har utelämnats vid lokal rensning. Bedömningen är begränsad. Kandidaten kan behöva rätta eller komplettera; utelämnade uppgifter är inte ett underkännande.</p>}
     {assessment && <>
-      <TabList id={tabsId} label="Visa underlag" className={styles.tabs} items={[{ value: "summary", label: "Sammanfattning" }, { value: "criteria", label: <>Krav <span>{supported}/{counted.length}</span></> }]} value={view} onChange={setView} />
-      <div className={styles.tabPanel} {...tabPanelProps(tabsId, view)}>{view === "summary" ? <div className={styles.summaryText}><p>{assessment.score === null ? "Matchgrad saknas" : `${assessment.score} % av bedömda faktakriterier`} · {assessment.coverage} % täckning · {CONFIDENCE[assessment.confidence]}</p><p>{assessment.explanation}</p><p>Egenskaper och sådant som kan läras på plats ingår inte i procenten. Mer text ger inte fler poäng.</p></div> : <ul className={styles.criteria}>{assessment.criteria.map((criterion) => {
+      <TabList id={tabsId} label="Visa underlag" className={styles.tabs} items={[{ value: "summary", label: "Sammanfattning" }, { value: "criteria", label: <>Krav <span>{counted.length}</span></> }]} value={view} onChange={setView} />
+      <div className={styles.tabPanel} {...tabPanelProps(tabsId, view)}>{view === "summary" ? <div className={styles.summaryText}>
+        {counted.length > 0 && <ul className={styles.requirementSummary} aria-label="Bedömda krav">
+          {supported > 0 && <li data-status="fulfilled">{supported} uppfyllda</li>}
+          {missing > 0 && <li data-status="unfulfilled">{missing} ej uppfyllda</li>}
+          {unknown > 0 && <li data-status="unknown">{unknown} saknar underlag</li>}
+        </ul>}<p>{assessment.score === null ? "Matchgrad saknas" : `${assessment.score} % av bedömda faktakriterier`} · {assessment.coverage} % täckning · {CONFIDENCE[assessment.confidence]}</p><p>{assessment.explanation}</p><p>Egenskaper och sådant som kan läras på plats ingår inte i procenten. Mer text ger inte fler poäng.</p></div> : <ul className={styles.criteria}>{assessment.criteria.map((criterion) => {
       const neutral = criterion.category === "trainable" || criterion.category === "excluded";
       const icon = neutral ? "info" : criterion.status === "fulfilled" ? "check" : criterion.status === "unfulfilled" ? "close" : "help";
       return <li key={criterion.id} data-status={criterion.status} data-neutral={neutral || undefined}><span className={styles.icon}><UiIcon name={icon} width="20" height="20" /></span><strong>{criterion.label}</strong><span className="candidate-criterion-status">{criterion.category === "trainable" ? "Kan läras på plats – påverkar inte matchgraden" : criterion.category === "excluded" ? "Används inte i matchningen" : criterion.category === "trait" ? `${STATUS[criterion.status]} · Självuppgivet – ingen verifierad personlighet eller personlighetspoäng` : criterion.status === "unknown" && criterion.evidence?.startsWith("Kan börja arbeta:") ? "Startdatum finns – bedöm om det passar ert önskemål" : STATUS[criterion.status]}{criterion.required ? " · Grundkrav" : ""}</span>{criterion.evidence && <blockquote><span>Självuppgivet belägg: </span>{criterion.evidence}</blockquote>}</li>;
@@ -145,7 +152,7 @@ function AssessmentPanel({ jobId, youthUserId, application }: { jobId: string; y
     </>}
     {application && application.questions.length > 0 && <div className={`candidate-application-answers ${styles.answers}`}><h3>Ansökningsfrågor</h3>{application.questions.map((question) => <div key={question.id}><strong>{question.question}</strong><p>{application.answers[question.id]?.trim() || "Uppgift saknas"}</p></div>)}</div>}
     {followupMessage && <p role="status" className={`candidate-followup-notice ${styles.notice}`}>{followupMessage}</p>}
-    {followups.length > 0 && <section className={`candidate-application-answers ${styles.answers}`}><h3>Individuella kompletteringar</h3><p>Skickade svar ingår i nästa uppdatering av matchningsunderlaget.</p>{followups.map((item) => <div key={item.id}><strong>{item.question}</strong><p>{item.status === "answered" ? item.answer : item.status === "skipped" ? "Uppgift saknas – kandidaten valde att inte svara" : "Frågan har skickats. Inv väntar svar.".replace("Inv väntar", "Inväntar")}</p></div>)}</section>}
+    {followups.length > 0 && <section className={`candidate-application-answers ${styles.answers}`}><h3>Individuella kompletteringar</h3><p>Skickade svar ingår i nästa uppdatering av matchningsunderlaget.</p>{followups.map((item) => <div key={item.id}><strong>{item.question}</strong><p>{item.status === "answered" ? item.answer : item.status === "skipped" ? "Uppgift saknas – kandidaten valde att inte svara" : "Frågan har skickats. Inväntar svar."}</p></div>)}</section>}
     {!unavailable && <CandidateAssessmentHistory jobId={jobId} youthId={youthUserId} revision={updatedAt} />}
     {!assessment && <p className={`candidate-assessment-note ${styles.meta}`}>{note}</p>}
   </section>;
