@@ -6,6 +6,8 @@ import Link from "next/link";
 import { organizationNumberForSave, parseOrganizationNumber } from "@/lib/company-verification";
 import type { CompanyProfile } from "@/lib/types";
 import { COMPANY_ROUTES } from "@/lib/company-navigation";
+import { CompanyAgreement } from "@/components/company-agreement";
+import { CompanyRecruitmentNotice } from "@/components/recruitment-privacy-notice";
 import { CompanyMatchProfileForm } from "@/components/company-match-profile-form";
 import { UiIcon } from "@/components/ui-icon";
 import "./company-onboarding-design.css";
@@ -17,7 +19,17 @@ import { getSupabaseClient } from "@/lib/supabase";
 
 const INDUSTRY_TIPS = ["IT", "Bygg", "Restaurang", "Vård", "E-handel", "Butik", "Transport", "Ekonomi"];
 
-type Step = "profil" | "val" | "matchprofil";
+type Step = "profil" | "agreement" | "notice" | "val" | "matchprofil";
+type RegistrationStep = "profile" | "agreement" | "notice" | "complete";
+
+async function readRegistrationStep(signal?: AbortSignal): Promise<RegistrationStep> {
+  const request = getSupabaseClient().rpc("get_my_registration_step");
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
+  if (error || !["profile", "agreement", "notice", "complete"].includes(data)) {
+    throw new Error("Registreringsstatus kunde inte hämtas. Försök igen.");
+  }
+  return data as RegistrationStep;
+}
 
 export default function CompanyOnboardingPage() {
   const router = useRouter();
@@ -27,6 +39,8 @@ export default function CompanyOnboardingPage() {
   const [profileQuestion, setProfileQuestion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [profileReady, setProfileReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [verificationStatus, setVerificationStatus] = useState<CompanyProfile["verification_status"]>();
 
   // Company profile form
@@ -45,29 +59,52 @@ export default function CompanyOnboardingPage() {
     // a late initial profile read must not redirect away from the next step.
     if (step !== "profil") return;
     if (!loading && user && profile?.role === "company") {
-      let active = true;
-      void getSupabaseClient()
-        .from("company_profiles")
-        .select("company_name, industry, administrator, organization_number, verification_status")
-        .eq("user_id", user.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (!active || !data) return;
+      const request = new AbortController();
+      void (async () => {
+        try {
+          const [current, { data, error }] = await Promise.all([
+            readRegistrationStep(request.signal),
+            getSupabaseClient().from("company_profiles")
+              .select("company_name, industry, administrator, organization_number, verification_status")
+              .eq("user_id", user.id)
+              .abortSignal(request.signal)
+              .maybeSingle(),
+          ]);
+          if (request.signal.aborted) return;
+          if (error || !data) throw new Error();
           setVerificationStatus(data.verification_status);
-          if (data.company_name?.trim() && data.industry?.trim() && data.administrator?.trim() && (data.organization_number?.trim() || data.verification_status === "verified")) {
-            router.replace("/company?view=swipe");
+          if (current === "complete") {
+            router.replace(COMPANY_ROUTES.account);
             return;
           }
-          // The read repeats when the session refreshes; never overwrite what has already been typed.
-          setCompanyName(current => current || (data.company_name ?? ""));
-          setIndustry(current => current || (data.industry ?? ""));
-          setAdministrator(current => current || (data.administrator ?? ""));
-          setOrganizationNumber(current => current || (data.organization_number ?? ""));
+          if (current === "agreement" || current === "notice") {
+            setStep(current);
+            return;
+          }
+          setCompanyName(old => old || (data.company_name ?? ""));
+          setIndustry(old => old || (data.industry ?? ""));
+          setAdministrator(old => old || (data.administrator ?? ""));
+          setOrganizationNumber(old => old || (data.organization_number ?? ""));
           setStoredOrganizationNumber(data.organization_number ?? "");
-        });
-      return () => { active = false; };
+          setProfileReady(true);
+        } catch {
+          if (!request.signal.aborted) setError("Företagets registreringsuppgifter kunde inte hämtas.");
+        }
+      })();
+      return () => request.abort();
     }
-  }, [loading, user, profile, router, step]);
+  }, [attempt, loading, user, profile, router, step]);
+
+  async function continueRegistration() {
+    try {
+      setError("");
+      const current = await readRegistrationStep();
+      if (current === "profile") throw new Error("Fyll i företagets uppgifter för att fortsätta.");
+      setStep(current === "complete" ? "val" : current);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Registreringen kunde inte slutföras.");
+    }
+  }
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -92,7 +129,7 @@ export default function CompanyOnboardingPage() {
         .eq("user_id", user!.id).select("verification_status").single();
       if (dbError || !savedCompany) throw new Error(dbError?.message || "Företagsuppgifterna kunde inte sparas.");
       setVerificationStatus(savedCompany.verification_status);
-      setStep("val");
+      await continueRegistration();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kunde inte spara. Försök igen.");
     } finally {
@@ -101,6 +138,13 @@ export default function CompanyOnboardingPage() {
   };
 
   if (status !== "ready") return <AuthGateMessage status={status} error={sessionError} />;
+  if (profile?.role !== "company" || !user) return null;
+  if (step === "profil" && !profileReady) return <main className="mobile-shell company-onboarding">
+    {error ? <><p role="alert">{error}</p><button className="secondary-btn" onClick={() => { setError(""); setAttempt(current => current + 1); }}>Försök igen</button></>
+      : <p role="status">Hämtar företagsuppgifter…</p>}
+  </main>;
+
+  const legalStep = step === "agreement" || step === "notice";
 
   const chipBtn = (label: string, selected: boolean, onClick: () => void) => (
     <button
@@ -122,7 +166,7 @@ export default function CompanyOnboardingPage() {
   ];
 
   return (
-    <main className={`mobile-shell company-onboarding ${step === "profil" ? "company-profile-onboarding" : ""}`}>
+    <main className={`mobile-shell company-onboarding ${step === "profil" || legalStep ? "company-profile-onboarding" : ""}`}>
       <header className="company-onboarding-brand"><Link href="/"><BrandLogo/></Link><span>För företag</span></header>
       {step === "profil" && <aside className="company-onboarding-intro"><span className="company-onboarding-mark"><UiIcon name="briefcase" width="29" height="29" /></span><p>Er nästa kollega börjar här</p><h2>Berätta lite om ert företag.</h2><span>Fyra korta frågor gör ert konto redo. Sedan kan ni skapa en annons i lugn och ro.</span></aside>}
       {/* ── STEP 1: Company profile ── */}
@@ -203,6 +247,21 @@ export default function CompanyOnboardingPage() {
           </div>
         </form>
       )}
+
+      {legalStep && <>
+        <aside className="company-onboarding-intro">
+          <span className="company-onboarding-mark"><UiIcon name="briefcase" width="29" height="29" /></span>
+          <h2>Slutför företagsregistreringen</h2>
+        </aside>
+        <section className="company-onboarding-form">
+          {error && <p className="company-onboarding-error" role="alert">{error}</p>}
+          <div className="card profile-question-card">
+            {step === "agreement"
+              ? <CompanyAgreement key={user.id} onAccepted={() => void continueRegistration()} />
+              : <CompanyRecruitmentNotice key={user.id} email={user.email} onComplete={() => void continueRegistration()} />}
+          </div>
+        </section>
+      </>}
 
       {/* ── STEP 2: Choice ── */}
       {step === "val" && (

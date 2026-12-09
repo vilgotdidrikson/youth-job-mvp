@@ -1990,6 +1990,9 @@ Dokumentationsleverans: `codex/l13-l14-gdpr-plan-20261019`. L13/L14 är nya krav
 - Branch/PR: Dokumentunderlag `codex/l14-l15-dpia-documents-20261109`, [PR #195](https://github.com/vilgotdidrikson/youth-job-mvp/pull/195). Status Pågår avser påbörjat rättsligt underlag; produktimplementation är inte reserverad genom denna statusändring.
 - Åtgärd: Omsätt granskat företagsavtal/artikel 26-bilaga samt ungdomsvillkor/integritetsinformation till versionshanterat godkännande och information. Roller ska motsvara faktisk behandling.
 
+- Registrerings- och publiceringsfix 2026-12-09, För granskning. Vilgot / Codex på `codex/signup-terms-job-publishing`. Accepten för båda kontotyperna ligger i kontoregistreringen. Avtalstexten öppnas på begäran i en dialog. Företagsregistreringen visar formuläret för rekryteringsinformation till sökande. Annonser kan sparas under granskningen och blir synliga när företagets verifiering, avtal och rekryteringsinformation är klara. Pausade annonser förblir dolda.
+- Prov för denna fix: verifierings- och publiceringsskript, inloggad mobil-/datorvy med simulerade API-svar samt återställda SQL-prov med fiktiva konton i DevStaging. Migration `20261209140132_l15_registration_and_job_publication.sql` är införd i DevStaging. Main behöver samma migration före driftsättning av webbändringen. Produktionsflödet och det faktiska e-postbekräftelsemejlet återstår att verifiera.
+
 #### Företagets godkännande
 
 - Visa företagsidentitet, organisationsnummer, företrädarens namn/roll, exakt avtal/bilaga och sparbar identisk kopia. Företagets registrerade kontaktmejl används för dataskyddsfrågor om en annan adress inte anges; inget extra krav på namngiven dataskyddsperson. Företaget länkar relevant egen rekryteringsinformation eller fyller i mallen enligt F20, med eventuellt dataskyddsombud där tillämpligt. Visa informationen före ansökan; företag utan extern policysida ska kunna använda mallen.

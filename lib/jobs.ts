@@ -321,7 +321,10 @@ async function insertJobRow(payload: JobInsertPayload) {
 
   if (error || !data) {
     logSupabaseError("jobs.insert", error ?? new Error("Supabase returned no job row after insert."), payload);
-    throw new Error(getSupabaseErrorMessage(error, "Unable to create job."));
+    if (error?.code === "42501") {
+      throw new Error("Annonsen kunde inte sparas. Kontrollera företagets registrering och försök igen. Ditt utkast finns kvar.");
+    }
+    throw new Error(getSupabaseErrorMessage(error, "Annonsen kunde inte sparas."));
   }
 
   return normalizeJob(data as Record<string, unknown>);

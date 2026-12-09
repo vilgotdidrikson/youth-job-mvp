@@ -23,17 +23,17 @@ type Notice = {
   details: Details | null;
 };
 
-export function CompanyRecruitmentNotice({ email }: { email?: string | null }) {
+export function CompanyRecruitmentNotice({ email, onComplete }: { email?: string | null; onComplete: () => void }) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [available, setAvailable] = useState(false);
   const [mode, setMode] = useState<"template" | "link">("template");
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     getSupabaseClient().rpc("get_my_company_recruitment_notice").abortSignal(controller.signal).then(({ data, error }) => {
-      if (controller.signal.aborted || error?.code === "PGRST202") return;
+      if (controller.signal.aborted) return;
       if (error) { setFailed(true); return; }
       const record = data as Notice | null;
       setNotice(record);
@@ -41,7 +41,7 @@ export function CompanyRecruitmentNotice({ email }: { email?: string | null }) {
       setAvailable(true);
     }, () => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, []);
+  }, [retry]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,15 +51,13 @@ export function CompanyRecruitmentNotice({ email }: { email?: string | null }) {
     const link = mode === "link" ? String(form.get("link") ?? "").trim() : null;
     const details = mode === "template" ? Object.fromEntries(fields.map(([key]) => [key, String(form.get(key) ?? "").trim()])) : null;
     setSaving(true);
-    setMessage("");
     setFailed(false);
     try {
       const { error } = await getSupabaseClient().rpc("save_my_company_recruitment_notice", {
         p_contact: contact, p_link: link, p_details: details,
       });
       if (error) throw new Error();
-      setNotice({ contact, link, details });
-      setMessage("Rekryteringsinformationen är sparad.");
+      onComplete();
     } catch {
       setFailed(true);
     } finally {
@@ -67,12 +65,11 @@ export function CompanyRecruitmentNotice({ email }: { email?: string | null }) {
     }
   }
 
-  if (!available && !failed) return null;
-  return <details className={`card ${styles.panel}`}>
-    <summary>Dataskydd vid rekrytering</summary>
+  return <div className={styles.registration}>
+    <h1>Information till sökande</h1>
     <p>Uppgifterna visas för arbetssökande innan de söker. Ange en kontaktadress som ni vill att sökande använder.</p>
-    {failed && <p role="alert">Informationen kunde inte bekräftas. Försök igen eller ladda om sidan.</p>}
-    {message && <p role="status">{message}</p>}
+    {failed && <p role="alert">Informationen kunde inte bekräftas. {available ? "Kontrollera uppgifterna och försök igen." : <button type="button" className="secondary-btn" onClick={() => { setFailed(false); setRetry(current => current + 1); }}>Försök igen</button>}</p>}
+    {!available && !failed && <p role="status">Hämtar information…</p>}
     {available && <form className={styles.form} onSubmit={save}>
       <label>Kontaktmejl för dataskydd<input name="contact" type="email" maxLength={254} defaultValue={notice?.contact ?? email ?? ""} required disabled={saving} /></label>
       <label>Hur lämnar ni informationen
@@ -82,9 +79,9 @@ export function CompanyRecruitmentNotice({ email }: { email?: string | null }) {
       </label>
       {mode === "link" ? <label>HTTPS-länk till rekryteringsinformationen<input name="link" type="url" maxLength={2048} defaultValue={notice?.link ?? ""} required disabled={saving} /></label>
         : fields.map(([key, label]) => <label key={key}>{label}<textarea name={key} maxLength={2500} defaultValue={notice?.details?.[key] ?? ""} required={key !== "officer"} disabled={saving} /></label>)}
-      <button type="submit" className="cta-btn" disabled={saving}>{saving ? "Sparar…" : "Spara rekryteringsinformation"}</button>
+      <button type="submit" className="cta-btn" disabled={saving}>{saving ? "Sparar…" : "Spara och slutför registreringen"}</button>
     </form>}
-  </details>;
+  </div>;
 }
 
 export function CandidateRecruitmentNotice({ jobId }: { jobId: string }) {

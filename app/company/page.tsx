@@ -22,7 +22,6 @@ import "./company-design.css";
 import { draftJobCategories, categoryLabel, effectiveJobCategories } from "@/lib/job-categories";
 import { JobCategoryField } from "@/components/job-category-field";
 import { JobPublicationNotice } from "@/components/job-publication-notice";
-import { CompanyAgreement } from "@/components/company-agreement";
 import { CompanyVerificationStatus } from "@/components/company-verification-status";
 import { jobPublicationAction, jobPublicationState, jobPublicationLabel } from "@/lib/job-publication";
 import { JobPreviewDialog } from "@/components/job-preview-dialog";
@@ -463,7 +462,6 @@ function CompanyPageContent() {
       <datalist id="company-job-title-suggestions">{JOB_TITLE_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
       <datalist id="company-city-suggestions">{CITY_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
       <datalist id="company-address-suggestions">{ADDRESS_SUGGESTIONS.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>
-      {user && <CompanyAgreement key={`agreement:${user.id}`} onAccepted={() => void loadData(user.id)} />}
       {verificationStatus !== "verified" && <CompanyVerificationStatus profile={companyProfile} compact action={{ href: "/profile?tab=details", label: "Kontrollera företagsuppgifter" }} />}
       {(tab === "annonser" || tab === "skapa") && <header className="company-workspace-heading">{tab === "annonser"
         ? <><h1>Era jobbannonser</h1><span>Skapa möjligheter och hitta nästa person till ert team.</span></>

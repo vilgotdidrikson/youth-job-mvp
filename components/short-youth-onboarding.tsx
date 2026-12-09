@@ -2,12 +2,13 @@
 
 import { BrandLogo } from "@/components/brand-logo";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/hooks/use-session";
 import { MISSING_FULL_NAME_MESSAGE, normalizeFullName, saveYouthAccountDetails } from "@/lib/onboarding";
 import { getYouthFlowState } from "@/lib/youth-job-flow";
 import Link from "next/link";
+import { YouthTerms, type Terms } from "@/components/youth-terms";
 import { UiIcon } from "@/components/ui-icon";
 import "@/app/onboarding-design.css";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -24,6 +25,14 @@ export function ShortYouthOnboarding() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [switching, setSwitching] = useState(false);
+  const [terms, setTerms] = useState<Terms | null>(null);
+  const [onboardingComplete, setOnboardingComplete] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const finishTerms = useCallback(() => {
+    if (onboardingComplete) router.replace("/swipe");
+    else setTerms(null);
+  }, [onboardingComplete, router]);
 
   useEffect(() => {
     if (loading) return;
@@ -31,19 +40,33 @@ export function ShortYouthOnboarding() {
     if (profile?.role === "company") { router.replace("/company?view=swipe"); return; }
     if (profile?.role === "private") { router.replace("/private"); return; }
     if (profile?.role !== "youth") return;
+    const request = new AbortController();
     void (async () => {
       try {
-        const [state, result] = await Promise.all([
+        const db = getSupabaseClient();
+        const [state, result, legal] = await Promise.all([
           getYouthFlowState(user.id),
-          getSupabaseClient().from("youth_profiles").select("full_name, date_of_birth, city, postal_code").eq("user_id", user.id).maybeSingle(),
+          db.from("youth_profiles").select("full_name, date_of_birth, city, postal_code").eq("user_id", user.id).abortSignal(request.signal).maybeSingle(),
+          db.rpc("get_my_youth_terms").abortSignal(request.signal),
         ]);
-        if (state.shortOnboardingCompleted) { router.replace("/swipe"); return; }
+        if (request.signal.aborted) return;
+        if (result.error || legal.error) throw new Error();
+        const currentTerms = legal.data as Terms | null;
+        if (state.shortOnboardingCompleted && (!currentTerms || currentTerms.acceptedAt)) {
+          router.replace("/swipe");
+          return;
+        }
         const data = result.data;
+        setOnboardingComplete(state.shortOnboardingCompleted);
+        setTerms(currentTerms?.acceptedAt ? null : currentTerms);
         setForm({ fullName: data?.full_name ?? "", dateOfBirth: data?.date_of_birth ?? "", city: data?.city ?? "", postalCode: data?.postal_code ?? "" });
-      } catch (reason) { setError(reason instanceof Error ? reason.message : "Kunde inte ladda dina uppgifter."); }
-      finally { setReady(true); }
+        setReady(true);
+      } catch {
+        if (!request.signal.aborted) setLoadError(true);
+      }
     })();
-  }, [loading, profile?.role, router, user]);
+    return () => request.abort();
+  }, [attempt, loading, profile?.role, router, user]);
 
   const save = async (submittedForm: Form) => {
     const name = normalizeFullName(submittedForm.fullName);
@@ -79,6 +102,20 @@ export function ShortYouthOnboarding() {
   const facts = [age === null ? "" : `${age} år`, form.city.trim()].filter(Boolean).join(", ");
   const rows: Array<[string, string]> = [["Födelsedatum", form.dateOfBirth], ["Ort", form.city.trim()], ["Postnummer", form.postalCode.trim()]];
 
+  if (loadError) return <main className="mnw-onboarding">
+    <p role="alert">Dina registreringsuppgifter kunde inte hämtas.</p>
+    <button className="secondary-btn" onClick={() => { setLoadError(false); setAttempt(current => current + 1); }}>Försök igen</button>
+  </main>;
+  if (terms && user) return <main className="mnw-onboarding">
+    <header className="mnw-onboarding-top"><Link href="/" className="mnw-onboarding-brand"><BrandLogo/></Link></header>
+    <div className="mnw-onboarding-layout mnw-onboarding-terms-layout">
+      <section className="mnw-onboarding-card">
+        <p className="mnw-onboarding-step">Kontoregistrering</p>
+        <h1>Godkänn ungdomsvillkoren</h1>
+        <YouthTerms key={user.id} terms={terms} onAccepted={finishTerms} />
+      </section>
+    </div>
+  </main>;
   if (!ready) return <main className="mnw-onboarding"><p role="status" className="mnw-onboarding-loading">Hämtar dina uppgifter…</p></main>;
   return <main className="mnw-onboarding"><header className="mnw-onboarding-top"><Link href="/" className="mnw-onboarding-brand"><BrandLogo/></Link><p className="mnw-onboarding-switch"><span>Har du redan ett konto?</span><button type="button" disabled={switching || saving} onClick={() => void switchToLogin()}>Logga in</button></p></header><div className="mnw-onboarding-layout"><section className="mnw-onboarding-card"><p className="mnw-onboarding-step">{step === 0 ? "Om dig" : "Din plats"}, steg {step + 1} av 2</p><div className="mnw-onboarding-progress" role="progressbar" aria-label="Onboarding" aria-valuemin={0} aria-valuemax={2} aria-valuenow={step + 1}><span style={{width:`${(step + 1) * 50}%`}}/></div><h1>{step === 0 ? "Vad heter du?" : "Var vill du börja?"}</h1><p className="mnw-onboarding-lead">{step === 0 ? "Börja med ditt fullständiga namn och födelsedatum." : "Ort och postnummer hjälper oss att visa jobb som passar dig."}</p>
     <form onSubmit={event => {event.preventDefault();if(saving)return;const values=new FormData(event.currentTarget);const submittedForm=step === 0 ? {...form,fullName:String(values.get("fullName") ?? ""),dateOfBirth:String(values.get("dateOfBirth") ?? "")} : {...form,city:String(values.get("city") ?? ""),postalCode:String(values.get("postalCode") ?? "")};setForm(submittedForm);if(step === 0){if(normalizeFullName(submittedForm.fullName) && submittedForm.dateOfBirth){setError("");setStep(1);}else setError("Fyll i fullständigt namn och födelsedatum.");}else void save(submittedForm);}}>

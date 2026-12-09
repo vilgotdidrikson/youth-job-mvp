@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabaseClient } from "@/lib/supabase";
+import { RegistrationDocument } from "@/components/registration-document";
 import styles from "./company-agreement.module.css";
 
-type Terms = { version: string; terms: string; acceptedAt: string | null };
+export type Terms = { version: string; terms: string; acceptedAt: string | null };
 
-export function YouthTerms() {
-  const [terms, setTerms] = useState<Terms | null>(null);
+type YouthTermsProps = { terms: Terms; onAccepted: () => void };
+
+export function YouthTerms({ terms: initialTerms, onAccepted }: YouthTermsProps) {
+  const [terms, setTerms] = useState<Terms | null>(initialTerms);
   const [approved, setApproved] = useState(false);
   const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -16,16 +18,18 @@ export function YouthTerms() {
   const busy = useRef(false);
 
   useEffect(() => {
+    if (!retry) return;
     const request = new AbortController();
     getSupabaseClient().rpc("get_my_youth_terms").abortSignal(request.signal).then(({ data, error }) => {
-      if (request.signal.aborted || error?.code === "PGRST202") return;
+      if (request.signal.aborted) return;
       if (error) setError("Villkoren kunde inte hämtas. Försök igen.");
-      else setTerms(data as Terms | null);
+      else if (!data || data.acceptedAt) onAccepted();
+      else setTerms(data as Terms);
     }, () => {
       if (!request.signal.aborted) setError("Villkoren kunde inte hämtas. Försök igen.");
     });
     return () => request.abort();
-  }, [retry]);
+  }, [onAccepted, retry]);
 
   function reload() {
     setTerms(null);
@@ -50,7 +54,7 @@ export function YouthTerms() {
         return;
       }
       if (error || !data?.acceptedAt || data.version !== terms.version) throw new Error();
-      setTerms({ ...terms, acceptedAt: data.acceptedAt });
+      onAccepted();
     } catch {
       setError("Godkännandet kunde inte bekräftas. Försök igen.");
     } finally {
@@ -59,20 +63,14 @@ export function YouthTerms() {
     }
   }
 
-  if ((!terms || terms.acceptedAt) && !error) return null;
-  return <section className={`card ${styles.panel} ${styles.youthNotice}`} aria-label="Ungdomsvillkor">
-    <h2>Villkor för ungdomskonton</h2>
-    {error && <p role="alert">{error} <button type="button" className="secondary-btn" onClick={reload}>Läs om villkoren</button></p>}
-    {terms && !terms.acceptedAt && <>
-      <p>Godkänn villkoren för att kunna skicka ansökningar. <Link href="/privacy">Så används dina uppgifter</Link>.</p>
-      <details>
-        <summary>Läs villkoren · {terms.version}</summary>
-        <div className={styles.text}>{terms.terms}</div>
-      </details>
+  return <div className={styles.registration}>
+    {error && <p role="alert">{error} <button type="button" className="secondary-btn" onClick={reload}>Hämta villkoren igen</button></p>}
+    {terms ? <>
+      <RegistrationDocument title="Ungdomsvillkoren" version={terms.version}><p className={styles.text}>{terms.terms}</p></RegistrationDocument>
       <form className={styles.form} onSubmit={accept}>
-        <label><input type="checkbox" checked={approved} disabled={saving} onChange={event => setApproved(event.target.checked)} /> Jag godkänner ungdomsvillkoren.</label>
-        <button className="cta-btn" disabled={!approved || saving}>{saving ? "Sparar…" : "Godkänn villkoren"}</button>
+        <label><input type="checkbox" checked={approved} required disabled={saving} onChange={event => setApproved(event.target.checked)} /> Jag godkänner ungdomsvillkoren.</label>
+        <button className="cta-btn" disabled={!approved || saving}>{saving ? "Sparar…" : "Godkänn och fortsätt"}</button>
       </form>
-    </>}
-  </section>;
+    </> : !error && <p role="status">Hämtar villkoren…</p>}
+  </div>;
 }
