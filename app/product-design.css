@@ -264,6 +264,13 @@
 .mnw-product .job-builder-onboarding .job-builder-section h2 {text-transform:none;letter-spacing:-.02em;font-size:1.1rem;font-weight:500;color:var(--color-text);}
 .mnw-product .job-builder-onboarding :is(.job-builder-title-field,.job-builder-fields label,.job-builder-label) {text-transform:none;letter-spacing:0;font-weight:500;}
 
+.mnw-product .cv-hub-dropzone { display:grid; justify-items:center; gap:6px; padding:28px 20px; margin:0 0 14px; border:2px dashed var(--color-border); border-radius:16px; color:var(--color-text-muted); background:var(--color-surface); text-align:center; transition:border-color 160ms ease-out, background 160ms ease-out, color 160ms ease-out; }
+.mnw-product .cv-hub-dropzone strong { color:var(--color-text); font-weight:500; font-size:var(--text-md); }
+.mnw-product .cv-hub-dropzone small { font-size:var(--text-sm); }
+.mnw-product .cv-hub-dropzone-icon { display:grid; place-items:center; width:46px; height:46px; border-radius:999px; color:var(--color-brand); background:var(--color-rose); }
+.mnw-product .cv-hub-dropzone-active { border-color:var(--color-brand); background:var(--color-rose); color:var(--color-text); }
+.mnw-product .cv-hub-dropzone-disabled { opacity:.55; }
+@media (prefers-reduced-motion:reduce) { .mnw-product .cv-hub-dropzone { transition:none; } }
 .mnw-product .cv-hub-upload {position:relative;}
 .mnw-product .cv-hub-upload input {display:block;position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 .mnw-product .cv-hub-upload:has(input:focus-visible) {outline:3px solid var(--color-brand);outline-offset:4px;}
@@ -309,7 +316,7 @@
 /* U1 Skapa konto / Logga in (docs/design frames Ungdom-01): hero left, form card right from 901px. */
 .mnw-product .auth-page { padding:32px clamp(18px,5vw,86px) 24px; background:var(--color-canvas); }
 .mnw-product .auth-page > .auth-brand { margin:0 auto 0 0; font-size:var(--text-lg); }
-.mnw-product .auth-layout.auth-split { flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,440px); align-items:center; gap:clamp(40px,8vw,140px); width:min(100%,1180px); max-width:none; margin:0 auto; padding:32px 0; }
+.mnw-product .auth-layout.auth-split { flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,440px); align-items:start; gap:clamp(40px,8vw,140px); width:min(100%,1180px); max-width:none; margin:0 auto; padding:32px 0; }
 .mnw-product .auth-hero { max-width:520px; color:var(--color-text); }
 .mnw-product .auth-hero-title { margin:0; font-size:var(--text-display); font-weight:var(--weight-medium); line-height:1; letter-spacing:-.055em; }
 .mnw-product .auth-hero-title span { display:block; color:var(--color-brand); }
