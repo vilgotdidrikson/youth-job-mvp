@@ -339,15 +339,27 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
       previousStructured, keepRecruitmentProfile: true,
     }), signal);
   });
-  const upload = (event:React.ChangeEvent<HTMLInputElement>) => {
-    const field=event.currentTarget,file=field.files?.[0];field.value="";
+  const uploadFile = (file: File | undefined | null) => {
     if(!file||!user?.id||recovery||lock.current)return;
+    if(file.type && file.type !== "application/pdf")return;
     void run(async signal=>{
       const document=await uploadOwnedCvPdf(user.id,file,signal);
       if(!alive.current||signal.aborted)return;
       fileCandidate.current=document;setUploaded(document);setRecovery("file");
       await persist(createCvSave(user.id,{kind:"uploaded",document}),signal);
     });
+  };
+  const upload = (event:React.ChangeEvent<HTMLInputElement>) => {
+    const field=event.currentTarget,file=field.files?.[0];field.value="";
+    uploadFile(file);
+  };
+  const [dragOver, setDragOver] = useState(false);
+  const dropDisabled = saving || !!recovery;
+  const dropHandlers = {
+    onDragEnter: (e: React.DragEvent) => { if (dropDisabled) return; e.preventDefault(); setDragOver(true); },
+    onDragOver: (e: React.DragEvent) => { if (dropDisabled) return; e.preventDefault(); if (!dragOver) setDragOver(true); },
+    onDragLeave: (e: React.DragEvent) => { if (e.currentTarget.contains(e.relatedTarget as Node)) return; setDragOver(false); },
+    onDrop: (e: React.DragEvent) => { if (dropDisabled) return; e.preventDefault(); setDragOver(false); uploadFile(e.dataTransfer.files?.[0]); },
   };
   const recover = () => void run(async signal=>{
     if(recovery==="save"&&saveTask.current)await complete(saveTask.current,signal);
@@ -398,6 +410,11 @@ function YouthCvHubContent({ initialCreate = false }: { initialCreate?: boolean 
       ? !saving && !recovery && <Link className="cv-hub-back" href={choicesPath}>← Tillbaka</Link>
       : <button className="cv-hub-back" disabled={saving || !!recovery} onClick={() => {if(!lock.current&&!recovery)setStep("start");}}>← Tillbaka till valen</button>}{jobNote}
     <h1>{entry === "upload" ? "Ladda upp eget CV" : "Har du redan ett CV?"}</h1><p className="cv-hub-lead">Välj en PDF på högst 5 MB. Innehållet i filen, även eventuella kontaktuppgifter, blir synligt när du delar CV:t i en ansökan.</p>
+    <div className={`cv-hub-dropzone${dragOver ? " cv-hub-dropzone-active" : ""}${dropDisabled ? " cv-hub-dropzone-disabled" : ""}`} aria-hidden="true" {...dropHandlers}>
+      <span className="cv-hub-dropzone-icon"><UiIcon name="upload" width="28" height="28" /></span>
+      <strong>Dra hit din PDF</strong>
+      <small>eller använd knappen nedan · max 5 MB</small>
+    </div>
     <label className="cv-hub-upload"><input type="file" accept="application/pdf,.pdf" onChange={(event) => void upload(event)} disabled={saving || !!recovery} />{saving ? "Laddar upp..." : "Välj PDF"}</label>
     {uploaded && <section className="cv-hub-status"><strong>PDF-fil</strong><p>{uploaded.name}</p><button disabled={saving} onClick={previewPdf}>Förhandsvisa PDF</button></section>}
     {uploaded && user && !saving && !recovery && <CvFeedback key={`${user.id}:${uploaded.url}`} ownerId={user.id} />}
